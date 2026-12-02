@@ -6,11 +6,26 @@ Interactive physics demonstrations for an interactive whiteboard or projector. T
 
 1. Double-click `physics-demos.html`. It opens in your default browser (Chrome, Edge or Firefox).
 2. Click a tile on the home screen. The tiles are grouped by topic: Energy, Electricity, Magnetism, Waves, Forces, Matter, Radioactivity, Motion.
-3. Press **⛶ Full screen** for projecting. Use **A− / A+** to change the text size, and **☾ Dark** to switch to a dark background. The browser remembers both choices.
+3. Use **A− / A+** to change the text size, and **☾ Dark** to switch to a dark background. The browser remembers both choices. **⤢ Browser full screen** hides the browser's toolbars and keeps everything else on screen. To make an experiment fill the screen, use its own **⛶ Full screen** button (see "Full screen mode" below).
 
-On a laptop-width screen (narrower than 1500 pixels) the header buttons shrink to their icons (☾, ⛶) to keep the header on one line. Hover over a button to see its name.
+On a laptop-width screen (narrower than 1500 pixels) the header buttons and the experiment's **⛶ Full screen** button shrink to their icons (☾, ⤢, ⛶) to keep everything on one line. Hover over a button to see its name.
 
 You can copy the file onto a USB stick or another computer: it works wherever it's opened.
+
+## What's new in this version
+
+| Feature | Where | What it does |
+|---|---|---|
+| **⛶ Full screen** | Every experiment | Hides the graph and the sidebar so the experiment fills the screen. Every control stays (see below) |
+| **Graph reveal** | Every graph with a line of best fit or bars | The graph shows only the data points at first. **Show line of best fit** (or **Show bars**) above the graph reveals them; the same button hides them again |
+| **Simple** ripple view | Waves in a ripple tank | Plain lines marking the wave crests, as on exam papers. **Ripple tank view** (the shaded look) is still the default |
+| Wavefronts and total internal reflection | Refraction | Two new diagrams: **Wavefronts (Higher)** and **Glass → air (TIR)** |
+| Variable resistor (rheostat) | Resistance of a wire | A 0–20 Ω rheostat slider in series with the wire, to keep the current steady |
+| Longer motion graphs | Distance–time and velocity–time graphs | Every journey now runs for 30 s, so the graphs show where they end up. New journey: "Speeding up smoothly to a top speed" |
+| New experiment | Energy | **Energy stores: a swinging pendulum** |
+| New experiment | Electricity | **LDRs and thermistors** |
+| New experiment | Waves | **Depth and wave speed** |
+| New experiment | Waves | **Speed of sound by echo** |
 
 ## The experiment screen
 
@@ -18,13 +33,31 @@ Each experiment screen has three parts, and everything you need to run the exper
 
 | Part | What's in it |
 |---|---|
-| **Left: run the experiment** | Predict, Compare and Ideal / Realistic at the top, then the diagram, the run buttons, every slider, drop-down and switch, and the **Show:** overlay buttons |
-| **Middle: results** | The graph (with its tabs), the equation, the live values, and **＋ Record reading** with a count of the readings so far |
+| **Left: run the experiment** | Predict, Compare, Ideal / Realistic, any view switches (for example **LDR circuit / Thermistor circuit**) and **⛶ Full screen** at the top. Then the diagram, the run buttons, every slider, drop-down and switch, and the **Show:** overlay buttons |
+| **Middle: results** | The graph (with its tabs and the reveal button), the equation, the live values, and **＋ Record reading** with a count of the readings so far |
 | **Right edge: the sidebar** | A column of five buttons that open extra panels (see below) |
 
 The diagram grows and shrinks to fill the space the controls leave, so experiments with more controls have a slightly shorter diagram.
 
-Each slider shows its value. Its range (for example 0 to 20 N) appears when you hover over it. In earlier versions it was printed underneath.
+Each slider shows its value. Its range (for example 0 to 20 N) appears when you hover over it.
+
+### Full screen mode
+
+Press **⛶ Full screen** (top right of the left column) on any experiment.
+
+- The graph column and the sidebar are hidden, and the experiment fills the screen. The browser goes into full screen too.
+- Every control needed to run the experiment stays visible and usable: the run, Step and Reset buttons, Speed, Predict (and its Reveal answer), Compare, Ideal / Realistic, the view switches, every slider and drop-down, and the **Show:** buttons. A small **＋ Record** button appears next to Speed, so you can still take readings.
+- Press **✕ Exit full screen**, or **Esc**, to bring the graph and sidebar back.
+- Nothing is reset: a running experiment keeps running, and every setting and reading is kept.
+
+### Graph reveal: points first
+
+On every graph with a line of best fit (or a curve of best fit), or with bars, only the data points are plotted at first. Bars are shown as crosses at their tops.
+
+- **Show line of best fit** (or **Show bars**), at the right-hand end of the graph tabs, reveals them, along with the notes that give the answer away (for example "gradient = 1.00 m/s² per N").
+- The same button (now **Hide …**) hides them again.
+- Each graph remembers its own setting until the page is closed.
+- Live traces that are the data themselves (for example the velocity–time graph as the trolley moves, or energy against time for the pendulum) are always drawn as lines, so they have no reveal button.
 
 ### The sidebar
 
@@ -46,17 +79,19 @@ The five buttons down the right-hand edge each open one panel:
 
 | Control | What it does |
 |---|---|
-| Run button, ⏭ Step, ↺ Reset | Run or pause, move on one step, back to the start. Many experiments rename the run button (for example **Switch heater on**, **Sweep**, **Let go of the beam**) |
+| Run button, ⏭ Step, ↺ Reset | Run or pause, move on one step, back to the start. Many experiments rename the run button (for example **Switch heater on**, **Let go**, **Clap**) |
 | Speed | ¼× to 5× |
 | ❓ Predict | Full-screen question with a hidden answer. **Set it up and close** sets the simulation up so the class can test their prediction |
 | ⇆ Compare | Two set-ups side by side (where it makes sense) |
 | Ideal / Realistic | Switches between a simplified version and a more realistic one. A short note explains the difference |
+| View switches | Change what the diagram shows, for example **Ripple tank view / Simple** or **LDR circuit / Thermistor circuit** |
+| ⛶ Full screen | See "Full screen mode" above |
 | Show: … | Turns arrows, values, equations and graph extras on or off |
 | Dashed circles on the diagram | Things you can drag or click |
 | ＋ Record reading | Adds a row to the results table (open **▦ Data table** in the sidebar to see it). From the table, **Copy table** pastes into Excel or Word and **Download CSV** saves a file. Suggested units and significant figures are shown above each table |
 | 🖨 Print worksheet | Opens the worksheet selection screen (see below) |
 
-Keyboard shortcuts: **Space** start/pause, **S** step, **R** reset, **P** predict, **Esc** close the pop-up.
+Keyboard shortcuts: **Space** start/pause, **S** step, **R** reset, **P** predict, **Esc** close the pop-up or leave full screen mode.
 
 ## Printing a student worksheet
 
@@ -86,7 +121,7 @@ Press **🖨 Print worksheet** (shown as **🖨 Worksheet** on a laptop) on any 
 
 Your ticks are kept while the page is open, so you can print several experiments with the same choices.
 
-**Checking before you print.** Use **Preview: Student worksheet / Answer key** to switch between the two documents. The number of pages each will print is shown next to the switch. Most worksheets are 3 pages with the default add-ons, and 4 with every add-on.
+**Checking before you print.** Use **Preview: Student worksheet / Answer key** to switch between the two documents. The number of pages each will print is shown next to the switch. Most worksheets are 3 pages with the default add-ons, and 4 with every add-on. Resistance of a wire is a page longer (4 and 5).
 
 **Teacher answer key.** **🖨 Print answer key** prints a separate document. It contains the answers to every blank and question on the worksheet you have chosen: the variables, the completed equations, what the results and graph should show, and answers for each ticked add-on. Every page is headed **TEACHER ANSWER KEY**. It prints on its own, so it never ends up in a pile of student copies.
 
@@ -121,39 +156,83 @@ Please check these against the current AQA 8463 specification or practical handb
 | Refraction through a glass block | Light (Physics only) |
 | Infrared radiation | Infrared radiation |
 
-The other experiments print "Not a required practical" or "Model demonstration".
+The other experiments, including the four new ones, print "Not a required practical" or "Model demonstration".
 
 **Not yet changed:** the badges on screen and the table below still show the RP numbers from the earlier version. They were also written from memory, so check them at the same time.
 
 ## The experiments
+
+The number is the experiment's position on the home screen.
 
 | # | Topic | Experiment | AQA required practical | Drag or click |
 |---|---|---|---|---|
 | 1 | Energy | Specific heat capacity | **RP1 Specific heat capacity** | Power supply (drag up/down for power) |
 | 2 | Energy | Thermal insulation | **RP2 Thermal insulation** (Physics only) | Click a beaker for the close-up |
 | 3 | Energy | Energy transfers and efficiency | — | The split in the Sankey diagram |
-| 4 | Electricity | I–V characteristics | **RP4 I–V characteristics** | Power supply (drag up/down) |
-| 5 | Electricity | Series and parallel circuits | **RP3 Resistance** (resistor mode: resistors in series and parallel) | Click bulbs to unscrew; click the switch |
-| 6 | Electricity | Resistance of a wire | **RP3 Resistance** (length of a wire) | The sliding crocodile clip |
-| 7 | Magnetism | The motor effect | — (higher tier) | Click the wire to reverse the current; click a magnet to swap the poles |
-| 8 | Magnetism | Electromagnetic induction | — (Physics only, higher tier) | The magnet ("Drag it yourself" mode) |
-| 9 | Waves | Refraction through a glass block | **RP9 Light** (Physics only) | Ray box (angle); entry point |
-| 10 | Waves | Infrared radiation | **RP10 Radiation and absorption** | Click a cube face; drag the detector |
-| 11 | Waves | Waves in a ripple tank | **RP8 Waves** (ripple tank) | Both ends of the ruler |
-| 12 | Waves | Waves on a string | **RP8 Waves** (waves in a solid) | The pulley (string length) |
-| 13 | Forces | Forces and acceleration | **RP7 Acceleration** | The applied-force arrow |
-| 14 | Forces | Free fall and air resistance | — | The falling objects (drop height) |
-| 15 | Forces | Hooke's law: springs | **RP6 Force and extension** | Masses: from the bench onto the hanger, and off |
-| 16 | Forces | Momentum and collisions | — (higher tier) | Velocity arrows (before Go) |
-| 17 | Forces | Moments and levers | — | The weights along the beam |
-| 18 | Forces | Pressure in liquids | — (Physics only, higher tier) | The pressure sensor (depth) |
-| 19 | Matter | Density | **RP5 Density** | The object: onto the balance, into the measuring cylinder |
-| 20 | Radioactivity | Radioactive decay and half-life | — (model demonstration) | — |
-| 21 | Motion | Distance–time and velocity–time graphs | — | The car (when paused, to look back in time) |
+| 4 | Energy | **Energy stores: a swinging pendulum** (new) | — (energy stores and transfers) | The bob (release angle, before letting go) |
+| 5 | Electricity | I–V characteristics | **RP4 I–V characteristics** | Power supply (drag up/down) |
+| 6 | Electricity | Series and parallel circuits | **RP3 Resistance** (resistor mode: resistors in series and parallel) | Click bulbs to unscrew; click the switch |
+| 7 | Electricity | Resistance of a wire | **RP3 Resistance** (length of a wire) | The sliding crocodile clip |
+| 8 | Electricity | **LDRs and thermistors** (new) | — (sensing circuits) | — |
+| 9 | Magnetism | The motor effect | — (higher tier) | Click the wire to reverse the current; click a magnet to swap the poles |
+| 10 | Magnetism | Electromagnetic induction | — (Physics only, higher tier) | The magnet ("Drag it yourself" mode) |
+| 11 | Waves | Refraction through a glass block | **RP9 Light** (Physics only) | Ray box (angle); entry point. In **Glass → air (TIR)**: the ray box |
+| 12 | Waves | Infrared radiation | **RP10 Radiation and absorption** | Click a cube face; drag the detector |
+| 13 | Waves | Waves in a ripple tank | **RP8 Waves** (ripple tank) | Both ends of the ruler |
+| 14 | Waves | Waves on a string | **RP8 Waves** (waves in a solid) | The pulley (string length) |
+| 15 | Waves | **Depth and wave speed** (new) | — (linked to RP8 Waves) | — |
+| 16 | Waves | **Speed of sound by echo** (new) | — | — |
+| 17 | Forces | Forces and acceleration | **RP7 Acceleration** | The applied-force arrow |
+| 18 | Forces | Free fall and air resistance | — | The falling objects (drop height) |
+| 19 | Forces | Hooke's law: springs | **RP6 Force and extension** | Masses: from the bench onto the hanger, and off |
+| 20 | Forces | Momentum and collisions | — (higher tier) | Velocity arrows (before Go) |
+| 21 | Forces | Moments and levers | — | The weights along the beam |
+| 22 | Forces | Pressure in liquids | — (Physics only, higher tier) | The pressure sensor (depth) |
+| 23 | Matter | Density | **RP5 Density** | The object: onto the balance, into the measuring cylinder |
+| 24 | Radioactivity | Radioactive decay and half-life | — (model demonstration) | — |
+| 25 | Motion | Distance–time and velocity–time graphs | — | The car (when paused, to look back in time) |
 
 All ten AQA 8463 required practicals are covered. The RP numbers in this table, and on the on-screen badges, have not been checked against the specification. Confirm them against your current specification or the AQA practical handbook (see "AQA references to confirm" above). The printed worksheets use a placeholder instead.
 
-The equations use the AQA equation-sheet forms and symbols, and g = 9.8 N/kg. Where the app shows an equation that is **not** on the AQA sheet (R = ρL ⁄ A, λ = 2L ⁄ n, N = N₀ × (½)ⁿ), it says so on screen.
+The equations use the AQA equation-sheet forms and symbols, and g = 9.8 N/kg. Where the app shows an equation that is **not** on the AQA sheet (R = ρL ⁄ A, λ = 2L ⁄ n, N = N₀ × (½)ⁿ, v = √(g d), sin c = 1 ⁄ n), it says so on screen.
+
+### The new and changed experiments
+
+**4. Energy stores: a swinging pendulum.** A bar chart of the kinetic, gravitational potential and thermal stores, plus the total, updates as the bob swings. It's drawn on the diagram, so it stays visible in full screen mode.
+- **Ideal:** the thermal store stays at zero and the total stays constant.
+- **Realistic:** air resistance (Low, Medium or High) fills the thermal store; the total still stays constant.
+- On screen, always: "As the object rises, its kinetic energy store decreases and its gravitational potential energy store increases", with a line saying what is happening at that moment.
+- Readouts for each store and the total.
+- Graphs: energy against time (live), and kinetic and gravitational potential energy against height (recorded readings).
+
+**8. LDRs and thermistors.** Switch between **LDR circuit** and **Thermistor circuit**.
+- **The circuit:** a fixed resistor in series with the sensor, an ammeter, and two voltmeters, each labelled with what it measures (V₁ across the fixed resistor, V₂ across the LDR or thermistor).
+- **Sliders:** light level, or temperature, plus the fixed resistor and the supply p.d. **Run** slowly fades the light, or warms the water bath.
+- **What it shows:** in the dark the LDR's resistance rises, so the current falls, V₂ rises and V₁ falls. A hotter thermistor does the opposite.
+- **Notes on screen:** "V₁ + V₂ = … = supply p.d.". **Second ammeter** (under Show:) puts a second ammeter after the components. It reads the same, to address the misconception that current is used up in a resistor.
+
+**11. Refraction.** Three diagrams, each with a heading on the diagram saying what it shows:
+- **Rays: air → glass.** The original ray diagram, unchanged.
+- **Wavefronts (Higher).** Labelled **HIGHER TIER** on screen. Water waves crossing from deep to shallow water: the crest lines bend at the boundary, with the speed, wavelength and change of direction marked.
+- **Glass → air (TIR).** A semicircular block. The ray bends away from the normal, grazes the surface at the critical angle, and is totally internally reflected above it. It has its own angle slider (to 0.1°), a **Set i to the critical angle** button, and the critical angle from sin c = 1 ⁄ n (glass 41.8°).
+
+**15. Depth and wave speed.**
+- **Measuring speed:** water depth 5–25 mm. A wave is timed across a marked 0.50 m with a stopwatch, either automatically or by pressing the stopwatch button yourself. Realistic mode adds reaction time.
+- **Results:** the table shows depth, distance, time and speed = distance ÷ time. The graph plots speed against depth (deeper is faster).
+- **Frequency (count waves):** counts the waves passing a point for 10 s to find the frequency, and explains on screen that this doesn't give the speed on its own.
+
+**16. Speed of sound by echo.**
+- **The set-up:** a student 5–100 m from a wall claps, and the stopwatch times the echo. The animation is shown 10× slower than real life.
+- **On the diagram:** the distance to the wall, and the total distance there and back (2 × d).
+- **The calculation:** speed = 2d ÷ t, compared with the expected 340 m/s.
+- **Too close:** below 17 m a warning shows, because the echo returns in under 0.1 s and can't be heard separately. Readings can't be recorded there.
+- **Results:** a data table, and a graph of total distance against time.
+
+**13. Waves in a ripple tank.** **Simple** shows plain crest lines on a plain background, with "deep water" and "shallow water" labelled. The boundary, frequency, wavelength, speed, ruler and stroboscope all work in both views.
+
+**7. Resistance of a wire.** A variable resistor (rheostat) slider, 0–20 Ω, is in series with the wire and the 2 Ω protective resistor. The ammeter measures the current and the voltmeter is across the wire only. A note under the mode buttons explains how to use the rheostat to keep the current the same small value at every length. The rheostat setting is recorded in the table, and the worksheet method includes it.
+
+**25. Distance–time and velocity–time graphs.** The time axis now runs to 30 s for every journey, and the whole of it shows from the start. After its last stage each car carries on at a steady speed (or stays stopped). The graphs end in a straight line with a constant gradient, or a flat line. The new journey "Speeding up smoothly to a top speed" (15 m/s) shows the gradient levelling off.
 
 ## What's simplified (also shown on screen in the ≈ Assumptions panel)
 
@@ -167,19 +246,34 @@ The equations use the AQA equation-sheet forms and symbols, and g = 9.8 N/kg. Wh
   - Realistic: adds evaporation, T⁴ radiation, and readings to 0.5 °C.
   - Runs 30× faster than real time.
 - **Efficiency:** devices have typical steady powers. All wasted energy ends up warming about 60 kg of air in the room.
+- **Energy stores (pendulum):** a light, unstretchable string and a small bob. Gravitational potential energy is measured from the lowest point. Realistic mode's air resistance is a drag force c × v², made much bigger than for a real bob so the energy transfer shows within a few swings. Friction at the pivot is not modelled. The drawing is not to scale.
 
 **Electricity**
-- **I–V and circuits:** see the earlier notes. Ideal meters, a model lamp and diode, and bulbs treated as 12 Ω resistors.
-- **Resistance of a wire:** a uniform wire with a 2 Ω protective resistor in series. Realistic mode adds 0.15 Ω contact resistance at the clips (so the R–L line misses the origin), wire heating (mainly copper), and meter resolution.
+- **I–V and circuits:** ideal meters, a model lamp and diode, and bulbs treated as 12 Ω resistors.
+- **Resistance of a wire:** a uniform wire with a 2 Ω protective resistor and a 0–20 Ω rheostat in series. Realistic mode adds 0.15 Ω contact resistance at the clips (so the R–L line misses the origin), wire heating (mainly copper), and meter resolution.
+- **LDRs and thermistors:** ideal meters. LDR resistance = 100 kΩ × (lux)^−0.75, with the light slider running from 1 lux to 10 000 lux. The thermistor is a typical NTC type: 10 kΩ at 25 °C, about 34 kΩ at 0 °C and 0.7 kΩ at 100 °C.
 
 **Magnetism**
 - **Motor effect:** a uniform field at right angles to the wire, which is seen end-on (⊙ out of the screen, ⊗ into it).
 - **Induction:** a simple model of the magnet's field through the coil, using Faraday's law (not needed for GCSE). The voltmeter is centre-zero.
 
 **Waves**
+- **Refraction:**
+  - **Wavefronts:** water waves at 6 Hz, 0.30 m/s in deep water and 0.18 m/s in shallow water (the ripple tank values).
+  - **Glass → air:** the light enters the semicircular block along a radius, so it doesn't bend on the way in. The weak reflection below the critical angle uses the Fresnel equations.
 - **Infrared:** "emitting ability" values are matt black 0.95, shiny black 0.88, matt white 0.84 and shiny silver 0.05. Real white paint emits infrared almost as well as black paint; this is noted on screen. Absorption plates heat up according to the same values, with wax melting at 50 °C. The absorption test runs 10× faster.
-- **Ripple tank:** waves travel at 0.30 m/s in deep water and 0.18 m/s in shallow water, whatever the frequency. Bright lines are crests.
+- **Ripple tank:** waves travel at 0.30 m/s in deep water and 0.18 m/s in shallow water, whatever the frequency. Bright lines are crests (in the Simple view, every line is a crest).
 - **String:** μ = 2 g/m and tension = m g. The vibration is shown slowed right down. Travelling-wave mode assumes the far end absorbs the wave.
+- **Depth and wave speed:**
+  - Shallow-water waves travel at v = √(g × depth), which is not on the AQA sheet. 9 mm gives 0.30 m/s, matching the ripple tank.
+  - The depth is the same everywhere, and the wave keeps its speed and shape.
+  - Realistic mode delays each stopwatch press by 0.15–0.30 s.
+  - The side view exaggerates the depth.
+- **Echo:**
+  - Sound travels at 340 m/s.
+  - The wall reflects well and there are no other echoes.
+  - The echo is only heard separately if it arrives at least 0.1 s after the clap.
+  - Realistic mode delays each stopwatch press by 0.15–0.30 s.
 
 **Forces**
 - **Momentum:** a straight, level track, with bumpers that push for 0.06 s. Right is positive. Realistic mode adds rolling friction (an external force).
@@ -189,6 +283,9 @@ The equations use the AQA equation-sheet forms and symbols, and g = 9.8 N/kg. Wh
 **Matter**
 - **Density:** 1 cm³ of water has a mass of 1 g. Realistic mode reads the balance to 0.1 g, the cylinder to 1 cm³ and the ruler to 1 mm, and a floating object displaces only its own mass of water unless you push it under.
 
+**Motion**
+- **Motion graphs:** every journey runs for 30 s. Each stage has a constant acceleration, except "Speeding up smoothly", where the speed approaches 15 m/s gradually (time constant 4 s).
+
 ## Changing the settings
 
 Open `physics-demos.html` in a text editor (Notepad works) and search for these:
@@ -196,6 +293,7 @@ Open `physics-demos.html` in a text editor (Notepad works) and search for these:
 - **`1. SETTINGS`**: g and air density, and `ROOM_TEMP` (room temperature).
 - **`DEFAULTS`** and **`CONTROLS`** inside each experiment: starting values and slider ranges (`min`, `max`, `step`, `unit`).
 - **`keyIdea`**, **`mistake`**, **`assumptions`**, **`predict`**: the teaching text.
+- **`views`** (optional, inside an experiment): the switches in the top row, such as **Ripple tank view / Simple**.
 - **`3b. WORKSHEET TEXT`**: everything the printed worksheet says, one block per experiment (for example `fma: { ... }`). The comment at the top of the section explains each part:
   - `aim`, `method`: the practical
   - `variables`: names and suggested units
@@ -210,10 +308,15 @@ Open `physics-demos.html` in a text editor (Notepad works) and search for these:
 |---|---|
 | Specific heat capacity | `SHC_MATERIALS` |
 | Thermal insulation | `INSULATORS` |
+| Energy stores | `PENDULUM_AIR` (air resistance levels) |
 | Infrared radiation | `SURFACES` |
 | Density | `DENSITY_MATERIALS` |
-| Resistance of a wire | `WIRE_MATERIALS` |
+| Resistance of a wire | `WIRE_MATERIALS`, `WIRE_RS` (protective resistor) |
+| LDRs and thermistors | `SENSOR` |
 | Ripple tank | `RIPPLE` |
+| Refraction (wavefronts) | `WAVEFRONT` |
+| Depth and wave speed | `DEPTH` (tray size, marked distance, counting time) |
+| Speed of sound by echo | `SOUND_SPEED`, `ECHO_GAP` (0.1 s), `ECHO_SLOW` |
 | Waves on a string | `STRING_MU` |
 | Efficiency | `DEVICES` |
 | Pressure in liquids | `LIQUIDS` |
@@ -221,7 +324,7 @@ Open `physics-demos.html` in a text editor (Notepad works) and search for these:
 | Hooke's law | `SPRINGS` |
 | I–V characteristics | `COMPONENTS` |
 | Refraction | `MATERIALS` |
-| Motion graphs | `JOURNEYS` |
+| Motion graphs | `JOURNEYS`, `JOURNEY_TIME` |
 | Radioactive decay | `DECAY_CHANCES` |
 
 Save the file and refresh the browser to see the changes. The experiment numbers in the code comments show the order the experiments were added, not the home-screen order.
@@ -235,10 +338,10 @@ Every experiment is one `register({ ... })` block in section **3. EXPERIMENTS**.
 3. Fill in the parts. The comment at the top of section 3 explains each one:
    - `defaults`, `controls`: the settings and sliders
    - `reset()`, `step(dt)`, `finished()`: the simulation. Put the equations in `Object.assign(Physics, {...})`, where the self-test can check them
-   - `drawDiagram(ctx, w, h, C)`: draws the apparatus. Helpers: `arrow()`, `wavyArrow()`, `label()`, `addHandle()` for draggable or clickable things, and `Circuit.*` for circuit symbols
-   - `drawGraph(canvas, id, C)`: calls `plot()` with lines, points, bars or shading (or two graphs in one canvas)
+   - `drawDiagram(ctx, w, h, C)`: draws the apparatus. Helpers: `arrow()`, `wavyArrow()`, `label()`, `addHandle()` for draggable or clickable things, `drawStopwatch()`, and `Circuit.*` for circuit symbols (including `rheostat`, `ldr` and `thermistor`)
+   - `drawGraph(canvas, id, C)`: calls `plot()` with lines, points, bars or shading (or two graphs in one canvas). Mark a line of best fit, a curve of best fit, or a note that gives the answer away with `fit: true`, so it waits for the reveal button. Bars always wait for it
    - `readouts()`, `record()` and `table.columns`: the numbers on screen and in the results table
-   - Optional extras (`runLabels`, `clock()`, `settled()`, `stepSize`, `beforeRun()`, `onParam()`) are listed in the same comment
+   - Optional extras (`runLabels`, `clock()`, `settled()`, `stepSize`, `beforeRun()`, `onParam()`, `views`) are listed in the same comment. A graph tab can have `showIf(e)` so it only shows for one view
 4. Add a worksheet block with the same `id` to section 3b. The self-test reports any part that is missing.
 5. Add checks for the new physics to `runSelfTest()` (section 5).
 
@@ -250,32 +353,38 @@ Open the file with `#selftest` on the end of the address:
 file:///C:/Users/tbwaz/Documents/Physics%20sim/physics-demos/physics-demos.html#selftest
 ```
 
-This runs 164 checks. 143 of them check the simulations against the equations, including:
+This runs 214 checks. 189 of them check the simulations against the equations, including:
 - E = mcΔθ
 - Newton's law of cooling
-- R = ρL ⁄ A and V = IR
+- R = ρL ⁄ A and V = IR, with and without the rheostat (the rheostat changes the current, not the measured resistance)
 - v = fλ
 - conservation of momentum (elastic and inelastic)
 - F = BIl
 - M = Fd
 - p = hρg
 - efficiency
+- energy stores: the pendulum's total energy stays constant to within 0.000001 J over 20 s, in Ideal and Realistic modes; the thermal store stays at zero in Ideal mode; the speed at the bottom from 0.20 m is √(2gh)
+- LDR and thermistor: V₁ + V₂ = supply p.d., and the readings move in the right directions
+- critical angle: glass (n = 1.50) gives 41.8°, water 48.8°; above it there is no refracted ray
+- depth and wave speed: runs the experiment at 5, 10 and 20 mm and checks the recorded time, the table speed (distance ÷ time) and that deeper is faster
+- echo: a wall at 17 m gives an echo 0.1 s after the clap at 340 m/s; 85 m gives 0.50 s and 340 m/s; at 16 m the warning shows and no reading is recorded
+- motion: the 30-second journeys and the smooth speed-up
 - every equation from the earlier experiments
 
-The other 21 check that every experiment has complete worksheet text, with a blank in every equation line and in the worked example.
+The other 25 check that every experiment has complete worksheet text, with a blank in every equation line and in the worked example.
 
-At the time of writing, all 164 pass.
+At the time of writing, all 214 pass.
 
 ## Notes
 
 - The results table lasts until the page is closed or refreshed. Use Copy or Download CSV to keep readings.
-- **Tested in Chrome and Edge** with the network switched off, in light and dark themes:
-  - **One screen:** every experiment, in every Compare, Ideal/Realistic and drop-down setting, fits without scrolling at:
+- **Tested in Chrome and Edge** (run automatically, from the file with no network requests). The layout checks used the light theme; the new diagrams were also checked by eye in the dark theme.
+  - **One screen:** every experiment, in every Compare, Ideal/Realistic, view and drop-down setting, fits without scrolling, in normal and full screen mode, at:
     - 1366×768 (laptop, full screen)
     - 1366×657 (laptop, with the browser toolbars showing)
     - 1920×1080 (projector, full screen)
-    - 1920×969 (projector, with the browser toolbars showing)
-  - **Worksheets:** every experiment's worksheet and answer key was printed to PDF and checked for page breaks, footers and page counts.
-- **Small diagrams on a laptop window.** On a 1366×768 laptop with the browser toolbars showing, the experiments with the most controls get a smaller diagram. Forces and acceleration with Compare and Realistic both on is the smallest, at about 180 pixels high, and its labels get crowded. Press **⛶ Full screen** to make it bigger.
+  - **Full screen mode:** every run button, slider, drop-down and switch stays on screen at all three sizes. The experiment carries on unchanged when you enter and leave full screen, and Esc brings the graph back.
+  - **Worksheets:** the worksheets and answer keys for the new and changed experiments were printed to PDF and checked for cut-off sections and page counts.
+- **Small diagrams on a laptop window.** On a 1366×768 laptop with the browser toolbars showing, the experiments with the most controls get a smaller diagram. Forces and acceleration with Compare and Realistic both on is the smallest, at about 180 pixels high, and its labels get crowded. Press **⛶ Full screen**: the diagram grows to about 270 pixels on the same screen.
 - **Bigger text.** At the normal text size nothing scrolls. If you make the text much bigger with **A+**, the left or middle column may scroll so that no control is ever cut off.
 - **Firefox** has not been tested, because it isn't installed on the test computer. The app uses only standard browser features, so it should work.

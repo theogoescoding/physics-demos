@@ -1,10 +1,27 @@
-# GCSE Physics Demos (AQA 8463)
+# Interactive science demos for AQA GCSE
 
-Interactive physics demonstrations for an interactive whiteboard or projector. The whole app is one file, `physics-demos.html`. It needs no internet connection and nothing to install.
+Demonstrations for an interactive whiteboard or projector, for Physics (AQA 8463) and Biology (AQA 8461). Static files only: no internet connection, no installation and no build step.
+
+## File structure
+
+| File | What it is |
+|---|---|
+| `index.html` | Landing page (GitHub Pages opens it by default): Physics, Biology, and Chemistry (coming soon) |
+| `physics-demos.html` | The physics app, 25 experiments. Same name as before, so existing links still work |
+| `biology-demos.html` | The biology app, 3 experiments |
+| `README.md` | This file |
+
+Each app is one self-contained file with its own copy of the styling and shared parts (sidebar, graphs, full screen mode, graph reveal, worksheets). There is no `shared.css` or `shared.js`, so either app works on its own. The cost: a change to the shared parts has to be made in both files.
+
+The experiment counts on the landing page are typed into `index.html`; update them when you add an experiment. Each app's home screen has an **← All subjects** button back to the landing page (it needs `index.html` in the same folder).
+
+Light / dark and text size are shared between the apps when the browser allows it.
+
+The sections below describe the physics app unless they say otherwise. The screen layout, sidebar, full screen mode, graph reveal and worksheets work the same way in the biology app. See "The biology app" near the end.
 
 ## Opening the app
 
-1. Double-click `physics-demos.html`. It opens in your default browser (Chrome, Edge or Firefox).
+1. Double-click `index.html` (or `physics-demos.html` / `biology-demos.html` directly). It opens in your default browser (Chrome, Edge or Firefox).
 2. Click a tile on the home screen. The tiles are grouped by topic: Energy, Electricity, Magnetism, Waves, Forces, Matter, Radioactivity, Motion.
 3. Use **A− / A+** to change the text size, and **☾ Dark** to switch to a dark background. The browser remembers both choices. **⤢ Browser full screen** hides the browser's toolbars and keeps everything else on screen. To make an experiment fill the screen, use its own **⛶ Full screen** button (see "Full screen mode" below).
 
@@ -22,7 +39,7 @@ You can copy the file onto a USB stick or another computer: it works wherever it
 | Wavefronts and total internal reflection | Refraction | Two new diagrams: **Wavefronts (Higher)** and **Glass → air (TIR)** |
 | Variable resistor (rheostat) | Resistance of a wire | A 0–20 Ω rheostat slider in series with the wire, to keep the current steady |
 | Longer motion graphs | Distance–time and velocity–time graphs | Every journey now runs for 30 s, so the graphs show where they end up. New journey: "Speeding up smoothly to a top speed" |
-| New experiment | Energy | **Energy stores: a swinging pendulum** |
+| New experiment | Energy | **Energy stores: lifting and dropping a ball** (replaces the swinging pendulum) |
 | New experiment | Electricity | **LDRs and thermistors** |
 | New experiment | Waves | **Depth and wave speed** |
 | New experiment | Waves | **Speed of sound by echo** |
@@ -57,7 +74,7 @@ On every graph with a line of best fit (or a curve of best fit), or with bars, o
 - **Show line of best fit** (or **Show bars**), at the right-hand end of the graph tabs, reveals them, along with the notes that give the answer away (for example "gradient = 1.00 m/s² per N").
 - The same button (now **Hide …**) hides them again.
 - Each graph remembers its own setting until the page is closed.
-- Live traces that are the data themselves (for example the velocity–time graph as the trolley moves, or energy against time for the pendulum) are always drawn as lines, so they have no reveal button.
+- Live traces that are the data themselves (for example the velocity–time graph as the trolley moves, or energy against time for the falling ball) are always drawn as lines, so they have no reveal button.
 
 ### The sidebar
 
@@ -169,7 +186,7 @@ The number is the experiment's position on the home screen.
 | 1 | Energy | Specific heat capacity | **RP1 Specific heat capacity** | Power supply (drag up/down for power) |
 | 2 | Energy | Thermal insulation | **RP2 Thermal insulation** (Physics only) | Click a beaker for the close-up |
 | 3 | Energy | Energy transfers and efficiency | — | The split in the Sankey diagram |
-| 4 | Energy | **Energy stores: a swinging pendulum** (new) | — (energy stores and transfers) | The bob (release angle, before letting go) |
+| 4 | Energy | **Energy stores: lifting and dropping a ball** (new) | — (energy stores and transfers) | The ball (lift and lower) |
 | 5 | Electricity | I–V characteristics | **RP4 I–V characteristics** | Power supply (drag up/down) |
 | 6 | Electricity | Series and parallel circuits | **RP3 Resistance** (resistor mode: resistors in series and parallel) | Click bulbs to unscrew; click the switch |
 | 7 | Electricity | Resistance of a wire | **RP3 Resistance** (length of a wire) | The sliding crocodile clip |
@@ -198,12 +215,11 @@ The equations use the AQA equation-sheet forms and symbols, and g = 9.8 N/kg. Wh
 
 ### The new and changed experiments
 
-**4. Energy stores: a swinging pendulum.** A bar chart of the kinetic, gravitational potential and thermal stores, plus the total, updates as the bob swings. It's drawn on the diagram, so it stays visible in full screen mode.
-- **Ideal:** the thermal store stays at zero and the total stays constant.
-- **Realistic:** air resistance (Low, Medium or High) fills the thermal store; the total still stays constant.
-- On screen, always: "As the object rises, its kinetic energy store decreases and its gravitational potential energy store increases", with a line saying what is happening at that moment.
-- Readouts for each store and the total.
-- Graphs: energy against time (live), and kinetic and gravitational potential energy against height (recorded readings).
+**4. Energy stores: lifting and dropping a ball.** Lift the ball (0–2 m) with the slider or by dragging it, then press **Let go**. Bars show the kinetic, gravitational potential and thermal stores and the total, with readouts.
+- **Lifting / holding:** kinetic is zero. The hand transfers energy in, so gravitational potential and total rise only while you lift. Lifting starts a new trial (thermal back to zero).
+- **Falling:** kinetic rises as gravitational potential falls. In **Ideal** mode thermal stays zero during the fall; in **Realistic** mode air resistance fills it. The total stays constant.
+- **At the floor:** kinetic falls to zero and the energy goes to the thermal (and sound) store, in both modes. **Bounce** is off unless chosen.
+- The key message ("As the ball rises, the kinetic energy store decreases and the gravitational potential energy store increases") is always on screen. A fall takes under a second: use Speed ¼×.
 
 **8. LDRs and thermistors.** Switch between **LDR circuit** and **Thermistor circuit**.
 - **The circuit:** a fixed resistor in series with the sensor, an ammeter, and two voltmeters, each labelled with what it measures (V₁ across the fixed resistor, V₂ across the LDR or thermistor).
@@ -246,7 +262,7 @@ The equations use the AQA equation-sheet forms and symbols, and g = 9.8 N/kg. Wh
   - Realistic: adds evaporation, T⁴ radiation, and readings to 0.5 °C.
   - Runs 30× faster than real time.
 - **Efficiency:** devices have typical steady powers. All wasted energy ends up warming about 60 kg of air in the room.
-- **Energy stores (pendulum):** a light, unstretchable string and a small bob. Gravitational potential energy is measured from the lowest point. Realistic mode's air resistance is a drag force c × v², made much bigger than for a real bob so the energy transfer shows within a few swings. Friction at the pivot is not modelled. The drawing is not to scale.
+- **Energy stores (ball):** the ball moves only vertically; gravitational potential energy is measured from the floor. Realistic mode uses a drag force c × v², exaggerated so it shows in a 2 m fall. A bounce keeps 0.7 of the speed.
 
 **Electricity**
 - **I–V and circuits:** ideal meters, a model lamp and diode, and bulbs treated as 12 Ω resistors.
@@ -308,7 +324,7 @@ Open `physics-demos.html` in a text editor (Notepad works) and search for these:
 |---|---|
 | Specific heat capacity | `SHC_MATERIALS` |
 | Thermal insulation | `INSULATORS` |
-| Energy stores | `PENDULUM_AIR` (air resistance levels) |
+| Energy stores | `BALL_AIR`, `BALL_HMAX`, `BALL_BOUNCE` |
 | Infrared radiation | `SURFACES` |
 | Density | `DENSITY_MATERIALS` |
 | Resistance of a wire | `WIRE_MATERIALS`, `WIRE_RS` (protective resistor) |
@@ -353,7 +369,7 @@ Open the file with `#selftest` on the end of the address:
 file:///C:/Users/tbwaz/Documents/Physics%20sim/physics-demos/physics-demos.html#selftest
 ```
 
-This runs 214 checks. 189 of them check the simulations against the equations, including:
+This runs 217 checks. 192 of them check the simulations against the equations, including:
 - E = mcΔθ
 - Newton's law of cooling
 - R = ρL ⁄ A and V = IR, with and without the rheostat (the rheostat changes the current, not the measured resistance)
@@ -363,7 +379,7 @@ This runs 214 checks. 189 of them check the simulations against the equations, i
 - M = Fd
 - p = hρg
 - efficiency
-- energy stores: the pendulum's total energy stays constant to within 0.000001 J over 20 s, in Ideal and Realistic modes; the thermal store stays at zero in Ideal mode; the speed at the bottom from 0.20 m is √(2gh)
+- energy stores: after release the total stays constant (Ideal, Realistic and with bounce); at the floor kinetic is zero and all of m g h is thermal; the speed is √(2gh)
 - LDR and thermistor: V₁ + V₂ = supply p.d., and the readings move in the right directions
 - critical angle: glass (n = 1.50) gives 41.8°, water 48.8°; above it there is no refracted ray
 - depth and wave speed: runs the experiment at 5, 10 and 20 mm and checks the recorded time, the table speed (distance ÷ time) and that deeper is faster
@@ -373,7 +389,7 @@ This runs 214 checks. 189 of them check the simulations against the equations, i
 
 The other 25 check that every experiment has complete worksheet text, with a blank in every equation line and in the worked example.
 
-At the time of writing, all 214 pass.
+At the time of writing, all 217 pass.
 
 ## Notes
 
@@ -388,3 +404,35 @@ At the time of writing, all 214 pass.
 - **Small diagrams on a laptop window.** On a 1366×768 laptop with the browser toolbars showing, the experiments with the most controls get a smaller diagram. Forces and acceleration with Compare and Realistic both on is the smallest, at about 180 pixels high, and its labels get crowded. Press **⛶ Full screen**: the diagram grows to about 270 pixels on the same screen.
 - **Bigger text.** At the normal text size nothing scrolls. If you make the text much bigger with **A+**, the left or middle column may scroll so that no control is ever cut off.
 - **Firefox** has not been tested, because it isn't installed on the test computer. The app uses only standard browser features, so it should work.
+
+## The biology app
+
+| # | Topic | Experiment | Drag or click |
+|---|---|---|---|
+| 1 | Organisation | **Enzyme activity and temperature** (amylase and starch) | — |
+| 2 | Cell biology | **Osmosis in potato cylinders** | — |
+| 3 | Bioenergetics | **Photosynthesis and light intensity** (pondweed) | — |
+
+- **Enzyme:** your tube at the slider temperature plus a set at 10–60 °C. Iodine colour shows when the starch has gone; rate = 1 ÷ time. **Cool down** takes the same enzyme to 37 °C: its shape does not come back. **↺ Reset** gives fresh enzyme.
+- **Osmosis:** 0.0–1.0 mol/dm³ sucrose, percentage change in mass, a membrane diagram, and the isotonic point labelled on the graph when the line of best fit is shown. A button records six concentrations at once.
+- **Photosynthesis:** lamp 10–50 cm, bubbles per minute, **Lights off**, and a second graph against 1 ÷ distance² (a demonstration, not a required AQA result).
+
+**Models (also in each ≈ Assumptions panel).** All numbers are typical, not measured. Enzyme optimum about 37 °C, with denaturing instant. Osmosis isotonic point 0.28 mol/dm³. Pondweed bubbles follow 1 ÷ d² at 20 cm and further and level off close to the lamp.
+
+**Self-test:** add `#selftest` to the address of `biology-demos.html` (35 checks).
+
+**Editing:** the layout is the same as the physics file (search for `3. EXPERIMENTS`, `3b. WORKSHEET TEXT`). The equations are in `Bio`; constants are `ENZYME`, `OSMOSIS`, `PHOTO`.
+
+### Biology items still to confirm against AQA 8461
+
+| Experiment | Practical number | Tier | Also check |
+|---|---|---|---|
+| Enzyme activity and temperature | RP [number to confirm] | [to confirm] | The required practical on enzymes may be about **pH**, not temperature |
+| Osmosis in potato cylinders | RP [number to confirm] | [to confirm] | |
+| Photosynthesis and light intensity | RP [number to confirm] | [to confirm] | Inverse square law and limiting factors may be Higher tier only |
+
+The topic headings (Organisation, Cell biology, Bioenergetics) should be checked too.
+
+### Biology testing
+
+Tested in Chrome and Edge, run automatically from the files: self-test, every setting at 1366×768, 1366×657 and 1920×1080 (normal and full screen) with no scrolling, graph reveal, Esc from full screen, worksheet page counts (3 pages by default, 4 with every add-on, key 2) and the landing page links. **Firefox has not been tested** (not installed on the test computer). GitHub Pages has not been tested: links are relative and lower-case, so they should work there.

@@ -101,6 +101,8 @@ button, select, input { font: inherit; color: inherit; }
 .seg .btn { border: 0; border-radius: 0; }
 .seg .btn + .btn { border-left: 2px solid var(--line); }
 
+a.btn.home-link { display: inline-flex; align-items: center; text-decoration: none; }
+
 /* ---------- home screen ---------- */
 .home { flex: 1; overflow-y: auto; padding: 1rem 1.2rem 2rem; }
 .home .intro { font-size: 1.1rem; color: var(--muted); margin: .2rem 0 1rem; }
@@ -6667,57 +6669,62 @@ function drawStopwatch(ctx, x, y, r, time, running, C) {
 }
 
 /* ---------------------------------------------------------------------
-   EXPERIMENT 22: ENERGY STORES  (a swinging pendulum)
+   EXPERIMENT 22: ENERGY STORES  (a ball lifted and dropped vertically)
    --------------------------------------------------------------------- */
-// Air resistance on the bob in Realistic mode: drag force = c × v² (c in kg/m).
-// The values are much bigger than for a real small bob, so the energy transfer shows within a few swings.
-const PENDULUM_AIR = { low: 0.005, medium: 0.015, high: 0.04 };
+// Air resistance on the ball in Realistic mode: drag force = c × v² (c in kg/m).
+// Much bigger than for a real small ball, so the energy transfer shows in a 2 m fall.
+const BALL_AIR = { low: 0.01, medium: 0.04, high: 0.12 };
+const BALL_HMAX = 2;       // m: highest the ball can be lifted
+const BALL_BOUNCE = 0.7;   // speed after a bounce ÷ speed before (only if bounce is switched on)
 
 Object.assign(Physics, {
-  // Rates of change for the pendulum: angle θ (rad), angular speed ω (rad/s) and the energy
-  // transferred to the thermal store (J). Air resistance c v² opposes the motion; its power is c |v|³.
-  pendulumRates(th, om, L, m, c) {
-    const v = L * om;
-    return [om, -(SETTINGS.g / L) * Math.sin(th) - (c * L / m) * om * Math.abs(om), c * Math.abs(v) * v * v];
-  },
-  // Move the pendulum on by dt in small RK4 steps. st = { th, om, Eth }.
-  pendulumStep(st, dt, L, m, c) {
-    const n = Math.max(1, Math.ceil(dt / 0.002)), h = dt / n;
-    for (let i = 0; i < n; i++) {
-      const f = (a, b) => Physics.pendulumRates(a, b, L, m, c);
-      const k1 = f(st.th, st.om), k2 = f(st.th + k1[0] * h / 2, st.om + k1[1] * h / 2);
-      const k3 = f(st.th + k2[0] * h / 2, st.om + k2[1] * h / 2), k4 = f(st.th + k3[0] * h, st.om + k3[1] * h);
-      st.th += h * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]) / 6;
-      st.om += h * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]) / 6;
-      st.Eth += h * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]) / 6;
+  // Move a falling (or bouncing) ball on by dt. st = { h (m), v (m/s, upwards positive), Eth (J), landed }.
+  // Air resistance c v² opposes the motion and the work done against it goes to the thermal store.
+  // At the floor the kinetic energy goes to the thermal (and sound) store: all of it, or part of it
+  // if the ball is set to bounce.
+  ballStep(st, dt, m, c, bounce) {
+    const n = Math.max(1, Math.ceil(dt / 0.0005)), k = dt / n, g = SETTINGS.g;
+    const acc = v => -g - (c / m) * v * Math.abs(v);
+    for (let i = 0; i < n && !st.landed; i++) {
+      const v0 = st.v, h0 = st.h;
+      const vm = v0 + acc(v0) * k / 2, v1 = v0 + acc(vm) * k;
+      const h1 = h0 + vm * k, work = c * Math.abs(vm) * vm * vm * k;
+      if (h1 <= 0 && vm < 0) {                         // reaches the floor during this small step
+        const f = h0 / (h0 - h1), vHit = -Math.sqrt(v0 * v0 + 2 * Math.abs(acc(v0)) * h0);   // v² = u² + 2 a s
+        st.Eth += work * f;
+        st.h = 0;
+        let up = bounce ? -vHit * BALL_BOUNCE : 0;
+        if (up < 0.15) up = 0;                          // too small to see: the ball stays on the floor
+        st.Eth += 0.5 * m * (vHit * vHit - up * up);
+        st.v = up; st.landed = up === 0;
+      } else { st.h = h1; st.v = v1; st.Eth += work; }
     }
     return st;
   },
-  // The energy stores: Eₖ = ½ m v², Eₚ = m g h with h measured from the lowest point.
-  pendulumEnergies(st, L, m) {
-    const h = L * (1 - Math.cos(st.th)), v = Math.abs(L * st.om);
-    const KE = 0.5 * m * v * v, GPE = m * SETTINGS.g * h;
-    return { h, v, KE, GPE, Eth: st.Eth, total: KE + GPE + st.Eth };
+  // Eₖ = ½ m v², Eₚ = m g h with h measured from the floor.
+  ballEnergies(st, m) {
+    const KE = 0.5 * m * st.v * st.v, GPE = m * SETTINGS.g * st.h;
+    return { h: st.h, v: Math.abs(st.v), KE, GPE, Eth: st.Eth, total: KE + GPE + st.Eth };
   },
 });
 
 register({
   id: 'stores',
   topic: 'Energy',
-  title: 'Energy stores: a swinging pendulum',
+  title: 'Energy stores: lifting and dropping a ball',
   equationShort: 'Eₖ = ½ m v²   Eₚ = m g h',
   status: 'ready',
   rp: 'Not a required practical (energy stores and transfers)',
   rpType: 'none',
 
-  // DEFAULTS: release angle in degrees, length in m, mass in kg
-  defaults: { theta0: 30, L: 1.0, m: 0.5, air: 'medium', realistic: false },
+  // DEFAULTS: height in m, mass in kg
+  defaults: { h: 1.0, m: 0.5, air: 'medium', bounce: 'off', realistic: false },
 
   // CONTROLS
   controls: [
-    { type: 'slider', key: 'theta0', label: 'Release angle', unit: '°', min: 5, max: 60, step: 1, dp: 0, reset: true },
-    { type: 'slider', key: 'L', label: 'Length of string', unit: 'm', min: 0.5, max: 2, step: 0.1, dp: 1, reset: true },
-    { type: 'slider', key: 'm', label: 'Mass of the bob', unit: 'kg', min: 0.1, max: 1, step: 0.1, dp: 1, reset: true },
+    { type: 'slider', key: 'h', label: 'Lift the ball: height h', unit: 'm', min: 0, max: BALL_HMAX, step: 0.05, dp: 2, reset: true },
+    { type: 'slider', key: 'm', label: 'Mass of the ball', unit: 'kg', min: 0.1, max: 1, step: 0.1, dp: 1, reset: true },
+    { type: 'select', key: 'bounce', label: 'Bounce at the floor', options: [['off', 'No bounce'], ['on', 'Bounce']], reset: true },
     { type: 'select', key: 'air', label: 'Air resistance', options: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], reset: true, showIf: e => e.p.realistic },
   ],
   runLabels: ['▶ Let go', '⏸ Pause'],
@@ -6727,9 +6734,9 @@ register({
     realLabel: 'Realistic: air resistance',
     resetOnChange: true,
     note: e => (e.p.realistic
-      ? '<b>Realistic:</b> air resistance transfers energy to the thermal store of the air and the bob, so each swing is a little lower. The total stays the same.'
-      : '<b>Ideal:</b> no air resistance or friction. The thermal store stays at zero and the pendulum swings back to the same height for ever.')
-      + ' Drag the bob to set the release angle.',
+      ? '<b>Realistic:</b> as it falls, air resistance transfers energy to the thermal store. The total stays the same.'
+      : '<b>Ideal:</b> no air resistance, so the thermal store stays at zero during the fall. At the floor the kinetic energy goes to the thermal (and sound) store.')
+      + ' Drag the ball or use the slider to lift it. Speed ¼× shows the fall slowly.',
   },
 
   overlays: [
@@ -6744,33 +6751,34 @@ register({
     { id: 'Eh', label: 'Energy against height (results)' },
   ],
 
-  keyIdea: 'Energy is stored in different ways. As the pendulum rises, energy is transferred from its kinetic energy store to its gravitational potential energy store; as it falls, the transfer goes the other way. Energy is never used up: with air resistance some is transferred to the thermal store of the surroundings, but the total stays the same.',
-  mistake: '“The pendulum slows down because its energy gets used up.” No: energy cannot be created or destroyed. Air resistance transfers energy to the <b>thermal</b> energy store of the air and the bob, which is why each swing is lower. Add the three stores together and the total never changes.',
+  keyIdea: 'Lifting the ball transfers energy into its gravitational potential energy store. When it is released and falls, energy is transferred from that store to its kinetic energy store; as a ball rises the transfer goes the other way. Energy is never used up: air resistance and the impact with the floor transfer it to the thermal store, but the total stays the same.',
+  mistake: '“When the ball hits the floor its energy disappears.” No: energy cannot be created or destroyed. At the floor the kinetic energy store falls to zero because the energy is transferred to the <b>thermal</b> store of the ball, floor and air (and carried away by sound, then also ending up thermal).',
   assumptions: [
-    'The string has no mass and does not stretch. The bob is small enough to treat as a point.',
-    'Gravitational potential energy is measured from the lowest point of the swing (h = 0 there). g = 9.8 N/kg.',
-    'Ideal mode: no air resistance and no friction at the pivot, so no energy reaches the thermal store.',
-    'Realistic mode: air resistance is a force c × v² against the motion. It is made much bigger than for a real small bob, so the energy transfer shows within a few swings. Friction at the pivot is not modelled.',
-    'The drawing is not to scale: the string is drawn shorter than 2 m so it fits on the screen.',
+    'The ball moves only up and down. It is small enough to treat as a point at the height shown.',
+    'Gravitational potential energy is measured from the floor (h = 0 there). g = 9.8 N/kg.',
+    'While you lift or hold the ball it has no kinetic energy. Your hand transfers energy into the gravitational store, so the total rises only while you lift. Lifting starts a new trial with the thermal store at zero.',
+    'The thermal bar includes the small amount carried away as sound at impact.',
+    'Realistic mode: air resistance is a force c × v² against the motion, made much bigger than for a real small ball so it shows in a 2 m fall.',
+    'Bounce (off unless chosen): the ball leaves the floor at 0.7 of the speed it hit with.',
   ],
   equations: [
     { sym: 'Eₖ = ½ m v²', words: 'kinetic energy = 0.5 × mass × (speed)²', units: 'Eₖ in joules (J) · m in kilograms (kg) · v in metres per second (m/s)' },
     { sym: 'Eₚ = m g h', words: 'gravitational potential energy = mass × gravitational field strength × height', units: 'Eₚ in J · m in kg · g = 9.8 N/kg · h in metres (m)' },
-    { sym: 'Eₖ + Eₚ + thermal = constant', words: 'energy is conserved: the total of all the stores stays the same', units: 'all in joules (J)' },
+    { sym: 'Eₖ + Eₚ + thermal = constant', words: 'once released, the total of all the stores stays the same', units: 'all in joules (J)' },
   ],
   predict: [
-    { q: 'We let go of the pendulum from the side. As it swings down to the bottom, what happens to its energy stores?',
-      a: 'Its gravitational potential energy store decreases and its kinetic energy store increases. At the bottom the kinetic energy store is biggest. As it rises again, the transfer goes back the other way.',
-      setup: p => Object.assign(p, { realistic: false, theta0: 30, L: 1, m: 0.5 }) },
-    { q: 'With no air resistance, how high does the pendulum swing on the other side?',
-      a: 'Back to the same height. No energy is transferred to the thermal store, so all the kinetic energy at the bottom is transferred back to the gravitational potential energy store.',
-      setup: p => Object.assign(p, { realistic: false, theta0: 40, L: 1, m: 0.5 }) },
-    { q: 'With air resistance, each swing is lower. What happens to the total energy?',
-      a: 'It stays the same. Energy is transferred to the thermal store of the air and the bob, so the kinetic and gravitational stores get smaller each swing, but the three stores always add up to the same total.',
-      setup: p => Object.assign(p, { realistic: true, air: 'high', theta0: 40, L: 1, m: 0.5 }) },
-    { q: 'The bob is let go 0.20 m above its lowest point. Ignoring air resistance, how fast is it moving at the bottom? Does its mass matter?',
-      a: '½ m v² = m g h, so v = √(2 g h) = √(2 × 9.8 × 0.20) ≈ 2.0 m/s. The mass cancels, so it does not matter. (Here the release angle is 37°, which gives h ≈ 0.20 m for a 1 m string.)',
-      setup: p => Object.assign(p, { realistic: false, theta0: 37, L: 1, m: 0.5 }) },
+    { q: 'We lift the ball higher and hold it still. What happens to each of its energy stores?',
+      a: 'The gravitational potential energy store increases. The kinetic store is zero because the ball is not moving. The thermal store is zero.',
+      setup: p => Object.assign(p, { realistic: false, h: 0.5, m: 0.5, bounce: 'off' }) },
+    { q: 'We let go. As the ball falls, what happens to the kinetic and gravitational potential stores?',
+      a: 'The gravitational potential store decreases and the kinetic store increases. With no air resistance the two always add up to the same total.',
+      setup: p => Object.assign(p, { realistic: false, h: 1.5, m: 0.5, bounce: 'off' }) },
+    { q: 'The ball hits the floor and stops. Where has the energy gone?',
+      a: 'To the thermal store of the ball, floor and air (some as sound first). The kinetic store falls to zero, but the total is unchanged.',
+      setup: p => Object.assign(p, { realistic: false, h: 1.5, m: 0.5, bounce: 'off' }) },
+    { q: 'A ball is dropped from 1.25 m. Ignoring air resistance, how fast is it moving just before it hits the floor? Does its mass matter?',
+      a: 'm g h = ½ m v², so v = √(2 g h) = √(2 × 9.8 × 1.25) ≈ 4.9 m/s. The mass cancels, so it does not matter.',
+      setup: p => Object.assign(p, { realistic: false, h: 1.25, m: 0.5, bounce: 'off' }) },
   ],
 
   table: {
@@ -6783,111 +6791,111 @@ register({
       { key: 'Eth', label: 'Thermal', unit: 'J', fmt: v => fx(v, 3) },
       { key: 'total', label: 'Total', unit: 'J', fmt: v => fx(v, 3) },
     ],
-    hint: 'Pause at different points in the swing and record. Give energies to 3 d.p. (J). The total column should be the same in every row.',
+    hint: 'Let go, then pause (or use Step) at different heights and record. Give energies to 3 d.p. (J). The total should be the same in every row from one drop.',
   },
 
   // ---- simulation ----
-  c() { return this.p.realistic ? PENDULUM_AIR[this.p.air] : 0; },
+  c() { return this.p.realistic ? BALL_AIR[this.p.air] : 0; },
   reset() {
-    const st = { th: this.p.theta0 * DEG, om: 0, Eth: 0 };
-    this.s = { t: 0, st, lastSample: 0, hist: [] };
+    this.s = { t: 0, st: { h: this.p.h, v: 0, Eth: 0, landed: this.p.h <= 0 }, lastSample: 0, hist: [] };
     this.sample();
   },
-  energies() { return Physics.pendulumEnergies(this.s.st, this.p.L, this.p.m); },
+  energies() { return Physics.ballEnergies(this.s.st, this.p.m); },
   sample() { const E = this.energies(); this.s.hist.push([this.s.t, E.KE, E.GPE, E.Eth, E.total, E.h]); },
   step(dt) {
     const s = this.s;
-    Physics.pendulumStep(s.st, dt, this.p.L, this.p.m, this.c());
+    if (s.st.landed) return;
+    Physics.ballStep(s.st, dt, this.p.m, this.c(), this.p.bounce === 'on');
     s.t += dt;
-    if (s.t - s.lastSample >= 0.03) { s.lastSample = s.t; this.sample(); }
+    if (s.st.landed || s.t - s.lastSample >= 0.02) { s.lastSample = s.t; this.sample(); }
   },
-  finished() { return this.s.t >= 60; },
+  finished() { return this.s.st.landed; },
+  // Picking the ball up (dragging) starts a new trial at the new height.
+  lift(h) {
+    setParam(this, 'h', h);
+    App.running = false;
+    this.reset();
+    updateRunButton();
+  },
 
   drawDiagram(ctx, w, h, C) {
-    const s = this.s, p = this.p, ov = this.ov, fs = App.fs, E = this.energies(), E0 = Math.max(E.total, 1e-9);
-    const textH = fs * 4.2;                                     // room for the messages at the bottom
-    const px0 = w * (ov.bars ? 0.3 : 0.5), py0 = fs * 2.4;
-    const Lmax = Math.max(fs * 4, Math.min(h - py0 - textH - fs * 2.2, (ov.bars ? 0.3 : 0.45) * w / Math.sin(60 * DEG)));
-    const Lpx = Lmax * (0.45 + 0.55 * (p.L - 0.5) / 1.5);      // longer string drawn longer (not to scale)
-    const bx = px0 + Lpx * Math.sin(s.st.th), by = py0 + Lpx * Math.cos(s.st.th), br = clamp(fs * 0.55 + p.m * fs * 0.9, fs * 0.6, fs * 1.4);
-    // support and pivot
-    ctx.fillStyle = C.muted; ctx.fillRect(px0 - fs * 3, py0 - fs * 0.7, fs * 6, fs * 0.5);
-    // lowest point and the height above it
-    const yLow = py0 + Lpx;
+    const s = this.s, p = this.p, ov = this.ov, fs = App.fs, E = this.energies();
+    const textH = fs * 4.4;                                  // room for the messages at the bottom
+    const floorY = h - textH, topY = fs * 2.2;
+    const br = clamp(fs * 0.55 + p.m * fs * 0.8, fs * 0.6, fs * 1.35);
+    const ppm = (floorY - topY - br * 2) / BALL_HMAX;
+    const bx = w * (ov.bars ? 0.24 : 0.5), by = floorY - br - s.st.h * ppm;
+    // floor and height scale (heights are measured to the bottom of the ball)
+    ctx.strokeStyle = C.ground; ctx.lineWidth = 4; line(ctx, fs * 0.5, floorY, w * (ov.bars ? 0.5 : 0.95), floorY);
     if (ov.height) {
-      ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
-      line(ctx, px0 - Lpx * 0.9, yLow + br, px0 + Lpx * 0.9, yLow + br); ctx.setLineDash([]);
-      label(ctx, 'lowest point: h = 0', px0 - Lpx * 0.9, yLow + br + fs * 0.9, C.muted, { align: 'left', fs: fs * 0.8 });
-      if (E.h > 0.002) {
-        const hx = bx + (s.st.th >= 0 ? br + fs * 0.8 : -br - fs * 0.8);
-        arrow(ctx, hx, (by + yLow) / 2, hx, yLow + br, C.b, { width: 2 }); arrow(ctx, hx, (by + yLow) / 2, hx, by + br, C.b, { width: 2 });
-        label(ctx, ov.values ? `h = ${fx(E.h, 3)} m` : 'h', hx + (s.st.th >= 0 ? fs * 0.4 : -fs * 0.4), (by + yLow) / 2, C.b, { align: s.st.th >= 0 ? 'left' : 'right', fs: fs * 0.85, weight: 800 });
+      const sx = bx - fs * 4.2;
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5; line(ctx, sx, floorY, sx, floorY - BALL_HMAX * ppm);
+      ctx.fillStyle = C.muted; ctx.font = `${fs * 0.75}px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let m = 0; m <= BALL_HMAX + 1e-9; m += 0.5) {
+        const y = floorY - m * ppm; line(ctx, sx - fs * 0.3, y, sx, y); ctx.fillText(`${fx(m, 1)} m`, sx - fs * 0.4, y);
       }
+      ctx.setLineDash([5, 4]); line(ctx, sx, by + br, bx, by + br); ctx.setLineDash([]);
+      label(ctx, ov.values ? `h = ${fx(s.st.h, 2)} m` : 'h', bx + br + fs * 0.6, by + br, C.b, { align: 'left', fs: fs * 0.85, weight: 800 });
     }
-    // the swing so far (a faint arc) and the string and bob
-    ctx.strokeStyle = C.line; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(px0, py0, Lpx, Math.PI / 2 - p.theta0 * DEG, Math.PI / 2 + p.theta0 * DEG); ctx.stroke();
-    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; line(ctx, px0, py0, bx, by);
-    ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(px0, py0, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = C.a; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = C.ink; ctx.stroke();
-    if (ov.vel && E.v > 0.01) {
-      const len = Math.min(E.v * fs * 2.2, w * 0.2), dir = Math.sign(s.st.om);
-      arrow(ctx, bx, by, bx + Math.cos(s.st.th) * len * dir, by - Math.sin(s.st.th) * len * dir, C.vel, { width: 4, label: ov.values ? `v = ${fx(E.v, 2)} m/s` : 'velocity', lx: bx + Math.cos(s.st.th) * len * dir, ly: by - Math.sin(s.st.th) * len * dir - fs, align: 'center' });
+    ctx.fillStyle = C.a; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.stroke();
+    if (ov.vel && E.v > 0.05) {
+      const len = Math.min(E.v * fs * 0.9, h * 0.25), dir = s.st.v < 0 ? 1 : -1, ax = bx - br - fs * 0.6;
+      arrow(ctx, ax, by, ax, by + len * dir, C.vel, { width: 4 });
+      label(ctx, ov.values ? `v = ${fx(E.v, 2)} m/s` : 'velocity', bx + br + fs * 0.6, by - fs * 0.9, C.vel, { align: 'left', fs: fs * 0.85 });
     }
-    if (!App.running && s.t === 0) {
-      addHandle(ctx, { id: 'bob', x: bx, y: by, r: br + fs * 0.4, cursor: 'grab',
-        onDrag: (x, y) => { setParam(this, 'theta0', clamp(Math.abs(Math.atan2(x - px0, y - py0)) / DEG, 5, 60)); this.reset(); } });
-    }
-    // energy bars: kinetic, gravitational potential, thermal and the total
+    addHandle(ctx, { id: 'ball', x: bx, y: by, r: br + fs * 0.5, cursor: 'ns-resize',
+      onDrag: (x, y) => this.lift(clamp((floorY - br - y) / ppm, 0, BALL_HMAX)) });
+    // energy bars, on a fixed scale (the most energy this ball can be given), so they grow as it is lifted
     if (ov.bars) {
-      const left = w * 0.6, right = w - fs * 0.8, top = fs * 3.2, base = h - textH - fs * 2.6, bh = base - top;
+      const Emax = p.m * SETTINGS.g * BALL_HMAX;
+      const left = w * 0.54, right = w - fs * 0.8, top = fs * 3.0, base = h - textH - fs * 2.4, bh = base - top;
       const items = [[E.KE, C.a, ['Kinetic']], [E.GPE, C.b, ['Gravitational', 'potential']], [E.Eth, C.force, ['Thermal']], [E.total, C.ink, ['Total']]];
       const slot = (right - left) / items.length, bw = slot * 0.62;
       label(ctx, 'Energy stores', (left + right) / 2, fs * 1.0, C.ink, { weight: 800, fs: fs * 0.95 });
       ctx.strokeStyle = C.ink; ctx.lineWidth = 2; line(ctx, left - fs * 0.3, base, right, base);
       items.forEach(([v, col, name], j) => {
-        const cx = left + slot * (j + 0.5), hgt = bh * clamp(v / E0, 0, 1.2);
+        const cx = left + slot * (j + 0.5), hgt = bh * clamp(v / Emax, 0, 1.05);
         ctx.fillStyle = col; ctx.globalAlpha = j === 3 ? 0.35 : 0.85; ctx.fillRect(cx - bw / 2, base - hgt, bw, hgt); ctx.globalAlpha = 1;
         if (j === 3) { ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(cx - bw / 2, base - hgt, bw, hgt); }
-        if (ov.values) label(ctx, `${fx(v, 3)} J`, cx, base - hgt - fs * 0.75, col === C.ink ? C.ink : col, { fs: fs * 0.78, weight: 800 });
+        if (ov.values) label(ctx, `${fx(v, 2)} J`, cx, base - hgt - fs * 0.75, col, { fs: fs * 0.78, weight: 800 });
         ctx.fillStyle = C.ink; ctx.font = `700 ${fs * 0.75}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
         name.forEach((t, q) => ctx.fillText(t, cx, base + fs * 0.3 + q * fs * 0.85));
       });
     }
     // what is happening now, and the key message
-    const rising = s.st.th * s.st.om > 1e-6, top_ = E.v < 0.02 && E.h > 0.002, bottom = E.h < 0.0015 && E.v > 0.02;
-    let now = 'Let go of the pendulum: all its energy is in the gravitational potential energy store';
-    if (s.t > 0) now = top_ ? 'At the top of the swing: kinetic energy store is zero, gravitational potential energy store is biggest'
-      : bottom ? 'At the bottom: gravitational potential energy store is zero, kinetic energy store is biggest'
+    const held = s.t === 0, rising = s.st.v > 0.01;
+    const now = held ? (s.st.h > 0 ? 'Held still: kinetic store zero. Lifting by hand raises the gravitational store and the total.' : 'On the floor: lift the ball to give it gravitational potential energy')
+      : s.st.landed ? 'On the floor: kinetic store zero. Its energy has gone to the thermal (and sound) store.'
       : rising ? 'Rising: energy is transferred from the kinetic store to the gravitational potential store'
       : 'Falling: energy is transferred from the gravitational potential store to the kinetic store';
-    label(ctx, now, w / 2, h - fs * 3.4, rising ? C.b : C.a, { fs: fs * 0.85, weight: 750 });
-    label(ctx, 'As the object rises, its kinetic energy store decreases and its gravitational potential energy store increases.', w / 2, h - fs * 2.1, C.ink, { fs: fs * 0.85, weight: 800 });
-    if (ov.eq) label(ctx, `Eₖ + Eₚ + thermal = ${fx(E.KE, 3)} + ${fx(E.GPE, 3)} + ${fx(E.Eth, 3)} = ${fx(E.total, 3)} J (stays the same)`, w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.85 });
+    label(ctx, now, w / 2, h - fs * 3.4, rising ? C.b : C.a, { fs: fs * 0.82, weight: 750 });
+    label(ctx, 'As the ball rises, the kinetic energy store decreases and the gravitational potential energy store increases.', w / 2, h - fs * 2.1, C.ink, { fs: fs * 0.82, weight: 800 });
+    if (ov.eq) label(ctx, `Eₖ + Eₚ + thermal = ${fx(E.KE, 2)} + ${fx(E.GPE, 2)} + ${fx(E.Eth, 2)} = ${fx(E.total, 2)} J`, w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.85 });
   },
 
   drawGraph(cv, id, C) {
-    const s = this.s, E0 = s.hist.length ? s.hist[0][4] : 1;
+    const s = this.s, E0 = this.p.m * SETTINGS.g * this.p.h, top = niceCeil(Math.max(E0, 0.5) * 1.15);
     if (id === 'Et') {
       const pick = j => s.hist.map(q => [q[0], q[j]]);
-      plot(cv, { xLabel: 'Time t (s)', yLabel: 'Energy (J)', xMax: Math.max(10, niceCeil(s.t)), yMax: niceCeil(E0 * 1.15), notesRight: true,
+      plot(cv, { xLabel: 'Time since release t (s)', yLabel: 'Energy (J)', xMax: Math.max(1, niceCeil(s.t * 1.05)), yMax: top, notesRight: true,
         series: [{ pts: pick(4), color: C.ink, width: 3, dash: [8, 5], label: 'total' }, { pts: pick(1), color: C.a, width: 3, label: 'kinetic' },
-                 { pts: pick(2), color: C.b, width: 3, label: 'gravitational potential' }, { pts: pick(3), color: C.force, width: 3, label: 'thermal' }] });
+                 { pts: pick(2), color: C.b, width: 3, label: 'gravitational potential' }, { pts: pick(3), color: C.force, width: 3, label: 'thermal' }],
+        message: s.t === 0 ? 'Press “Let go” to drop the ball' : null });
       return;
     }
-    const rows = (App.rows[this.id] || []).filter(r => r.m === this.p.m && r.E0 !== undefined && Math.abs(r.E0 - E0) < 1e-6);
-    const hMax = niceCeil(Math.max(this.p.L * (1 - Math.cos(this.p.theta0 * DEG)), 0.01) * 1.1);
-    const o = { xLabel: 'Height above the lowest point h (m)', yLabel: 'Energy (J)', xMax: hMax, yMax: niceCeil(E0 * 1.15), points: [], lines: [], notes: [] };
+    const rows = (App.rows[this.id] || []).filter(r => r.m === this.p.m && Math.abs(r.E0 - E0) < 1e-6);
+    const hMax = niceCeil(Math.max(this.p.h, 0.1) * 1.1);
+    const o = { xLabel: 'Height above the floor h (m)', yLabel: 'Energy (J)', xMax: hMax, yMax: top, points: [], lines: [], notes: [] };
     for (const r of rows) o.points.push({ x: r.h, y: r.KE, color: C.a }, { x: r.h, y: r.GPE, color: C.b });
-    const fK = rows.length >= 2 ? linFit(rows.map(r => ({ x: r.h, y: r.KE }))) : null, fG = rows.length >= 2 ? fitOrigin(rows.map(r => ({ x: r.h, y: r.GPE }))) : null;
-    if (fG && new Set(rows.map(r => r.h)).size >= 2) {
+    if (rows.length >= 2 && new Set(rows.map(r => r.h)).size >= 2) {
+      const fG = fitOrigin(rows.map(r => ({ x: r.h, y: r.GPE })));
+      const fK = linFit(rows.filter(r => !r.landed).map(r => ({ x: r.h, y: r.KE })));
       o.lines.push({ x1: 0, y1: 0, x2: hMax, y2: fG.k * hMax, color: C.b, width: 2.5, label: 'gravitational potential', fit: true });
       if (fK) o.lines.push({ x1: 0, y1: fK.c, x2: hMax, y2: fK.k * hMax + fK.c, color: C.a, width: 2.5, label: 'kinetic', fit: true });
       o.notes.push({ text: `Eₚ line: gradient = m g = ${sf(fG.k, 3)} N`, color: C.b, fit: true });
-      o.notes.push({ text: 'Higher up: less kinetic energy, more gravitational potential energy', color: C.ink, fit: true });
     }
     o.notes.push({ text: 'Crosses: kinetic (blue) and gravitational potential (orange)', color: C.muted });
-    if (!rows.length) o.message = 'Pause at several heights and record a reading each time';
+    if (!rows.length) o.message = 'Let go, pause at several heights and record each time';
     plot(cv, o);
   },
 
@@ -6908,7 +6916,8 @@ register({
 
   record() {
     const E = this.energies();
-    return [{ t: this.s.t, h: E.h, v: E.v, KE: E.KE, GPE: E.GPE, Eth: E.Eth, total: E.total, m: this.p.m, E0: this.s.hist[0][4] }];
+    return [{ t: this.s.t, h: E.h, v: E.v, KE: E.KE, GPE: E.GPE, Eth: E.Eth, total: E.total, m: this.p.m,
+              E0: this.p.m * SETTINGS.g * this.p.h, landed: this.s.st.landed }];
   },
 });
 
@@ -8661,20 +8670,20 @@ const WORKSHEETS = {
   },
 
   stores: {
-    aim: 'Compare the gravitational potential energy a pendulum loses with the kinetic energy it gains at the bottom of its swing.',
+    aim: 'Compare the gravitational potential energy a falling ball loses with the kinetic energy it gains.',
     method: [
-      'Measure the mass of the pendulum bob with a balance, and its diameter with a ruler or callipers.',
-      'Hang the bob on a string from a clamp stand. Place a light gate so the bob passes through its beam at the lowest point of the swing.',
-      'Pull the bob to the side. Use a metre rule held vertically to measure the height h of the bob above its lowest position.',
-      'Let go without pushing. Record the time the bob takes to pass through the light gate.',
-      'Calculate the speed at the bottom: speed = diameter of the bob ÷ time in the beam.',
+      'Measure the mass of the ball with a balance, and its diameter with a ruler or callipers.',
+      'Clamp a light gate near the floor, connected to a timer, so the ball will fall through its beam.',
+      'Hold the ball still above the light gate. Use a metre rule held vertically to measure the height h of the ball above the beam.',
+      'Let go without pushing. Record the time the ball takes to pass through the beam.',
+      'Calculate the speed: speed = diameter of the ball ÷ time in the beam.',
       'Calculate the gravitational potential energy lost (Eₚ = m g h) and the kinetic energy gained (Eₖ = ½ m v²).',
       'Repeat for at least five different heights, three times each.',
     ],
     variables: {
-      independent: ['release height of the bob above its lowest point', 'm'],
-      dependent: ['speed at the bottom (used to find the kinetic energy)', 'm/s'],
-      control: [['mass of the bob', 'kg'], ['length of the string', 'm'], ['how the bob is released (no push)', '—']],
+      independent: ['height of the ball above the light gate', 'm'],
+      dependent: ['speed at the light gate (used to find the kinetic energy)', 'm/s'],
+      control: [['mass of the ball', 'kg'], ['diameter of the ball', 'm'], ['how the ball is released (no push)', '—']],
     },
     formula: {
       lines: [['kinetic energy = 0.5 × ___ × (___)²', 'kinetic energy = 0.5 × mass × (speed)²'], ['Eₖ = ½ × ___ × ___²', 'Eₖ = ½ × m × v²'],
@@ -8683,33 +8692,33 @@ const WORKSHEETS = {
                 ['v', 'speed', 'metre per second (m/s)'], ['g', 'gravitational field strength (9.8)', 'newton per kilogram (N/kg)'], ['h', 'height', 'metre (m)']],
     },
     assumptions: [
-      'The bob is released from rest, without a push.',
-      'Air resistance is small, so very little energy is transferred to the thermal store during one swing.',
-      'The light gate is exactly at the lowest point of the swing, where the speed is greatest.',
+      'The ball is released from rest, without a push.',
+      'Air resistance is small, so very little energy is transferred to the thermal store during the fall.',
+      'The ball passes centrally through the beam of the light gate.',
     ],
     results: { cols: ['Height h (m)', 'Time in beam (s)', 'Speed v (m/s)', 'Eₚ lost (J)', 'Eₖ gained (J)'], rows: 7 },
     graph: { x: 'Gravitational potential energy lost Eₚ (J)', y: 'Kinetic energy gained Eₖ (J)', hint: 'Plot Eₖ against Eₚ and draw a line of best fit. Add the line Eₖ = Eₚ for comparison.',
-      expect: 'A straight line through the origin with a gradient close to 1: the kinetic energy gained at the bottom equals the gravitational potential energy lost. A gradient slightly less than 1 shows a little energy was transferred to the thermal store of the surroundings by air resistance.' },
-    predict: { q: 'The bob is let go from twice the height. What happens to the kinetic energy at the bottom? Does the speed double?',
+      expect: 'A straight line through the origin with a gradient close to 1: the kinetic energy gained equals the gravitational potential energy lost. A gradient slightly less than 1 shows a little energy was transferred to the thermal store of the surroundings by air resistance.' },
+    predict: { q: 'The ball is dropped from twice the height. What happens to its kinetic energy at the bottom? Does the speed double?',
       a: 'The kinetic energy doubles, because the gravitational potential energy lost (m g h) doubles. The speed does not double: v² doubles, so v increases by about 1.4 times (√2).' },
     graphQs: [
-      { q: 'What is the gradient of your graph? What should it be if no energy is wasted?', a: 'Gradient = Eₖ gained ÷ Eₚ lost. It should be 1 if all the gravitational potential energy is transferred to the kinetic store. A typical result is about 0.95.' },
-      { q: 'Explain why the gradient is a little less than 1.', a: 'Air resistance (and friction at the pivot) transfers some energy to the thermal store of the surroundings, so a little less ends up in the kinetic store. The total energy is still the same.' },
-      { q: 'Use your graph to predict the kinetic energy at the bottom when Eₚ lost is 0.30 J.', a: 'Read up from 0.30 J to the line. With a gradient of 0.95, about 0.29 J.' },
+      { q: 'What is the gradient of your graph? What should it be if no energy is wasted?', a: 'Gradient = Eₖ gained ÷ Eₚ lost. It should be 1 if all the gravitational potential energy is transferred to the kinetic store. A typical result is a little less than 1.' },
+      { q: 'Explain why the gradient is a little less than 1.', a: 'Air resistance transfers some energy to the thermal store of the surroundings, so a little less ends up in the kinetic store. The total energy is still the same.' },
+      { q: 'Use your graph to predict the kinetic energy when Eₚ lost is 0.30 J.', a: 'Read up from 0.30 J to the line. With a gradient of 0.95, about 0.29 J.' },
     ],
-    worked: { q: 'A pendulum bob of mass 0.20 kg is let go 0.45 m above its lowest point. Ignoring air resistance, calculate its speed at the bottom. (g = 9.8 N/kg)',
+    worked: { q: 'A ball of mass 0.20 kg falls 0.45 m from rest. Ignoring air resistance, calculate its speed. (g = 9.8 N/kg)',
       steps: ['Gravitational potential energy lost: Eₚ = m g h = 0.20 × 9.8 × 0.45 = 0.882 J', 'All of it is transferred to the kinetic store: ½ m v² = 0.882 J', 'Rearrange: v² = 2 × 0.882 ÷ 0.20 = 8.82'],
       blank: 'Take the square root and give the unit: v = ___', answer: 'v = 2.97 m/s (about 3.0 m/s)' },
     mistakeQ: {
-      options: ['The pendulum slows down because its energy gets used up.',
-                'As the pendulum rises, its kinetic energy store increases.',
-                'As the pendulum rises, energy is transferred from its kinetic store to its gravitational potential store.',
-                'A heavier bob is faster at the bottom when let go from the same height.'],
-      answer: 2, why: 'Rising: kinetic store down, gravitational potential store up. Energy is never used up; air resistance transfers some to the thermal store. The mass cancels in ½ m v² = m g h, so every bob has the same speed at the bottom (ignoring air resistance).' },
+      options: ['When a ball hits the floor, its energy is destroyed.',
+                'As a ball rises, its kinetic energy store increases.',
+                'As a ball rises, energy is transferred from its kinetic store to its gravitational potential store.',
+                'A heavier ball is faster at the bottom when dropped from the same height, ignoring air resistance.'],
+      answer: 2, why: 'Rising: kinetic store down, gravitational potential store up. Energy is never destroyed; at the floor it is transferred to the thermal store. The mass cancels in m g h = ½ m v², so every ball has the same speed (ignoring air resistance).' },
     evaluation: {
-      uncertainty: 'Measuring the height of the bob with a ruler by eye (parallax), and making sure the bob passes through the beam at its widest part.',
-      anomalous: 'A point well above the line Eₖ = Eₚ is impossible without a push, so it is anomalous (perhaps the bob was pushed or the height was misread). Repeat it.',
-      improvement: 'Use a set square to read the height, release the bob from a clamp or with a pin so it is not pushed, and repeat each height to calculate a mean.' },
+      uncertainty: 'Measuring the height with a ruler by eye (parallax), and making sure the ball passes centrally through the beam.',
+      anomalous: 'A point well above the line Eₖ = Eₚ is impossible without a push, so it is anomalous (perhaps the ball was pushed or the height was misread). Repeat it.',
+      improvement: 'Release the ball with an electromagnet so it is not pushed, use a set square to read the height, and repeat each height to calculate a mean.' },
   },
 
   sensors: {
@@ -8998,7 +9007,7 @@ function renderHome() {
   const order = TOPICS.flatMap(t => App.exps.filter(e => e.topic === t));
   const num = id => order.findIndex(e => e.id === id) + 1;
   $('#app').innerHTML = `
-    <header class="bar"><h1>GCSE Physics Demos <small>AQA 8463</small></h1><span class="spacer"></span>${toolsHTML()}</header>
+    <header class="bar"><a class="btn home-link" href="index.html">← All subjects</a><h1>GCSE Physics Demos <small>AQA 8463</small></h1><span class="spacer"></span>${toolsHTML()}</header>
     <main class="home">
       <p class="intro">Choose an experiment. Keyboard: <b>Space</b> start / pause · <b>S</b> step · <b>R</b> reset · <b>P</b> predict · <b>Esc</b> close pop-up or leave full screen.</p>
       ${TOPICS.map(t => {
@@ -9915,27 +9924,34 @@ function runSelfTest() {
   check('Kettle: 1800 J useful from 2000 J', Physics.efficiency(1800, 2000), 0.9, 1e-12, '');
   check('Filament lamp: 3 J light from 60 J', Physics.efficiency(3, 60), 0.05, 1e-12, '');
 
-  lines.push('--- Energy stores (pendulum): the total stays the same ---');
+  lines.push('--- Energy stores (ball): the total stays the same once released ---');
   {
-    const L = 1, m = 0.5, E0 = m * g * L * (1 - Math.cos(30 * DEG));
-    const id = { th: 30 * DEG, om: 0, Eth: 0 };
-    let minT = Infinity, maxT = -Infinity, maxKE = 0;
-    for (let i = 0; i < 2000; i++) { Physics.pendulumStep(id, 0.01, L, m, 0); const E = Physics.pendulumEnergies(id, L, m); minT = Math.min(minT, E.total); maxT = Math.max(maxT, E.total); maxKE = Math.max(maxKE, E.KE); }
-    check('Ideal, 20 s of swinging: biggest change in the total energy', maxT - minT, 0, 1e-7, 'J');
-    check('Ideal: thermal store stays at zero', id.Eth, 0, 0, 'J');
-    check('Ideal: kinetic energy at the bottom = Eₚ at the top (m g h)', maxKE, E0, E0 * 1e-4, 'J');
-    {
-      const st = { th: Math.acos(0.8), om: 0, Eth: 0 };   // 1 m string, bob 0.20 m above its lowest point
-      let vmax = 0;
-      for (let i = 0; i < 300; i++) { Physics.pendulumStep(st, 0.005, 1, 0.3, 0); vmax = Math.max(vmax, Physics.pendulumEnergies(st, 1, 0.3).v); }
-      check('Let go 0.20 m above the lowest point: speed at the bottom = √(2 g h)', vmax, Math.sqrt(2 * g * 0.2), 1e-3, 'm/s');
-    }
-    const re = { th: 30 * DEG, om: 0, Eth: 0 };
-    let dev = 0;
-    for (let i = 0; i < 2000; i++) { Physics.pendulumStep(re, 0.01, L, m, PENDULUM_AIR.high); dev = Math.max(dev, Math.abs(Physics.pendulumEnergies(re, L, m).total - E0)); }
-    check('Realistic (high air resistance), 20 s: biggest change in the total energy', dev, 0, 1e-6, 'J');
-    check('Realistic: thermal store has grown (1 = true)', re.Eth > 0.1 * E0 ? 1 : 0, 1, 0, '');
-    check('Realistic: Eₖ + Eₚ has fallen by the thermal energy', Physics.pendulumEnergies(re, L, m).KE + Physics.pendulumEnergies(re, L, m).GPE, E0 - re.Eth, 1e-6, 'J');
+    const m = 0.5, H = 1.25, E0 = m * g * H;
+    const drop = (c, bounce) => {
+      const st = { h: H, v: 0, Eth: 0, landed: false };
+      let dev = 0, vmax = 0, ethAir = 0, t = 0;
+      while (!st.landed && t < 20) {
+        Physics.ballStep(st, 0.01, m, c, bounce); t += 0.01;
+        const E = Physics.ballEnergies(st, m);
+        dev = Math.max(dev, Math.abs(E.total - E0)); vmax = Math.max(vmax, E.v);
+        if (E.h > 0.1 && !bounce) ethAir = E.Eth;
+      }
+      return { st, dev, vmax, ethAir, E: Physics.ballEnergies(st, m) };
+    };
+    const id = drop(0, false);
+    check('Ideal: biggest change in the total during the drop and impact', id.dev, 0, 1e-4, 'J');
+    check('Ideal: thermal store is zero during the fall', id.ethAir, 0, 0, 'J');
+    check('Ideal: speed just before the floor = √(2 g h)', id.vmax, Math.sqrt(2 * g * H), 0.05, 'm/s');
+    check('At the floor: kinetic store falls to zero', id.E.KE, 0, 0, 'J');
+    check('...and all of m g h is in the thermal (and sound) store', id.E.Eth, E0, 1e-4, 'J');
+    const re = drop(BALL_AIR.high, false);
+    check('Realistic (high air resistance): biggest change in the total', re.dev, 0, 1e-4, 'J');
+    check('Realistic: thermal store grows during the fall (1 = true)', re.ethAir > 0.05 * E0 ? 1 : 0, 1, 0, '');
+    check('Realistic: slower than in Ideal (1 = true)', re.vmax < id.vmax ? 1 : 0, 1, 0, '');
+    const bo = drop(0, true);
+    check('Bounce switched on: total still constant', bo.dev, 0, 1e-4, 'J');
+    const held = Physics.ballEnergies({ h: 1.5, v: 0, Eth: 0 }, m);
+    check('Held at 1.5 m: Eₚ = m g h, Eₖ = 0', held.GPE + held.KE * 1000, m * g * 1.5, 1e-12, 'J');
   }
 
   lines.push('--- LDR and thermistor (series circuit) ---');

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive science demos for AQA GCSE</title>
+<!-- Landing page. The experiment counts are typed in below: update them when an experiment is added. -->
+<style>
+:root { --bg: #fff; --panel: #f1f4f8; --ink: #0a0e17; --muted: #3d4757; --line: #b4bdcb; --accent: #0047b3; --accent-ink: #fff; }
+:root[data-theme="dark"] { --bg: #0b0f17; --panel: #151c28; --ink: #f3f6fb; --muted: #b9c3d4; --line: #3a4659; --accent: #5ea8ff; --accent-ink: #04101f; }
+html { font-size: clamp(14px, 0.55vw + 7px, 24px); }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1.2rem;
+       padding: 1.5rem; background: var(--bg); color: var(--ink); font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; text-align: center; }
+h1 { font-size: 2.4rem; margin: 0; }
+p { font-size: 1.25rem; color: var(--muted); margin: 0; }
+nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; width: min(70rem, 100%); margin-top: 1rem; }
+.tile { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .8rem; min-height: 17rem;
+        border: 3px solid var(--accent); border-radius: 1rem; background: var(--panel); color: var(--ink); text-decoration: none; padding: 1.2rem; }
+a.tile:hover, a.tile:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
+.name { font-size: 2.2rem; font-weight: 800; }
+.count { font-size: 1.2rem; font-weight: 650; }
+.tile.soon { border-color: var(--line); border-style: dashed; color: var(--muted); opacity: .6; }
+@media (max-width: 800px) { nav { grid-template-columns: 1fr; } .tile { min-height: 9rem; } }
+</style>
+</head>
+<body>
+<h1>Interactive science demos for AQA GCSE</h1>
+<p>Demonstrate experiments on the board before students do them practically.</p>
+<nav aria-label="Subjects">
+  <a class="tile" href="physics-demos.html"><span class="name">Physics</span><span class="count">25 experiments</span></a>
+  <a class="tile" href="biology-demos.html"><span class="name">Biology</span><span class="count">3 experiments</span></a>
+  <div class="tile soon" aria-disabled="true"><span class="name">Chemistry</span><span class="count">Coming soon · 0 experiments</span></div>
+</nav>
+<script>
+// use the light / dark choice made in either app
+try { const t = localStorage.getItem('physicsDemos.theme'); if (t) document.documentElement.dataset.theme = t; } catch (err) { }
+</script>
+</body>
+</html>

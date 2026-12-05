@@ -1,0 +1,2315 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GCSE Chemistry Demos</title>
+<!--
+  GCSE CHEMISTRY DEMOS (AQA 8462)
+  A single, self-contained file: no internet connection needed.
+  Open it by double-clicking. Works in Chrome, Edge and Firefox.
+
+  To change slider ranges or starting values, scroll down to the
+  section called "3. EXPERIMENTS" and look for DEFAULTS and CONTROLS
+  inside each experiment.
+-->
+<style>
+/* ===================================================================
+   COLOURS AND SIZES
+   Light theme first, dark theme underneath. Change colours here.
+   =================================================================== */
+:root {
+  --scale: 1;                 /* text size multiplier (A− / A+ buttons) */
+  --font: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --bg: #ffffff;
+  --panel: #f1f4f8;
+  --panel2: #e2e7ef;
+  --ink: #0a0e17;
+  --muted: #3d4757;
+  --line: #b4bdcb;
+  --accent: #0047b3;
+  --accent-ink: #ffffff;
+  --a: #0a5bd6;               /* object / trolley A */
+  --b: #d45a00;               /* object / trolley B */
+  --force: #c8102e;           /* applied force, weight */
+  --friction: #6a2cc0;        /* friction, air resistance */
+  --resultant: #0a0e17;       /* resultant force */
+  --vel: #007a3d;             /* velocity */
+  --acc: #b0177a;             /* acceleration */
+  --grid: #dfe4ec;
+  --ground: #8a7457;
+  --key-bg: #e6f0ff;
+  --key-line: #0047b3;
+  --mis-bg: #fff0e3;
+  --mis-line: #c45200;
+}
+:root[data-theme="dark"] {
+  --bg: #0b0f17;
+  --panel: #151c28;
+  --panel2: #222c3c;
+  --ink: #f3f6fb;
+  --muted: #b9c3d4;
+  --line: #3a4659;
+  --accent: #5ea8ff;
+  --accent-ink: #04101f;
+  --a: #5ea8ff;
+  --b: #ff9a3d;
+  --force: #ff5a6e;
+  --friction: #c09bff;
+  --resultant: #f3f6fb;
+  --vel: #3ddc84;
+  --acc: #ff72bf;
+  --grid: #253043;
+  --ground: #7d6a50;
+  --key-bg: #10233f;
+  --key-line: #5ea8ff;
+  --mis-bg: #33200f;
+  --mis-line: #ff9a3d;
+}
+/* Base text size grows with the screen: about 14px on a 1366px laptop,
+   about 18px on a 1920px projector. */
+html { font-size: calc(clamp(14px, 0.55vw + 7px, 24px) * var(--scale)); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); line-height: 1.35; }
+#app { display: flex; flex-direction: column; height: 100vh; }
+h1, h2, h3 { margin: 0; }
+button, select, input { font: inherit; color: inherit; }
+
+/* ---------- top bar ---------- */
+.bar { display: flex; align-items: center; gap: .6rem; padding: .45rem .8rem; background: var(--panel);
+       border-bottom: 2px solid var(--line); flex-wrap: wrap; flex: none; }
+.bar h1 { font-size: 1.4rem; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.bar h1 small { font-size: .9rem; color: var(--muted); font-weight: 600; }
+.spacer { flex: 1; }
+.eqchip { font-size: 1.05rem; padding: .15em .55em; border: 2px solid var(--ink); border-radius: .4rem; font-weight: 700; }
+.badge { font-size: .9rem; font-weight: 700; padding: .3em .7em; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
+.badge.model { background: var(--mis-line); color: #fff; }
+.badge.none { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); }
+
+/* ---------- buttons ---------- */
+.btn { min-height: 2.6rem; padding: .45em .95em; border-radius: .5rem; border: 2px solid var(--line);
+       background: var(--bg); color: var(--ink); font-weight: 650; font-size: 1rem; cursor: pointer;
+       touch-action: manipulation; }
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible, .tile:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.on, .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.big { font-size: 1.15rem; min-width: 8.5rem; }
+.seg { display: inline-flex; border: 2px solid var(--line); border-radius: .55rem; overflow: hidden; }
+.seg .btn { border: 0; border-radius: 0; }
+.seg .btn + .btn { border-left: 2px solid var(--line); }
+
+a.btn.home-link { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* ---------- home screen ---------- */
+.home { flex: 1; overflow-y: auto; padding: 1rem 1.2rem 2rem; }
+.home .intro { font-size: 1.1rem; color: var(--muted); margin: .2rem 0 1rem; }
+.topic { margin-bottom: 1.4rem; }
+.topic h2 { font-size: 1.35rem; margin-bottom: .6rem; padding-bottom: .2rem; border-bottom: 3px solid var(--line); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .9rem; }
+.tile { text-align: left; display: flex; flex-direction: column; gap: .35rem; padding: 1rem 1.1rem; min-height: 9rem;
+        border: 3px solid var(--line); border-radius: .8rem; background: var(--panel); cursor: pointer; }
+.tile:hover { border-color: var(--accent); }
+.tile.ready { border-color: var(--accent); }
+.tile-title { font-size: 1.3rem; font-weight: 750; }
+.tile-eq { font-size: 1.05rem; font-weight: 700; color: var(--muted); }
+.tile-num { font-size: .9rem; font-weight: 700; color: var(--muted); }
+.tile-foot { margin-top: auto; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.status { font-size: .85rem; font-weight: 700; padding: .2em .6em; border-radius: 999px; }
+.status.ready { background: var(--vel); color: var(--bg); }
+.status.planned { background: var(--panel2); border: 1px solid var(--line); }
+
+/* ---------- experiment page ---------- */
+.exp { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+       gap: .8rem; padding: .7rem .8rem; }
+.col { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: .65rem; padding: 0 .3rem .8rem 0; }
+.modes { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.mode-note { font-size: .95rem; color: var(--muted); margin-top: -.2rem; }
+.mode-note b { color: var(--ink); }
+.canvas-wrap { flex: none; position: relative; border: 2px solid var(--line); border-radius: .6rem; overflow: hidden; background: var(--bg); }
+.canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.diagram-wrap { height: 44vh; min-height: 250px; }
+.diagram-wrap.tall { height: 56vh; min-height: 320px; }
+.graph-wrap { height: 40vh; min-height: 230px; }
+.runbar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.runbar label { display: flex; align-items: center; gap: .4rem; font-weight: 600; }
+.runbar select, .ctl select { min-height: 2.6rem; padding: .2em .5em; border: 2px solid var(--line); border-radius: .5rem; background: var(--bg); }
+.clock { margin-left: auto; font-size: 1.35rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.chips { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.chips .lbl { font-weight: 700; margin-right: .2rem; }
+.chips .btn { min-height: 2.3rem; font-size: .95rem; padding: .3em .8em; border-radius: 999px; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .6rem .8rem; }
+.ctl { background: var(--panel); border: 2px solid var(--line); border-radius: .6rem; padding: .45rem .7rem .35rem; }
+.ctl.wide { grid-column: 1 / -1; }
+.ctl-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.ctl-head label { font-weight: 700; font-size: 1.02rem; }
+.ctl-head output { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sl-row { display: flex; align-items: center; gap: .45rem; }
+.sl-row .btn { min-width: 2.7rem; padding: 0; font-size: 1.4rem; line-height: 1; }
+.range-ends { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); padding: 0 3.2rem; }
+.ctl select { width: 100%; margin-top: .3rem; font-size: 1rem; }
+.ctl .btnrow { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: .3rem; }
+.ctl > .btn { width: 100%; }
+
+/* big, touch-friendly sliders (Chrome / Edge and Firefox styles) */
+input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 2.6rem; background: transparent; margin: 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: .6rem; background: var(--panel2); border: 1px solid var(--line); border-radius: .3rem; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.9rem; height: 1.9rem; margin-top: -.71rem; border-radius: 50%;
+  background: var(--accent); border: 3px solid var(--bg); box-shadow: 0 0 0 2px var(--accent); }
+input[type=range]::-moz-range-track { height: .6rem; background: var(--panel2); border: 1px solid var(--line); border-radius: .3rem; }
+input[type=range]::-moz-range-thumb { width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); border: 3px solid var(--bg); box-shadow: 0 0 0 2px var(--accent); }
+
+/* readouts */
+.readouts { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.8rem, 1fr)); gap: .45rem; }
+.ro { background: var(--panel); border: 2px solid var(--line); border-radius: .55rem; padding: .3rem .55rem; }
+.ro-label { font-size: .85rem; font-weight: 700; color: var(--muted); }
+.ro-val { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.ro-val .who { font-size: .8rem; font-weight: 800; margin-right: .3rem; }
+.who.A { color: var(--a); } .who.B { color: var(--b); }
+
+/* text cards */
+.tabs { display: flex; gap: .4rem; flex-wrap: wrap; }
+.tabs .btn { min-height: 2.3rem; font-size: .95rem; }
+.cards2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.card { background: var(--panel); border: 2px solid var(--line); border-radius: .6rem; padding: .55rem .8rem; }
+.card h2 { font-size: 1.08rem; margin-bottom: .25rem; }
+.card p { margin: 0; font-size: 1.02rem; }
+.card ul { margin: .2rem 0 0; padding-left: 1.2rem; }
+.card li { margin: .15rem 0; }
+.card.key { background: var(--key-bg); border-color: var(--key-line); border-left-width: 8px; }
+.card.mistake { background: var(--mis-bg); border-color: var(--mis-line); border-left-width: 8px; }
+.eqlist { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .5rem; }
+.eq { border: 1px solid var(--line); border-radius: .5rem; padding: .35rem .6rem; background: var(--bg); }
+.eq-sym { font-size: 1.45rem; font-weight: 800; font-family: "Cambria Math", Cambria, "Times New Roman", serif; }
+.eq-words { font-size: .95rem; }
+.eq-units { font-size: .85rem; color: var(--muted); }
+.small { font-size: .9rem; color: var(--muted); }
+
+/* data table */
+.data .btnrow { display: flex; gap: .45rem; flex-wrap: wrap; margin: .3rem 0 .4rem; }
+.tablewrap { overflow-x: auto; }
+table.results { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+table.results th, table.results td { border: 1px solid var(--line); padding: .3rem .5rem; text-align: right; }
+table.results th { background: var(--panel2); font-size: .9rem; text-align: center; }
+table.results td:first-child, table.results th:first-child { text-align: center; }
+
+/* ---------- left column: everything needed to run the experiment fits on one screen ----------
+   The diagram takes whatever height the controls leave, so nothing needs scrolling. */
+.col.left { overflow-y: auto; gap: .45rem; padding-bottom: .2rem; }   /* scrolls only if the text is made much bigger with A+ */
+.col.left .diagram-wrap, .col.left .diagram-wrap.tall { flex: 1 1 auto; height: auto; min-height: 9rem; }
+.exp.has-rail { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) auto; }
+.col.left .modes { gap: .4rem; }
+.col.left .modes .btn { min-height: 2.45rem; padding: .3em .7em; font-size: .95rem; }
+.col.left .runbar .btn { min-height: 2.45rem; padding: .35em .85em; }
+.col.left .runbar select { min-height: 2.45rem; }
+.col.left .mode-note { font-size: .88rem; margin-top: -.15rem; line-height: 1.25; }
+.col.left .clock { font-size: 1.25rem; }
+.controls { grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: .4rem .5rem; align-items: start; }
+.ctl { padding: .22rem .5rem .25rem; border-radius: .5rem; }
+.ctl-head label { font-size: .9rem; line-height: 1.2; }
+.ctl-head output { font-size: 1.15rem; }
+.sl-row .btn { min-width: 2.3rem; min-height: 2.2rem; font-size: 1.25rem; }
+.sl-row input[type=range] { height: 2.2rem; min-width: 0; width: 100%; }
+.col.right .readouts { grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr)); gap: .4rem; }
+.col.right .ro-label { font-size: .8rem; line-height: 1.2; }
+.ro-vals { display: flex; flex-wrap: wrap; gap: 0 .7rem; }
+.ro-vals .ro-val { font-size: 1.2rem; }
+
+/* narrower screens (laptops): the header tools show icons only (the names are in their tooltips) */
+.bar .btn .lbl-short { display: none; }
+@media (max-width: 1500px) {
+  .bar .btn .lbl { display: none; }
+  .bar .btn .lbl-short { display: inline; }
+  .bar h1 { font-size: 1.25rem; }
+  .bar .badge { font-size: .82rem; }
+}
+.ctl select { min-height: 2.3rem; margin-top: .15rem; font-size: .95rem; }
+.ctl > .btn { min-height: 2.3rem; padding: .25em .6em; font-size: .92rem; }
+.ctl .btnrow { gap: .35rem; margin-top: .15rem; }
+.ctl .btnrow .btn { min-height: 2.2rem; padding: .2em .65em; font-size: .9rem; }
+.chips .btn { min-height: 2.15rem; }
+
+/* ---------- right column: graph, equation, live values ---------- */
+.col.right { overflow-y: auto; }
+.col.right .graph-wrap { flex: 1 1 auto; height: auto; min-height: 10rem; }
+.eqbar { flex: none; display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; justify-content: center; align-items: baseline;
+         padding: .3rem .8rem; border: 2px solid var(--ink); border-radius: .6rem; background: var(--bg); }
+.eqbar .eq-sym { font-size: 1.6rem; white-space: nowrap; }
+.recbar { flex: none; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.recbar .small { font-size: .95rem; }
+
+/* ---------- sidebar: a rail of toggle buttons and the panels they open ----------
+   The panels slide over the graph column; any number can be open at once. */
+.exp.has-rail { position: relative; }
+.rail { display: flex; flex-direction: column; gap: .45rem; padding-bottom: .4rem; overflow-y: auto; }
+.rail .btn { width: 5.8rem; min-height: 3.7rem; padding: .3rem .25rem; font-size: .88rem; line-height: 1.15;
+             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; }
+.rail .ico { font-size: 1.3rem; line-height: 1; font-weight: 800; }
+.drawer { position: absolute; top: .7rem; bottom: .7rem; right: 7.4rem; width: min(34rem, 46%); z-index: 5;
+          display: flex; flex-direction: column; gap: .55rem; overflow-y: auto; pointer-events: none; padding: 0 .2rem .2rem; }
+.side-panel { pointer-events: auto; flex: none; box-shadow: 0 .4rem 1.6rem rgba(0, 0, 0, .3); }
+.side-panel[hidden] { display: none; }
+.side-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .3rem; }
+.side-head .btn { min-height: 2.2rem; padding: .1em .65em; font-size: 1.1rem; }
+.side-panel .eqlist { grid-template-columns: 1fr; }
+
+/* ---------- graph reveal: points first, then the line of best fit (or bars) ---------- */
+.tabs .reveal { margin-left: auto; border-style: dashed; }
+.tabs .reveal[hidden] { display: none; }
+.tabs .reveal[aria-pressed="true"] { border-style: solid; }
+
+/* ---------- full screen mode: the experiment fills the screen ----------
+   The graph column, the sidebar and its panels are hidden; every control stays in the left column. */
+.exp.focus, .exp.focus.has-rail { grid-template-columns: minmax(0, 1fr); }
+.exp.focus .col.right, .exp.focus .rail, .exp.focus .drawer { display: none; }
+.focus-only { display: none; }
+.exp.focus .focus-only { display: inline-flex; align-items: center; }
+.exp.focus .controls { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.btn.fs-btn { margin-left: auto; }
+.btn.fs-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* laptop widths: the Full screen button shows its icon only (its name is in the tooltip) */
+@media (max-width: 1500px) { .fs-btn .lbl { display: none; } .btn.fs-btn { font-size: 1.15rem; padding: .2em .6em; } }
+
+/* planned (coming soon) page */
+.planned-page { flex: 1; overflow-y: auto; padding: 1rem 1.2rem 2rem; display: grid; gap: .8rem; max-width: 70rem; }
+.planned-page .card p, .planned-page .card li { font-size: 1.1rem; }
+
+/* predict pop-up */
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 10; }
+#modal[hidden] { display: none; }
+.modal-card { background: var(--bg); color: var(--ink); border: 3px solid var(--accent); border-radius: 1rem; padding: 1.4rem 1.8rem;
+              width: min(62rem, 100%); max-height: 92vh; overflow-y: auto; }
+.modal-tag { font-weight: 800; color: var(--accent); font-size: 1.05rem; text-transform: uppercase; letter-spacing: .05em; }
+.modal-card h2 { font-size: 2rem; line-height: 1.25; margin: .5rem 0 .7rem; }
+.modal-card .think { font-size: 1.15rem; color: var(--muted); margin: 0 0 1rem; }
+.answer { font-size: 1.45rem; line-height: 1.35; background: var(--key-bg); border-left: 8px solid var(--key-line); padding: .7rem 1rem; border-radius: .5rem; margin-bottom: 1rem; }
+.modal-btns { display: flex; gap: .6rem; flex-wrap: wrap; }
+.modal-btns .btn { font-size: 1.15rem; }
+
+/* worksheet selection screen */
+.modal-card.ws-card { width: min(88rem, 100%); height: 94vh; max-height: none; padding: 1rem 1.2rem; overflow: hidden;
+                      display: grid; grid-template-columns: minmax(17rem, 25rem) 1fr; grid-template-rows: auto 1fr auto; gap: .6rem 1.2rem; }
+.ws-card > header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.ws-card > header h2 { font-size: 1.5rem; margin: 0; }
+.ws-pick { overflow-y: auto; padding-right: .3rem; }
+.ws-pick h3 { font-size: 1rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: .4rem 0 .3rem; }
+.ws-pick ul { list-style: none; margin: 0 0 .6rem; padding: 0; }
+.ws-pick li { padding: .2rem 0; }
+.ws-pick .core { columns: 2; column-gap: .8rem; font-size: .92rem; }
+.ws-pick .core li { padding: .1rem 0; break-inside: avoid; }
+.ws-pick .core li::before { content: '✓  '; font-weight: 800; color: var(--vel); }
+.ws-pick label { display: flex; gap: .55rem; align-items: flex-start; cursor: pointer; padding: .3rem .4rem; border-radius: .4rem; }
+.ws-pick label:hover { background: var(--panel); }
+.ws-pick input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin: .1rem 0 0; flex: none; accent-color: var(--accent); }
+.ws-pick .note { display: block; font-size: .85rem; color: var(--muted); }
+.ws-view { display: flex; flex-direction: column; gap: .4rem; min-height: 0; }
+.ws-preview { flex: 1; min-height: 0; overflow: auto; background: var(--panel2); border: 2px solid var(--line); border-radius: .6rem; padding: .8rem; }
+.ws-scale { transform-origin: 0 0; }
+.ws-preview .ws-page { margin: 0 auto 6mm; box-shadow: 0 1mm 4mm rgba(0, 0, 0, .35); }
+.ws-card > footer { grid-column: 1 / -1; display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+
+/* ---------- the printed worksheet (always black on white, A4 portrait) ---------- */
+.ws-page { width: 210mm; height: 297mm; padding: 12mm 14mm 18mm; background: #fff; color: #000; position: relative; overflow: hidden;
+           font: 11pt/1.38 Arial, Helvetica, sans-serif; text-align: left; }
+.ws-page * { color: #000; }
+.ws-foot { position: absolute; left: 14mm; right: 14mm; bottom: 8mm; border-top: .3mm solid #000; padding-top: 1.5mm;
+           display: flex; justify-content: space-between; gap: 4mm; font-size: 9pt; }
+.ws-sec { margin: 0 0 4.5mm; }
+.ws-sec h3 { font-size: 12.5pt; margin: 0 0 1.8mm; padding-bottom: .8mm; border-bottom: .4mm solid #000; }
+.ws-sec p { margin: 0 0 1.5mm; }
+.ws-sec ol, .ws-sec ul { margin: 0; padding-left: 6mm; }
+.ws-sec li { margin: 0 0 1mm; }
+.ws-kicker { font-size: 9.5pt; letter-spacing: .02em; }
+.ws-head h1 { font-size: 19pt; margin: 1mm 0 1mm; line-height: 1.15; }
+.ws-meta { font-size: 10pt; margin-bottom: 3mm; }
+.ws-ph { font-weight: 700; border: .3mm dashed #000; padding: 0 1mm; }
+.ws-boxes { display: grid; grid-template-columns: 2.2fr 1fr 1fr; gap: 4mm; }
+.ws-boxes div { border: .35mm solid #000; height: 10mm; padding: 1mm 2mm; font-size: 9.5pt; font-weight: 700; }
+.ws-keybanner { border: .7mm solid #000; padding: 2mm 3mm; font-size: 13pt; font-weight: 800; text-align: center; letter-spacing: .03em; }
+table.ws-t { width: 100%; border-collapse: collapse; }
+table.ws-t th, table.ws-t td { border: .3mm solid #000; padding: 1.4mm 2mm; vertical-align: top; }
+table.ws-t th { font-size: 10pt; text-align: center; vertical-align: middle; }
+table.ws-t td.row-h { font-weight: 700; width: 32mm; }
+table.ws-t td.unit { width: 34mm; }
+table.ws-t.results td { height: 8mm; }
+.blank { display: inline-block; min-width: 20mm; border-bottom: .35mm solid #000; margin: 0 1mm; }
+.ws-eqline { font-size: 13pt; margin: 0 0 2.5mm; }
+.ws-eqline .lbl { font-size: 10pt; font-weight: 700; display: inline-block; min-width: 34mm; }
+.ws-lines div { height: 8mm; border-bottom: .25mm solid #444; }
+.ws-q { margin: 0 0 2.5mm; break-inside: avoid; }
+.ws-q .qn { font-weight: 700; }
+.ws-box { border: .45mm solid #000; border-left-width: 2.2mm; padding: 2mm 3mm; }
+.ws-opts { list-style: none; padding: 0 !important; margin: 1mm 0 0; }
+.ws-opts li { display: flex; gap: 2.5mm; margin-bottom: 1.6mm; }
+.ws-opts .tick { flex: none; width: 4.5mm; height: 4.5mm; border: .35mm solid #000; margin-top: .4mm; }
+.ws-graph svg { display: block; }
+.ans { font-weight: 700; }
+.ans-note { font-style: italic; }
+#print { display: none; }
+#wsMeasure { position: absolute; left: -10000px; top: 0; visibility: hidden; }
+
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  html, body { height: auto; background: #fff; }
+  body > *:not(#print) { display: none !important; }
+  #print { display: block; }
+  #print .ws-page { break-after: page; page-break-after: always; }
+  #print .ws-page:last-child { break-after: auto; page-break-after: auto; }
+}
+
+#toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: .6rem 1.1rem;
+         border-radius: .6rem; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+#toast.show { opacity: 1; }
+
+/* narrow screens: stack the two columns */
+@media (max-width: 900px) {
+  #app { height: auto; min-height: 100vh; }
+  .exp, .exp.has-rail { grid-template-columns: 1fr; }
+  .col, .col.right, .col.left { overflow: visible; }
+  .col.left .diagram-wrap { flex: none; height: 44vh; }
+  .col.left .diagram-wrap.tall { height: 56vh; }
+  .col.right .graph-wrap { flex: none; height: 40vh; }
+  .rail { flex-direction: row; flex-wrap: wrap; order: 3; }
+  .drawer { position: static; width: auto; order: 4; pointer-events: auto; overflow: visible; }
+  .cards2 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal" hidden></div>
+<div id="toast" role="status"></div>
+<div id="print"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   HOW THIS FILE IS ORGANISED  (search for the numbered headings)
+     1. SETTINGS ...... numbers used everywhere (g, air density, ...)
+     2. HELPERS ....... number formatting, arrows, the graph plotter
+     PHYSICS .......... the equations used by the simulations
+     3. EXPERIMENTS ... one block per experiment. Inside each block:
+                         DEFAULTS = starting values
+                         CONTROLS = sliders (change min / max / step)
+                         text for the Key idea, Common mistake, Predict
+     3b. WORKSHEET TEXT  what "Print worksheet" puts on paper, per experiment
+     4. APP ........... home screen, buttons, sidebar panels, worksheet
+                        printing, run loop, results table
+     5. SELF-TEST ..... add #selftest to the end of the address in the
+                        browser to check the physics numbers
+   ===================================================================== */
+
+/* =====================================================================
+   1. SETTINGS
+   ===================================================================== */
+const SETTINGS = {
+  g: 9.8,            // gravitational field strength in N/kg (value used by AQA)
+  airDensity: 1.2,   // density of air in kg/m³
+  maxRunTime: 30,    // s: the trolley simulation pauses itself after this time
+  stepSize: 0.1,     // s: how far one press of "Step" moves time on
+};
+
+// Topics shown on the home screen, in this order.
+const TOPICS = ['Rates of reaction', 'Chemical changes', 'Energy changes'];
+const ROOM_TEMP = 20;   // °C: room temperature for the thermal experiments
+
+/* =====================================================================
+   2. HELPERS
+   ===================================================================== */
+const FONT = 'system-ui, "Segoe UI", Roboto, Arial, sans-serif';
+const $ = (sel, root = document) => root.querySelector(sel);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// Number to a fixed number of decimal places, with a proper minus sign.
+function fx(v, dp) {
+  if (!isFinite(v)) return '–';
+  if (Math.abs(v) < 0.5 * Math.pow(10, -dp)) v = 0;
+  return v.toFixed(dp).replace('-', '−');
+}
+// Number to n significant figures.
+function sf(v, n) {
+  if (!isFinite(v)) return '–';
+  if (v === 0) return '0';
+  const dp = n - 1 - Math.floor(Math.log10(Math.abs(v)));
+  if (dp >= 0) return fx(v, dp);
+  const p = Math.pow(10, -dp);
+  return fx(Math.round(v / p) * p, 0);
+}
+// A "nice" gap between axis ticks (1, 2 or 5 × a power of ten).
+function niceStep(range, n) {
+  const raw = range / Math.max(1, n);
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+// Round a maximum up to a nice axis end.
+function niceCeil(v) {
+  if (!(v > 0)) return 1;
+  const s = niceStep(v, 5);
+  return Math.ceil(v / s - 1e-9) * s;
+}
+// Straight-line fits. fitOrigin: y = k x.  linFit: y = k x + c.
+function fitOrigin(pts) {
+  let sxy = 0, sxx = 0;
+  for (const p of pts) { sxy += p.x * p.y; sxx += p.x * p.x; }
+  return sxx > 0 ? { k: sxy / sxx, c: 0 } : null;
+}
+function linFit(pts) {
+  const n = pts.length;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (const p of pts) { sx += p.x; sy += p.y; sxx += p.x * p.x; sxy += p.x * p.y; }
+  const d = n * sxx - sx * sx;
+  if (n < 2 || Math.abs(d) < 1e-12) return null;
+  const k = (n * sxy - sx * sy) / d;
+  return { k, c: (sy - k * sx) / n };
+}
+
+// Make a canvas sharp on high-resolution screens and return its size in CSS pixels.
+function prep(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  const W = Math.max(1, Math.round(w * dpr)), H = Math.max(1, Math.round(h * dpr));
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+// Read the theme colours from the CSS above so canvases match the page.
+let colorCache = null, colorKey = '';
+function colors() {
+  const key = document.documentElement.dataset.theme || 'light';
+  if (key !== colorKey) {
+    const cs = getComputedStyle(document.documentElement);
+    colorCache = {};
+    for (const n of ['bg', 'panel', 'panel2', 'ink', 'muted', 'line', 'accent', 'a', 'b', 'force', 'friction',
+                     'resultant', 'vel', 'acc', 'grid', 'ground']) {
+      colorCache[n] = cs.getPropertyValue('--' + n).trim();
+    }
+    colorKey = key;
+  }
+  return colorCache;
+}
+
+function line(ctx, x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// A text label on a soft background so it can be read over drawings.
+// o.align: 'left' | 'center' | 'right'.  o.fs: font size in px.
+function label(ctx, text, x, y, color, o = {}) {
+  const fs = o.fs || App.fs;
+  ctx.save();
+  ctx.font = `${o.weight || 650} ${fs}px ${FONT}`;
+  const tw = ctx.measureText(text).width, pw = tw + fs * 0.6, ph = fs * 1.35;
+  const ax = o.align === 'left' ? 0 : o.align === 'right' ? 1 : 0.5;
+  const cw = ctx.canvas.width / (window.devicePixelRatio || 1);
+  const bx = clamp(x - ax * pw, 2, Math.max(2, cw - pw - 2)), by = y - ph / 2;
+  if (o.bg !== false) {
+    ctx.globalAlpha = 0.85; ctx.fillStyle = colors().bg;
+    roundRect(ctx, bx, by, pw, ph, ph * 0.3); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + fs * 0.3, y + fs * 0.05);
+  ctx.restore();
+}
+
+// An arrow from (x1, y1) to (x2, y2). o.width, o.dash, o.label (+ o.lx, o.ly, o.align).
+function arrow(ctx, x1, y1, x2, y2, color, o = {}) {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (len >= 1) {
+    const w = o.width || 4, head = Math.min(len, w * 3.4), ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save();
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+    if (o.dash) ctx.setLineDash(o.dash);
+    line(ctx, x1, y1, x2 - Math.cos(ang) * head * 0.8, y2 - Math.sin(ang) * head * 0.8);
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - Math.cos(ang - 0.45) * head, y2 - Math.sin(ang - 0.45) * head);
+    ctx.lineTo(x2 - Math.cos(ang + 0.45) * head, y2 - Math.sin(ang + 0.45) * head);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  if (o.label) label(ctx, o.label, o.lx !== undefined ? o.lx : (x1 + x2) / 2, o.ly !== undefined ? o.ly : (y1 + y2) / 2, color, o);
+}
+
+// A wavy arrow (for infrared radiation and other waves). o.width, o.waves = number of wiggles.
+function wavyArrow(ctx, x1, y1, x2, y2, color, o = {}) {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (len < 4) return;
+  const ux = (x2 - x1) / len, uy = (y2 - y1) / len, amp = o.amp || Math.min(6, len * 0.08);
+  const waves = o.waves || Math.max(1, Math.round(len / 18)), head = Math.min(len * 0.4, (o.width || 3) * 3.2);
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = o.width || 3; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const s = (len - head) * i / 40, off = Math.sin(i / 40 * waves * Math.PI * 2) * amp;
+    const px = x1 + ux * s - uy * off, py = y1 + uy * s + ux * off;
+    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.stroke(); ctx.restore();
+  arrow(ctx, x2 - ux * head * 1.2, y2 - uy * head * 1.2, x2, y2, color, { width: o.width || 3 });
+}
+
+// Register something on the diagram that can be dragged with mouse or touch.
+// h = { id, x, y, r, onDrag(px, py), start(), end(), cursor }
+function addHandle(ctx, h) {
+  h.r = Math.max(h.r || 0, 22);
+  App.handles.push(h);
+  const hover = App.hoverId === h.id || (App.drag && App.drag.id === h.id);
+  ctx.save();
+  ctx.strokeStyle = colors().ink; ctx.lineWidth = hover ? 3 : 1.5; ctx.globalAlpha = hover ? 0.9 : 0.55;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+/* The graph plotter. Draws axes, ticks, gridlines and any of:
+     o.series = [{ pts:[[x,y],...], color, width, dash, label }]
+     o.points = [{ x, y, color, faded }]           (plotted as crosses)
+     o.lines  = [{ x1, y1, x2, y2, color, dash, label }]
+     o.shade  = [{ pts, color }]                   (area down to y = 0)
+     o.notes  = [{ text, color }]                  (text in the corner)
+     o.bars   = [{ x, y, color, width, label }]    (bar chart; width in x units)
+     o.xTicks = [[value, 'text'], ...]             (named ticks instead of numbers)
+     o.message = text shown in the middle (e.g. "record some data")
+   Points with dot: true are drawn as filled circles (e.g. "you are here").
+   area = { ctx, x, y, w, h } draws into part of a canvas (two graphs in one). */
+function plot(cv, o, area) {
+  let ctx, w, h, ox = 0, oy = 0;
+  if (area) ({ ctx, x: ox, y: oy, w, h } = area);
+  else ({ ctx, w, h } = prep(cv));
+  const C = colors(), fs = App.fs;
+  /* Graph reveal. Lines, curves and notes marked fit: true (a line of best fit and what it shows)
+     and bars stay hidden until the reveal button above the graph is pressed. Until then each bar
+     is plotted as a cross at its top, like a data point. */
+  const hasBars = (o.bars || []).length > 0;
+  const hasFit = [o.lines, o.series, o.notes].some(list => (list || []).some(q => q.fit));
+  if (hasBars) App.revealKind = 'bars';
+  else if (hasFit && App.revealKind !== 'bars') App.revealKind = 'line';
+  if (!revealed()) {
+    const keep = list => (list || []).filter(q => !q.fit);
+    o = Object.assign({}, o, { lines: keep(o.lines), series: keep(o.series), notes: keep(o.notes), bars: [],
+      points: (o.points || []).concat((o.bars || []).map(b => ({ x: b.x, y: b.y, color: b.color, label: b.label }))) });
+  }
+  const xMin = o.xMin || 0, xMax = o.xMax, yMin = o.yMin || 0, yMax = o.yMax;
+  const L = ox + fs * 4.6, R = fs * 1.3, T = oy + fs * 0.9, B = fs * 3.1;
+  const pw = ox + w - L - R, ph = oy + h - T - B;
+  const X = v => L + (v - xMin) / (xMax - xMin) * pw;
+  const Y = v => T + ph - (v - yMin) / (yMax - yMin) * ph;
+  const tick = (v, step) => fx(v, Math.max(0, -Math.floor(Math.log10(step) + 1e-9)));
+
+  // gridlines and tick labels
+  const xs = niceStep(xMax - xMin, Math.max(3, Math.floor(pw / (fs * 5))));
+  const ys = niceStep(yMax - yMin, Math.max(3, Math.floor(ph / (fs * 2.4))));
+  ctx.lineWidth = 1; ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted;
+  ctx.font = `${fs * 0.85}px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  if (o.xTicks) {
+    for (const [v, t] of o.xTicks) ctx.fillText(t, X(v), T + ph + fs * 0.35);
+  } else {
+    for (let v = Math.ceil(xMin / xs - 1e-9) * xs; v <= xMax + xs * 1e-6; v += xs) {
+      line(ctx, X(v), T, X(v), T + ph); ctx.fillText(tick(v, xs), X(v), T + ph + fs * 0.35);
+    }
+  }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let v = Math.ceil(yMin / ys - 1e-9) * ys; v <= yMax + ys * 1e-6; v += ys) {
+    line(ctx, L, Y(v), L + pw, Y(v)); ctx.fillText(tick(v, ys), L - fs * 0.4, Y(v));
+  }
+  // axes
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+  const ax = clamp(X(0), L, L + pw), ay = clamp(Y(0), T, T + ph);
+  line(ctx, L, ay, L + pw, ay); line(ctx, ax, T, ax, T + ph);
+  // axis titles
+  ctx.fillStyle = C.ink; ctx.font = `700 ${fs}px ${FONT}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillText(o.xLabel, L + pw / 2, oy + h - fs * 0.25);
+  ctx.save(); ctx.translate(ox + fs * 1.0, T + ph / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textBaseline = 'middle'; ctx.fillText(o.yLabel, 0, 0); ctx.restore();
+
+  // everything inside the plot area is clipped to it
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+  for (const b of o.bars || []) {
+    const x1 = X(b.x - b.width / 2), x2 = X(b.x + b.width / 2), y0 = Y(0), y1 = Y(b.y);
+    ctx.fillStyle = b.color; ctx.globalAlpha = 0.85;
+    ctx.fillRect(x1, Math.min(y0, y1), x2 - x1, Math.abs(y1 - y0));
+    ctx.globalAlpha = 1;
+  }
+  for (const s of o.shade || []) {
+    if (s.pts.length < 2) continue;
+    ctx.beginPath(); ctx.moveTo(X(s.pts[0][0]), Y(0));
+    for (const q of s.pts) ctx.lineTo(X(q[0]), Y(q[1]));
+    ctx.lineTo(X(s.pts[s.pts.length - 1][0]), Y(0)); ctx.closePath();
+    ctx.globalAlpha = 0.22; ctx.fillStyle = s.color; ctx.fill(); ctx.globalAlpha = 1;
+  }
+  for (const l of o.lines || []) {
+    ctx.strokeStyle = l.color; ctx.lineWidth = l.width || 2; ctx.setLineDash(l.dash || []);
+    line(ctx, X(l.x1), Y(l.y1), X(l.x2), Y(l.y2)); ctx.setLineDash([]);
+  }
+  for (const s of o.series || []) {
+    if (s.pts.length < 2) continue;
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.setLineDash(s.dash || []);
+    ctx.beginPath(); ctx.moveTo(X(s.pts[0][0]), Y(s.pts[0][1]));
+    for (const q of s.pts) ctx.lineTo(X(q[0]), Y(q[1]));
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  for (const p of o.points || []) {   // crosses, as students plot them
+    const px = X(p.x), py = Y(p.y), r = fs * 0.45;
+    ctx.globalAlpha = p.faded ? 0.35 : 1; ctx.strokeStyle = p.color; ctx.fillStyle = p.color; ctx.lineWidth = 3;
+    if (p.dot) { ctx.beginPath(); ctx.arc(px, py, r * 1.1, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = C.bg; ctx.lineWidth = 2; ctx.stroke(); }
+    else { line(ctx, px - r, py - r, px + r, py + r); line(ctx, px - r, py + r, px + r, py - r); }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  for (const b of o.bars || []) {
+    if (b.label) label(ctx, b.label, X(b.x), Y(Math.max(b.y, 0)) - fs * 0.8, C.ink, { fs: fs * 0.85 });
+  }
+  for (const p of o.points || []) {
+    if (p.label) label(ctx, p.label, X(p.x) + fs * 0.8, Y(p.y) - fs * 0.9, p.color, { align: 'left', fs: fs * 0.85 });
+  }
+  for (const l of o.lines || []) {
+    if (l.label) label(ctx, l.label, Math.min(X(l.x2), L + pw) - fs * 0.3, Y(l.y2) - fs * 0.8, l.color, { align: 'right', fs: fs * 0.85 });
+  }
+  // legend and notes: top-left inside the plot, or top-right with o.notesRight
+  // (for graphs whose line starts at the top left, like decay curves)
+  let ly = T + fs * 0.9;
+  for (const s of (o.series || []).filter(s => s.label)) {
+    const x1 = o.notesRight ? L + pw - fs * 2.2 : L + fs * 0.6;
+    ctx.strokeStyle = s.color; ctx.lineWidth = Math.min(s.width || 3, 5); ctx.setLineDash(s.dash || []);
+    line(ctx, x1, ly, x1 + fs * 1.6, ly); ctx.setLineDash([]);
+    if (o.notesRight) label(ctx, s.label, x1 - fs * 0.2, ly, s.color, { align: 'right', fs: fs * 0.9 });
+    else label(ctx, s.label, x1 + fs * 1.8, ly, s.color, { align: 'left', fs: fs * 0.9 });
+    ly += fs * 1.4;
+  }
+  for (const n of o.notes || []) {
+    if (o.notesRight) label(ctx, n.text, L + pw - fs * 0.5, ly, n.color || C.ink, { align: 'right', fs: fs * 0.9 });
+    else label(ctx, n.text, L + fs * 0.5, ly, n.color || C.ink, { align: 'left', fs: fs * 0.9 });
+    ly += fs * 1.4;
+  }
+  if (o.message) label(ctx, o.message, L + pw / 2, T + ph / 2, C.muted, { fs: fs * 0.95 });
+  return { X, Y };
+}
+
+/* =====================================================================
+   CHEMISTRY MODELS
+   Simplified models, not measured data and not AQA results. The
+   equations are kept small so the self-test (section 5) can check them.
+   ===================================================================== */
+const Chem = {};
+const RP_TEXT = 'RP [number to confirm against AQA 8462]';
+const TIER_TEXT = 'Tier [Higher / Foundation: to confirm]';
+const MODEL_NOTE = 'Simplified model: not measured data';
+
+/* =====================================================================
+   3. EXPERIMENTS  (one register({ ... }) block each; see the physics app
+   or the README for what each part does)
+   ===================================================================== */
+const EXPERIMENTS = [];
+function register(def) { EXPERIMENTS.push(def); }
+
+// Mix two hex colours: 0 gives a, 1 gives b.
+function mix(a, b, f) {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const x = p(a), y = p(b);
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * f)).join(',')})`;
+}
+function modelNote(ctx, w, C) { label(ctx, MODEL_NOTE, w - App.fs * 0.4, App.fs * 0.9, C.muted, { align: 'right', fs: App.fs * 0.72 }); }
+// A beaker: open top, (x, y) = top left. level = how full (0 to 1).
+function beaker(ctx, x, y, bw, bh, fill, C, level = 0.7, alpha = 1) {
+  if (fill) { ctx.globalAlpha = alpha; ctx.fillStyle = fill; ctx.fillRect(x, y + bh * (1 - level), bw, bh * level); ctx.globalAlpha = 1; }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x, y + 4); ctx.lineTo(x, y + bh); ctx.lineTo(x + bw, y + bh); ctx.lineTo(x + bw, y + 4); ctx.lineTo(x + bw + 4, y); ctx.stroke();
+}
+function stopwatchFace(ctx, x, y, r, time, running, C) {
+  ctx.fillStyle = C.ink; ctx.fillRect(x - r * 0.16, y - r * 1.3, r * 0.32, r * 0.3);
+  ctx.fillStyle = C.panel; ctx.strokeStyle = running ? C.force : C.ink; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  const a = -Math.PI / 2 + (time % 60) / 60 * Math.PI * 2;
+  ctx.strokeStyle = C.force; ctx.lineWidth = 2.5; line(ctx, x, y, x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75);
+  label(ctx, `${fx(time, 1)} s`, x, y + r * 0.45, C.ink, { fs: r * 0.4, weight: 800 });
+}
+
+/* ---------------------------------------------------------------------
+   C1: RATES OF REACTION, DISAPPEARING CROSS
+   --------------------------------------------------------------------- */
+// Stock sodium thiosulfate 40 g/dm³, made up to 50 cm³ with water, then 5 cm³ of 1 mol/dm³ HCl.
+const CROSS = { stock: 40, total: 50, t40: 30, scatter: 0.07, timeScale: 5 };
+
+Object.assign(Chem, {
+  thioConc(v) { return CROSS.stock * v / CROSS.total; },        // g/dm³ before the acid is added
+  // Time (s) for the cross to disappear: rate ∝ concentration, and doubles every 10 °C.
+  crossTime(v, T) { return CROSS.t40 * (CROSS.stock / Chem.thioConc(v)) / Math.pow(2, (T - 20) / 10); },
+  rate(t) { return 1 / t; },
+});
+
+register({
+  id: 'cross', topic: 'Rates of reaction', title: 'Rates: disappearing cross', equationShort: 'rate = 1 ÷ time',
+  status: 'ready', rp: RP_TEXT, rpName: 'Rates of reaction (turbidity)', rpType: 'rp',
+  defaults: { v: 40, temp: 20, realistic: true },
+  controls: [
+    { type: 'slider', key: 'v', label: 'Sodium thiosulfate (made up to 50 cm³ with water)', unit: 'cm³', min: 10, max: 50, step: 5, dp: 0, reset: true },
+    { type: 'slider', key: 'temp', label: 'Temperature', unit: '°C', min: 20, max: 60, step: 5, dp: 0, reset: true },
+    { type: 'button', label: '↻ Repeat at the same settings', onClick: e => e.repeat() },
+  ],
+  runLabels: ['▶ Add the acid and start timing', '⏸ Pause'],
+  ideal: {
+    idealLabel: 'Ideal: same every time', realLabel: 'Realistic: results vary', resetOnChange: true,
+    note: e => (e.p.realistic ? '<b>Realistic:</b> judging when the cross disappears varies, so repeats give a spread. Use the mean.' : '<b>Ideal:</b> every repeat gives the same time.') + ' Shown 5× faster. Simplified model, not measured data.',
+  },
+  overlays: [{ key: 'particles', label: 'Particles', on: true }, { key: 'values', label: 'Values', on: true }, { key: 'eq', label: 'Equation', on: true }],
+  graphs: [{ id: 'rc', label: 'Rate against concentration' }],
+  keyIdea: 'A higher concentration means more particles in the same volume, so there are <b>more frequent collisions</b> and the reaction is faster. A higher temperature gives more frequent and more energetic collisions. Here rate = 1 ÷ time for the cross to disappear.',
+  mistake: '“A higher concentration makes the reaction hotter.” No: the temperature is set by the water, not by the concentration. “It disappears sooner because more product is made.” The cross vanishes at the <b>same amount</b> of sulfur every time; a higher concentration just reaches that cloudiness <b>sooner</b> (more particles per unit volume, so more frequent collisions).',
+  assumptions: [
+    'Simplified model: not measured data and not AQA results.',
+    'Rate is proportional to the thiosulfate concentration, and doubles for each 10 °C rise.',
+    'Stock thiosulfate is 40 g/dm³; 5 cm³ of 1 mol/dm³ hydrochloric acid is added each time. The concentration shown is before the acid is added.',
+    'The same cross, beaker, depth of liquid and observer are used every time.',
+  ],
+  equations: [
+    { sym: 'rate = 1 ⁄ time', words: 'rate of reaction = 1 ÷ time for the cross to disappear', units: 'time in s · rate in 1/s' },
+    { sym: 'Na₂S₂O₃(aq) + 2HCl(aq) → 2NaCl(aq) + S(s) + SO₂(g) + H₂O(l)', words: 'solid sulfur makes the mixture cloudy', units: '' },
+  ],
+  eqBar: ['rate = 1 ⁄ time'],
+  predict: [
+    { q: 'We halve the concentration of sodium thiosulfate. What happens to the time for the cross to disappear?', a: 'It roughly doubles: half as many thiosulfate particles per unit volume, so collisions are half as frequent.', setup: p => Object.assign(p, { v: 20, temp: 20 }) },
+    { q: 'Does a more concentrated solution get hotter and so react faster?', a: 'No. The temperature stays the same. It is faster because collisions are more frequent.', setup: p => Object.assign(p, { v: 50, temp: 20 }) },
+    { q: 'We warm the solutions from 20 °C to 40 °C. What happens to the time?', a: 'It falls to about a quarter in this model: particles collide more often and with more energy.', setup: p => Object.assign(p, { v: 40, temp: 40 }) },
+    { q: 'We repeat with the same settings. Will we get exactly the same time?', a: 'Usually not: judging the moment the cross disappears varies. Repeat and take a mean.', setup: p => Object.assign(p, { v: 30, temp: 20, realistic: true }) },
+  ],
+  table: {
+    columns: [
+      { key: 'v', label: 'Thiosulfate', unit: 'cm³', fmt: v => fx(v, 0) },
+      { key: 'water', label: 'Water', unit: 'cm³', fmt: v => fx(v, 0) },
+      { key: 'conc', label: 'Concentration', unit: 'g/dm³', fmt: v => fx(v, 0) },
+      { key: 'T', label: 'Temperature', unit: '°C', fmt: v => fx(v, 0) },
+      { key: 'time', label: 'Time', unit: 's', fmt: v => fx(v, 1) },
+      { key: 'rate', label: 'Rate = 1 ÷ time', unit: '1/s', fmt: v => sf(v, 3) },
+    ],
+    hint: 'Time to 1 d.p. (s). Rate = 1 ÷ time, to 3 significant figures (1/s). Repeat each concentration and use the mean time.',
+  },
+  reset() { const k = this.p.realistic ? 1 + (Math.random() * 2 - 1) * CROSS.scatter : 1; this.s = { t: 0, end: Math.round(Chem.crossTime(this.p.v, this.p.temp) * k * 10) / 10 }; },
+  repeat() { resetExp(); setRunning(true); },
+  step(dt) { this.s.t = Math.min(this.s.end, this.s.t + dt * CROSS.timeScale); },
+  finished() { return this.s.t >= this.s.end - 1e-9; },
+  clock() { return `timer ${fx(this.s.t, 1)} s`; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, f = s.t / s.end;
+    // view down through the beaker onto the paper
+    const R = Math.max(fs * 2, Math.min(w * 0.2, (h - fs * 8.6) / 2.4)), cx = w * 0.27, cy = fs * 3 + R * 1.2;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4); ctx.strokeStyle = C.line; ctx.lineWidth = 2; ctx.strokeRect(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4);
+    ctx.strokeStyle = '#000'; ctx.lineWidth = R * 0.13; line(ctx, cx - R * 0.5, cy - R * 0.5, cx + R * 0.5, cy + R * 0.5); line(ctx, cx - R * 0.5, cy + R * 0.5, cx + R * 0.5, cy - R * 0.5);
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#d9c55a'; ctx.globalAlpha = Math.min(1, f * f * 0.4 + f * 0.6); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 3; ctx.stroke();
+    label(ctx, 'View from above: cross on paper', cx, fs * 1.8, C.ink, { fs: fs * 0.85, weight: 750 });
+    label(ctx, this.finished() ? 'Cross gone: timer stopped' : s.t > 0 ? 'Sulfur (s) making it cloudy…' : 'Clear solution', cx, cy + R * 1.2 + fs, this.finished() ? C.force : C.ink, { fs: fs * 0.85, weight: 800 });
+    stopwatchFace(ctx, w * 0.62, fs * 4.2, fs * 2.2, s.t, s.t > 0 && !this.finished(), C);
+    // particles in the same volume
+    if (ov.particles) {
+      const bx = w * 0.52, by = fs * 7.6, bw = w * 0.44, bh = h - by - fs * 5;
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+      const n = Math.round(p.v / 2), speed = Math.pow(2, (p.temp - 20) / 20);
+      for (let i = 0; i < n; i++) {
+        const x = bx + fs * 0.4 + ((i * 0.618) % 1) * (bw - fs * 0.8) + Math.sin(s.t * speed + i) * fs * 0.25;
+        const y = by + fs * 0.4 + ((i * 0.414 + 0.3) % 1) * (bh - fs * 0.8) + Math.cos(s.t * speed + i * 2) * fs * 0.25;
+        ctx.fillStyle = C.a; ctx.beginPath(); ctx.arc(x, y, fs * 0.28, 0, Math.PI * 2); ctx.fill();
+      }
+      label(ctx, 'Thiosulfate particles in the same volume', bx + bw / 2, by + bh + fs, C.ink, { fs: fs * 0.78 });
+    }
+    if (ov.values) label(ctx, `${p.v} cm³ thiosulfate (aq) + ${CROSS.total - p.v} cm³ water = ${fx(Chem.thioConc(p.v), 0)} g/dm³ at ${p.temp} °C`, w / 2, h - fs * 2.2, C.ink, { fs: fs * 0.85 });
+    if (ov.eq) label(ctx, this.finished() ? `rate = 1 ÷ time = 1 ÷ ${fx(s.end, 1)} = ${sf(1 / s.end, 3)} per second` : 'rate = 1 ÷ time', w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.9, weight: 750 });
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const rows = App.rows[this.id] || [], now = rows.filter(r => r.T === this.p.temp);
+    const o = { xLabel: 'Sodium thiosulfate concentration (g/dm³)', yLabel: 'Rate = 1 ÷ time (1/s)', xMax: 45, yMax: niceCeil(Math.max(0.04, ...rows.map(r => r.rate)) * 1.15), lines: [], points: rows.map(r => ({ x: r.conc, y: r.rate, color: C.a, faded: r.T !== this.p.temp })), notes: [] };
+    if (new Set(now.map(r => r.conc)).size >= 2) {
+      const fit = fitOrigin(now.map(r => ({ x: r.conc, y: r.rate })));
+      o.lines.push({ x1: 0, y1: 0, x2: 45, y2: fit.k * 45, color: C.a, width: 2.5, fit: true });
+      o.notes.push({ text: `At ${this.p.temp} °C: higher concentration → faster rate`, color: C.ink, fit: true });
+    }
+    if (rows.some(r => r.T !== this.p.temp)) o.notes.push({ text: 'Faded: other temperatures', color: C.muted });
+    if (!rows.length) o.message = 'Time several concentrations and record each';
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, done = this.finished();
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Concentration', unit: 'g/dm³', vals: [fx(Chem.thioConc(p.v), 0)] },
+      { label: 'Temperature', unit: '°C', vals: [fx(p.temp, 0)] },
+      { label: 'Time', unit: 's', vals: [fx(this.s.t, 1)] },
+      { label: 'Rate = 1 ÷ time', unit: '1/s', vals: [done ? sf(1 / this.s.end, 3) : '—'] },
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Wait until the cross has disappeared';
+    const p = this.p, t = this.s.end;
+    return [{ v: p.v, water: CROSS.total - p.v, conc: Chem.thioConc(p.v), T: p.temp, time: t, rate: Chem.rate(t) }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   C2: RATES OF REACTION, GAS SYRINGE
+   --------------------------------------------------------------------- */
+const GAS = { acidV: 25, molar: 24000, Mr: 100, k: 0.03, power: 0.6, maxTime: 900, sample: 10, timeScale: 10, done: 0.995 };
+
+Object.assign(Chem, {
+  // Moles of CO₂ possible from the marble, and from the acid (2HCl → 1CO₂).
+  molMarble(m) { return m / GAS.Mr; },
+  molAcid(c) { return c * GAS.acidV / 1000 / 2; },
+  finalVolume(m, c) { return Math.min(Chem.molMarble(m), Chem.molAcid(c)) * GAS.molar; },   // cm³ at room temperature
+  limiting(m, c) { return Chem.molMarble(m) <= Chem.molAcid(c) ? 'marble chips' : 'acid'; },
+  gasK(c, T) { return GAS.k * Math.pow(c, GAS.power) * Math.pow(2, (T - 20) / 10); },
+  gasVolume(t, m, c, T) { return Chem.finalVolume(m, c) * (1 - Math.exp(-Chem.gasK(c, T) * t)); },
+  initialRate(m, c, T) { return Chem.finalVolume(m, c) * Chem.gasK(c, T); },                  // gradient at t = 0
+  gradientAt(t, m, c, T) { return Chem.initialRate(m, c, T) * Math.exp(-Chem.gasK(c, T) * t); },
+});
+
+register({
+  id: 'syringe', topic: 'Rates of reaction', title: 'Rates: gas syringe', equationShort: 'rate = Δvolume ÷ time',
+  status: 'ready', rp: RP_TEXT, rpName: 'Rates of reaction (volume of gas)', rpType: 'rp',
+  defaults: { m: 0.3, c: 1.0, temp: 20, realistic: false },
+  controls: [
+    { type: 'slider', key: 'm', label: 'Mass of marble chips', unit: 'g', min: 0.1, max: 0.4, step: 0.05, dp: 2, reset: true },
+    { type: 'slider', key: 'c', label: 'Hydrochloric acid (25 cm³)', unit: 'mol/dm³', min: 0.1, max: 2, step: 0.1, dp: 1, reset: true },
+    { type: 'slider', key: 'temp', label: 'Temperature', unit: '°C', min: 20, max: 60, step: 5, dp: 0, reset: true },
+    { type: 'button', label: 'Clear earlier curves', onClick: e => { e.prev = []; } },
+  ],
+  runLabels: ['▶ Add the chips and start', '⏸ Pause'],
+  ideal: {
+    idealLabel: 'Ideal: all gas collected', realLabel: 'Realistic: real syringe', resetOnChange: true,
+    note: e => (e.p.realistic ? '<b>Realistic:</b> readings are to the nearest 1 cm³ and a little gas escapes before the bung is in.' : '<b>Ideal:</b> all the gas is collected.') + ' Shown 10× faster. Simplified model, not measured data.',
+  },
+  overlays: [{ key: 'initial', label: 'Initial rate', on: true }, { key: 'values', label: 'Values', on: true }, { key: 'eq', label: 'Explanation', on: true }],
+  graphs: [{ id: 'vt', label: 'Volume of gas against time' }],
+  keyIdea: 'The gradient of the volume–time graph is the rate. It is steepest at the start, when the acid is most concentrated. As acid particles are used up <b>gradually</b>, collisions become less frequent and the curve flattens. It stops when one reactant (the limiting reactant) has all gone.',
+  mistake: '“The reaction slows because the acid is suddenly used up.” No: acid particles are used up <b>gradually</b> all the way through, so the concentration and rate fall smoothly. Also, more concentrated acid does not give more gas if the marble is the limiting reactant: only faster.',
+  assumptions: [
+    'Simplified model: not measured data and not AQA results.',
+    'The rate falls smoothly (exponentially). The chip size is the same each time; more mass means more surface.',
+    '25 cm³ of acid. Gas volume uses 24 dm³ per mole at room temperature (tier: to confirm), even when the flask is warmer.',
+    'Total gas depends on whichever reactant runs out first: see “Limiting reactant”.',
+  ],
+  equations: [
+    { sym: 'rate = Δvolume ⁄ time', words: 'rate of reaction = change in volume of gas ÷ time taken', units: 'cm³ ÷ s = cm³/s' },
+    { sym: 'CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + CO₂(g)', words: 'marble chips + hydrochloric acid', units: '' },
+  ],
+  eqBar: ['rate = Δvolume ⁄ time'],
+  predict: [
+    { q: 'We double the acid concentration, with the same mass of marble (marble runs out first). What happens to the curve?', a: 'It is steeper at the start and finishes sooner, but levels off at the same volume.', setup: p => Object.assign(p, { m: 0.3, c: 2.0, temp: 20 }) },
+    { q: 'Why does the curve get less steep as time goes on?', a: 'Acid particles are gradually used up, so there are fewer per unit volume and collisions are less frequent (the marble surface also shrinks in a real flask).', setup: p => Object.assign(p, { m: 0.3, c: 0.5, temp: 20 }) },
+    { q: 'We use very dilute acid with 0.40 g of marble. Will we still get the same total volume?', a: 'No. Now the acid is the limiting reactant: it runs out first, so less gas is made.', setup: p => Object.assign(p, { m: 0.4, c: 0.2, temp: 20 }) },
+    { q: 'We warm the acid. What changes: the rate, the total volume, or both?', a: 'The rate increases. The total volume is the same in this model.', setup: p => Object.assign(p, { m: 0.3, c: 1.0, temp: 40 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'm', label: 'Mass', unit: 'g', fmt: v => fx(v, 2) },
+      { key: 'c', label: 'Acid', unit: 'mol/dm³', fmt: v => fx(v, 1) },
+      { key: 'T', label: 'Temp', unit: '°C', fmt: v => fx(v, 0) },
+      { key: 't', label: 'Time', unit: 's', fmt: v => fx(v, 0) },
+      { key: 'V', label: 'Volume of gas', unit: 'cm³', fmt: v => fx(v, 1) },
+      { key: 'avg', label: 'Mean rate so far', unit: 'cm³/s', fmt: v => sf(v, 2) },
+      { key: 'init', label: 'Initial rate', unit: 'cm³/s', fmt: v => sf(v, 2) },
+    ],
+    hint: 'Volume to the nearest cm³ on a real syringe. Rate = change in volume ÷ time, to 2 significant figures (cm³/s). Pause to record at different times.',
+  },
+  prev: [],
+  reset() {
+    const s = this.s;
+    if (s && s.t > 0 && s.pts.length > 1) this.prev = [...this.prev, { pts: s.pts, label: s.label }].slice(-2);
+    this.s = { t: 0, pts: [[0, 0]], label: `${fx(this.p.m, 2)} g, ${fx(this.p.c, 1)} mol/dm³, ${this.p.temp} °C` };
+  },
+  factor() { return this.p.realistic ? 0.95 : 1; },
+  volume(t) { const v = Chem.gasVolume(t, this.p.m, this.p.c, this.p.temp) * this.factor(); return this.p.realistic ? Math.round(v) : v; },
+  step(dt) {
+    const s = this.s;
+    s.t = Math.min(GAS.maxTime, s.t + dt * GAS.timeScale);
+    while (s.pts.length * GAS.sample <= s.t + 1e-9) { const t = s.pts.length * GAS.sample; s.pts.push([t, this.volume(t)]); }
+  },
+  finished() { return this.s.t >= GAS.maxTime || 1 - Math.exp(-Chem.gasK(this.p.c, this.p.temp) * this.s.t) >= GAS.done; },
+  clock() { return `t = ${fx(this.s.t, 0)} s`; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, V = this.volume(s.t);
+    const base = h - fs * 5.2, fx0 = w * 0.18, fw = Math.min(w * 0.24, fs * 9), top = base - Math.min(h * 0.5, fs * 11);
+    // conical flask
+    ctx.fillStyle = '#9ed0f5'; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(fx0 - fw * 0.36, base - (base - top) * 0.3); ctx.lineTo(fx0 + fw * 0.36, base - (base - top) * 0.3); ctx.lineTo(fx0 + fw / 2, base); ctx.lineTo(fx0 - fw / 2, base); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(fx0 - fs * 0.7, top); ctx.lineTo(fx0 - fs * 0.7, top + fs * 2); ctx.lineTo(fx0 - fw / 2, base); ctx.lineTo(fx0 + fw / 2, base); ctx.lineTo(fx0 + fs * 0.7, top + fs * 2); ctx.lineTo(fx0 + fs * 0.7, top); ctx.stroke();
+    const left = Chem.limiting(p.m, p.c) === 'marble chips' ? Math.exp(-Chem.gasK(p.c, p.temp) * s.t) : 1 - (1 - Math.exp(-Chem.gasK(p.c, p.temp) * s.t)) * Chem.molAcid(p.c) / Chem.molMarble(p.m);
+    const nChips = Math.ceil(p.m / 0.05 * clamp(left, 0, 1));
+    ctx.fillStyle = '#b8b2a8'; for (let i = 0; i < nChips; i++) { const x = fx0 - fw * 0.34 + i * fw * 0.095; ctx.fillRect(x, base - fs * 0.8, fs * 0.65, fs * 0.65); ctx.strokeRect(x, base - fs * 0.8, fs * 0.65, fs * 0.65); }
+    if (s.t > 0 && !this.finished()) { ctx.strokeStyle = C.a; ctx.lineWidth = 1.5; const n = Math.ceil(10 * Math.exp(-Chem.gasK(p.c, p.temp) * s.t)); for (let i = 0; i < n; i++) { const f = (s.t / 8 + i * 0.37) % 1; ctx.beginPath(); ctx.arc(fx0 - fw * 0.3 + (i * 0.618 % 1) * fw * 0.6, base - fs - f * (base - top) * 0.2, fs * 0.18, 0, Math.PI * 2); ctx.stroke(); } }
+    // delivery tube and syringe
+    const sy = top - fs * 1.6, sx = w * 0.42, sw = w * 0.44;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(fx0, top + fs * 0.5); ctx.lineTo(fx0, sy); ctx.lineTo(sx, sy); ctx.stroke();
+    ctx.fillStyle = C.ink; ctx.fillRect(fx0 - fs * 0.8, top - fs * 0.3, fs * 1.6, fs * 0.6);
+    const plunger = sx + clamp(V / 100, 0, 1) * sw;
+    ctx.fillStyle = '#cfd8e3'; ctx.fillRect(sx, sy - fs, plunger - sx, fs * 2); ctx.lineWidth = 2.5; ctx.strokeRect(sx, sy - fs, sw, fs * 2);
+    ctx.fillStyle = C.muted; ctx.fillRect(plunger, sy - fs * 0.9, fs * 0.5, fs * 1.8); ctx.fillRect(plunger, sy - fs * 0.2, sw * 0.5, fs * 0.4);
+    ctx.fillStyle = C.ink; ctx.font = `${fs * 0.7}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let v = 0; v <= 100; v += 20) { const x = sx + v / 100 * sw; line(ctx, x, sy + fs, x, sy + fs * 1.35); ctx.fillText(String(v), x, sy + fs * 1.45); }
+    label(ctx, 'gas syringe (cm³)', sx + sw / 2, sy - fs * 1.8, C.ink, { fs: fs * 0.85, weight: 750 });
+    label(ctx, `HCl (aq) ${fx(p.c, 1)} mol/dm³ + marble chips CaCO₃ (s)`, fx0 - fw / 2, base + fs, C.ink, { align: 'left', fs: fs * 0.82 });
+    if (ov.values) {
+      label(ctx, `CO₂ (g) collected: ${fx(V, p.realistic ? 0 : 1)} cm³`, sx + sw / 2, sy + fs * 3.4, C.ink, { fs: fs * 1.05, weight: 800 });
+      label(ctx, `Limiting reactant: ${Chem.limiting(p.m, p.c)}`, sx + sw / 2, sy + fs * 5, Chem.limiting(p.m, p.c) === 'acid' ? C.force : C.vel, { fs: fs * 0.9, weight: 800 });
+    }
+    if (ov.eq) {
+      label(ctx, s.t === 0 ? 'The gradient of the graph is the rate' : this.finished() ? `Finished: the ${Chem.limiting(p.m, p.c)} ran out, so the curve is flat` : 'Gradient falls: acid is used up gradually, so collisions get less frequent', w / 2, h - fs * 2.2, C.ink, { fs: fs * 0.85, weight: 750 });
+      label(ctx, `rate now (gradient) = ${sf(Chem.gradientAt(s.t, p.m, p.c, p.temp) * this.factor(), 2)} cm³/s`, w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.85 });
+    }
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const p = this.p, s = this.s, f = this.factor(), prev = this.prev;
+    const xMax = niceCeil(Math.max(100, s.t, ...prev.map(q => q.pts[q.pts.length - 1][0]))), yMax = niceCeil(Math.max(20, Chem.finalVolume(p.m, p.c), ...prev.map(q => q.pts[q.pts.length - 1][1])) * 1.15);
+    const o = { xLabel: 'Time (s)', yLabel: 'Volume of gas (cm³)', xMax, yMax, series: [], points: s.pts.map(q => ({ x: q[0], y: q[1], color: C.a })), lines: [], notes: [], notesRight: true };
+    prev.forEach((q, i) => { const col = i ? C.b : C.muted; o.series.push({ pts: q.pts, color: col, width: 2, dash: [5, 4] }); o.notes.push({ text: 'earlier: ' + q.label, color: col }); });
+    if (s.t > 0) {
+      const curve = []; for (let i = 0; i <= 200; i++) { const t = s.t * i / 200; curve.push([t, Chem.gasVolume(t, p.m, p.c, p.temp) * f]); }
+      o.series.push({ pts: curve, color: C.a, width: 2.5, fit: true });
+    }
+    if (this.ov.initial && s.t > 0) {
+      const g = Chem.initialRate(p.m, p.c, p.temp) * f, x2 = Math.min(xMax, yMax / g);
+      o.lines.push({ x1: 0, y1: 0, x2, y2: g * x2, color: C.force, width: 2.5, dash: [8, 5] });
+      o.notes.push({ text: `initial rate = steepest gradient = ${sf(g, 2)} cm³/s [tier: to confirm]`, color: C.force });
+    }
+    if (s.t === 0 && !prev.length) o.message = 'Start the reaction: a point is plotted every 10 s';
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, V = this.volume(this.s.t);
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Time', unit: 's', vals: [fx(this.s.t, 0)] },
+      { label: 'Volume of gas', unit: 'cm³', vals: [fx(V, 1)] },
+      { label: 'Mean rate so far', unit: 'cm³/s', vals: [this.s.t > 0 ? sf(V / this.s.t, 2) : '—'] },
+      { label: 'Initial rate', unit: 'cm³/s', vals: [sf(Chem.initialRate(p.m, p.c, p.temp) * this.factor(), 2)] },
+      { label: 'Limiting reactant', unit: '', vals: [Chem.limiting(p.m, p.c)] },
+    ] };
+  },
+  record() {
+    const p = this.p, t = this.s.t;
+    if (t < 1) return 'Start the reaction first';
+    const V = this.volume(t);
+    return [{ m: p.m, c: p.c, T: p.temp, t, V, avg: V / t, init: Chem.initialRate(p.m, p.c, p.temp) * this.factor() }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   C3: ELECTROLYSIS OF AQUEOUS SOLUTIONS
+   --------------------------------------------------------------------- */
+const F = 96500;   // C per mole of electrons
+const CU = '2e⁻';
+const O2_EQ = '4OH⁻(aq) → O₂(g) + 2H₂O(l) + 4e⁻';
+const H2_EQ = '2H⁺(aq) + 2e⁻ → H₂(g)';
+const ELECTROLYTES = {
+  cuso4: { name: 'Copper sulfate solution', pos: ['Cu²⁺', 'H⁺'], neg: ['SO₄²⁻', 'OH⁻'], cath: 'copper', an: 'oxygen', cathEq: 'Cu²⁺(aq) + 2e⁻ → Cu(s)', anEq: O2_EQ, colour: '#4a9fe0' },
+  naclc: { name: 'Sodium chloride (concentrated)', pos: ['Na⁺', 'H⁺'], neg: ['Cl⁻', 'OH⁻'], cath: 'hydrogen', an: 'chlorine', cathEq: H2_EQ, anEq: '2Cl⁻(aq) → Cl₂(g) + 2e⁻', colour: '#bcd9ee' },
+  nacld: { name: 'Sodium chloride (dilute)', pos: ['Na⁺', 'H⁺'], neg: ['Cl⁻', 'OH⁻'], cath: 'hydrogen', an: 'oxygen', cathEq: H2_EQ, anEq: O2_EQ, colour: '#d5e8f5', note: 'Dilute: mostly oxygen, with some chlorine. A simple rule says “halide present → halogen”: concentration matters.' },
+  h2so4: { name: 'Dilute sulfuric acid', pos: ['H⁺'], neg: ['SO₄²⁻', 'OH⁻'], cath: 'hydrogen', an: 'oxygen', cathEq: H2_EQ, anEq: O2_EQ, colour: '#d5e8f5' },
+};
+const TESTS = { copper: 'pink-brown solid coats the electrode', hydrogen: 'burning splint: squeaky pop', oxygen: 'relights a glowing splint', chlorine: 'bleaches damp litmus paper' };
+const ELEC = { maxTime: 600, sample: 60, timeScale: 30, ohms: 12, offset: 1.8 };
+
+Object.assign(Chem, {
+  current(V) { return Math.max(0, (V - ELEC.offset) / ELEC.ohms); },
+  copperMass(I, t) { return I * t / (2 * F) * 63.5; },        // g
+  gasMoles(I, t, electrons) { return I * t / (electrons * F); },
+  // Amount at the cathode: mg of copper, or cm³ of hydrogen.
+  cathodeAmount(key, I, t) { return ELECTROLYTES[key].cath === 'copper' ? Chem.copperMass(I, t) * 1000 : Chem.gasMoles(I, t, 2) * 24000; },
+});
+
+register({
+  id: 'electrolysis', topic: 'Chemical changes', title: 'Electrolysis of solutions', equationShort: 'ions → electrodes',
+  status: 'ready', rp: RP_TEXT, rpName: 'Electrolysis of aqueous solutions', rpType: 'rp',
+  defaults: { el: 'cuso4', V: 6 },
+  controls: [
+    { type: 'select', key: 'el', label: 'Electrolyte', options: Object.keys(ELECTROLYTES).map(k => [k, ELECTROLYTES[k].name]), reset: true },
+    { type: 'slider', key: 'V', label: 'Supply p.d.', unit: 'V', min: 3, max: 9, step: 0.5, dp: 1, reset: true },
+  ],
+  runLabels: ['▶ Switch on', '⏸ Switch off'],
+  overlays: [{ key: 'ions', label: 'Ions', on: true }, { key: 'electrons', label: 'Electrons in wires', on: true }, { key: 'half', label: 'Half-equations', on: true }, { key: 'tests', label: 'Tests', on: true }],
+  graphs: [{ id: 'am', label: 'Product at the cathode against time' }],
+  keyIdea: 'In electrolysis, positive ions move to the negative electrode (cathode) and negative ions to the positive electrode (anode). <b>Positive ions gain electrons at the cathode, and negative ions lose electrons at the anode.</b> In solutions, water also provides H⁺ and OH⁻ ions, which can be discharged instead.',
+  mistake: '“Electricity flows through the solution like it does through a wire.” No: in the wires <b>electrons</b> move; in the solution <b>ions</b> move. “The product depends only on the metal.” No: it depends on all the ions present (including H⁺ and OH⁻ from water), how reactive the metal is, and the concentration.',
+  assumptions: [
+    'Simplified model: not measured data and not AQA results.',
+    'Inert carbon electrodes. The oxygen made at a real carbon anode slowly burns it away, which is ignored.',
+    'Current = (p.d. − 1.8 V) ÷ 12 Ω, and stays constant.',
+    'Dilute sodium chloride is shown giving oxygen; really it gives a mixture with some chlorine.',
+    'Ions are drawn much larger and fewer than in reality. Amounts of product are not GCSE content.',
+  ],
+  equations: [
+    { sym: 'cathode (−): reduction', words: 'positive ions gain electrons', units: 'half-equations are shown on the diagram' },
+    { sym: 'anode (+): oxidation', words: 'negative ions lose electrons', units: '' },
+  ],
+  eqBar: ['cathode (−): ions gain e⁻', 'anode (+): ions lose e⁻'],
+  predict: [
+    { q: 'What forms at each electrode when copper sulfate solution is electrolysed with carbon electrodes?', a: 'Copper at the cathode (copper is less reactive than hydrogen) and oxygen at the anode (from OH⁻ ions, as there is no halide).', setup: p => Object.assign(p, { el: 'cuso4' }) },
+    { q: 'For concentrated sodium chloride solution, why is sodium not made?', a: 'Sodium is more reactive than hydrogen, so hydrogen forms at the cathode. Chlorine forms at the anode.', setup: p => Object.assign(p, { el: 'naclc' }) },
+    { q: 'What do you get from dilute sulfuric acid?', a: 'Hydrogen at the cathode and oxygen at the anode, in a 2 : 1 ratio by volume.', setup: p => Object.assign(p, { el: 'h2so4' }) },
+    { q: 'Which way do chloride ions move, and what do they do there?', a: 'To the positive anode, where each loses an electron; pairs of chlorine atoms form Cl₂ molecules.', setup: p => Object.assign(p, { el: 'naclc' }) },
+  ],
+  table: {
+    columns: [
+      { key: 'el', label: 'Electrolyte' }, { key: 't', label: 'Time', unit: 's', fmt: v => fx(v, 0) },
+      { key: 'I', label: 'Current', unit: 'A', fmt: v => fx(v, 2) },
+      { key: 'cath', label: 'At cathode (−)' }, { key: 'an', label: 'At anode (+)' },
+      { key: 'amt', label: 'Cathode amount' },
+    ],
+    hint: 'Record what you see at each electrode and how you tested it. Current to 2 d.p. (A).',
+  },
+  reset() { this.s = { t: 0, anim: 0 }; },
+  I() { return Chem.current(this.p.V); },
+  step(dt) { this.s.t = Math.min(ELEC.maxTime, this.s.t + dt * ELEC.timeScale); this.s.anim += dt; },
+  finished() { return this.s.t >= ELEC.maxTime; },
+  clock() { return `t = ${fx(this.s.t, 0)} s`; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, E = ELECTROLYTES[p.el], I = this.I(), on = s.t > 0;
+    const bx = w * 0.2, bw = w * 0.6, by = fs * 5.4, bh = h - by - fs * 6.4;
+    beaker(ctx, bx, by, bw, bh, E.colour, C, 0.82, 0.4);
+    const xc = bx + bw * 0.2, xa = bx + bw * 0.8, ew = fs * 1.1, ey = by - fs * 0.8, eh = bh - fs * 0.4, wy = fs * 2.6;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xc, ey); ctx.lineTo(xc, wy); ctx.lineTo(xa, wy); ctx.lineTo(xa, ey); ctx.stroke();
+    ctx.fillStyle = '#4b5058'; ctx.fillRect(xc - ew / 2, ey, ew, eh); ctx.fillRect(xa - ew / 2, ey, ew, eh);
+    // copper plating
+    if (E.cath === 'copper' && on) { const t = Math.min(1, s.t / ELEC.maxTime) * fs * 0.7; ctx.fillStyle = '#c8723c'; const y0 = by + bh * 0.2; ctx.fillRect(xc - ew / 2 - t, y0, t, ey + eh - y0); ctx.fillRect(xc + ew / 2, y0, t, ey + eh - y0); }
+    // battery (+ on the right, towards the anode) and ammeter
+    const mx = (xc + xa) / 2;
+    ctx.fillStyle = C.bg; ctx.fillRect(mx - fs * 0.7, wy - fs * 1.2, fs * 1.4, fs * 2.4);
+    ctx.lineWidth = 6; line(ctx, mx - fs * 0.45, wy - fs * 0.55, mx - fs * 0.45, wy + fs * 0.55); ctx.lineWidth = 3; line(ctx, mx + fs * 0.45, wy - fs * 1.1, mx + fs * 0.45, wy + fs * 1.1);
+    label(ctx, '−', mx - fs * 1.3, wy - fs * 0.9, C.ink, { fs: fs }); label(ctx, '+', mx + fs * 1.3, wy - fs * 0.9, C.ink, { fs: fs });
+    label(ctx, `${fx(p.V, 1)} V`, mx, wy + fs * 1.8, C.ink, { fs: fs * 0.8 });
+    const ax = (mx + xa) / 2;
+    ctx.fillStyle = C.bg; ctx.beginPath(); ctx.arc(ax, wy, fs * 1.0, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = C.ink; ctx.stroke();
+    label(ctx, 'A', ax, wy, C.ink, { fs: fs, weight: 800, bg: false }); label(ctx, `${fx(I, 2)} A`, ax, wy - fs * 1.7, C.ink, { fs: fs * 0.9, weight: 800 });
+    if (ov.electrons && on) {   // electrons: anode → battery → cathode
+      const path = [[xa, ey], [xa, wy], [xc, wy], [xc, ey]], len = (ey - wy) * 2 + (xa - xc);
+      ctx.fillStyle = C.vel;
+      for (let k = 0; k < 14; k++) { let d = ((k / 14 + s.anim * 0.12) % 1) * len, i = 0; while (i < 2) { const L = Math.hypot(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1]); if (d <= L) break; d -= L; i++; } const [x1, y1] = path[i], [x2, y2] = path[i + 1], L = Math.hypot(x2 - x1, y2 - y1); ctx.beginPath(); ctx.arc(x1 + (x2 - x1) * d / L, y1 + (y2 - y1) * d / L, fs * 0.2, 0, Math.PI * 2); ctx.fill(); }
+      label(ctx, 'electrons (e⁻) in wires', xc - fs * 0.5, wy - fs * 1.2, C.vel, { fs: fs * 0.75 });
+    }
+    // ions move towards the oppositely charged electrode
+    if (ov.ions) {
+      const lo = by + bh * 0.24, span = bh * 0.7;
+      const draw = (names, toCathode) => {
+        for (let k = 0; k < 8; k++) {
+          const name = names[k % names.length], f = on ? (k * 0.137 + s.anim * 0.1) % 1 : (k * 0.618) % 1;
+          const x = toCathode ? xa - fs * 2 - f * (xa - xc - fs * 3.4) : xc + fs * 2 + f * (xa - xc - fs * 3.4);
+          const y = lo + ((k + (toCathode ? 0 : 0.5)) / 8.5) * span;
+          ctx.fillStyle = toCathode ? C.b : C.a; ctx.globalAlpha = 0.9; roundRect(ctx, x - fs * 1.1, y - fs * 0.5, fs * 2.2, fs, fs * 0.5); ctx.fill(); ctx.globalAlpha = 1;
+          label(ctx, name, x, y, '#ffffff', { fs: fs * 0.7, weight: 800, bg: false });
+        }
+      };
+      draw(E.pos, true); draw(E.neg, false);
+    }
+    // gas bubbles
+    if (on) for (const [x, product] of [[xc, E.cath], [xa, E.an]]) {
+      if (product === 'copper') continue;
+      ctx.strokeStyle = product === 'chlorine' ? '#7a9a12' : C.ink; ctx.lineWidth = 1.5;
+      for (let k = 0; k < 7; k++) { const f = (k / 7 + s.anim * 0.45) % 1; ctx.beginPath(); ctx.arc(x + (k % 2 ? 1 : -1) * ew * 0.8, ey + eh - f * (ey + eh - by - bh * 0.18), fs * 0.2, 0, Math.PI * 2); ctx.stroke(); }
+    }
+    const y1 = by + bh + fs * 1.0;
+    for (const [x, title, product, eq] of [[w * 0.27, 'Cathode (−)', E.cath, E.cathEq], [w * 0.73, 'Anode (+)', E.an, E.anEq]]) {
+      label(ctx, `${title}: ${product}`, x, y1, C.ink, { fs: fs * 0.95, weight: 800 });
+      if (ov.half) label(ctx, `${eq}  [tier: to confirm]`, x, y1 + fs * 1.45, C.force, { fs: fs * 0.7, weight: 750 });
+      if (ov.tests) label(ctx, TESTS[product], x, y1 + fs * 2.8, C.muted, { fs: fs * 0.72 });
+    }
+    label(ctx, E.note ? 'Dilute NaCl: mostly oxygen, some chlorine (concentration matters)' : 'In the solution, ions move; electrons do not', w / 2, h - fs * 0.8, E.note ? C.force : C.ink, { fs: fs * 0.8, weight: 750 });
+    label(ctx, `${E.name} (aq)`, fs * 0.4, fs * 2.4, C.ink, { align: 'left', fs: fs * 0.72 });
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const p = this.p, s = this.s, I = this.I(), copper = ELECTROLYTES[p.el].cath === 'copper';
+    const pts = []; for (let t = 0; t <= s.t + 1e-9; t += ELEC.sample) pts.push({ x: t, y: Chem.cathodeAmount(p.el, I, t), color: C.a });
+    const o = { xLabel: 'Time (s)', yLabel: copper ? 'Mass of copper (mg)' : 'Volume of hydrogen (cm³)', xMax: ELEC.maxTime, yMax: niceCeil(Chem.cathodeAmount(p.el, I, ELEC.maxTime) * 1.15), points: pts, lines: [], notes: [] };
+    if (s.t >= ELEC.sample) { o.lines.push({ x1: 0, y1: 0, x2: s.t, y2: Chem.cathodeAmount(p.el, I, s.t), color: C.a, width: 2.5, fit: true }); o.notes.push({ text: 'Constant current: product builds up steadily', color: C.ink, fit: true }); }
+    if (!s.t) o.message = 'Switch on: a point is plotted every minute';
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, E = ELECTROLYTES[p.el], I = this.I();
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Current', unit: 'A', vals: [fx(I, 2)] },
+      { label: 'Cathode (−)', unit: '', vals: [E.cath] },
+      { label: 'Anode (+)', unit: '', vals: [E.an] },
+      { label: E.cath === 'copper' ? 'Copper deposited' : 'Hydrogen made', unit: E.cath === 'copper' ? 'mg' : 'cm³', vals: [fx(Chem.cathodeAmount(p.el, I, this.s.t), 1)] },
+    ] };
+  },
+  record() {
+    if (this.s.t < 1) return 'Switch on first';
+    const p = this.p, E = ELECTROLYTES[p.el], I = this.I();
+    return [{ el: E.name, t: this.s.t, I, cath: E.cath, an: E.an, amt: `${fx(Chem.cathodeAmount(p.el, I, this.s.t), 1)} ${E.cath === 'copper' ? 'mg' : 'cm³'}` }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   C4: TEMPERATURE CHANGES, EXOTHERMIC AND ENDOTHERMIC
+   --------------------------------------------------------------------- */
+const REACTIONS = {
+  neut: { name: 'Neutralisation: acid + alkali', eq: 'HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)', dH: -57000, key: 'cn', mol: p => p.cn * 0.025, tau: 6, amount: p => `${fx(p.cn, 1)} mol/dm³` },
+  mg: { name: 'Magnesium + hydrochloric acid', eq: 'Mg(s) + 2HCl(aq) → MgCl₂(aq) + H₂(g)', dH: -467000, key: 'mg', mol: p => p.mg / 24.3, tau: 18, amount: p => `${fx(p.mg, 2)} g Mg` },
+  nh4: { name: 'Dissolving ammonium nitrate', eq: 'NH₄NO₃(s) → NH₄NO₃(aq)', dH: 25700, key: 'nh', mol: p => p.nh / 80, tau: 12, amount: p => `${fx(p.nh, 1)} g` },
+  citric: { name: 'Citric acid + sodium hydrogencarbonate', eq: 'C₆H₈O₇(aq) + 3NaHCO₃(s) → Na₃C₆H₅O₇(aq) + 3CO₂(g) + 3H₂O(l)', dH: 23000, key: 'nb', mol: p => p.nb / 84, tau: 18, amount: p => `${fx(p.nb, 1)} g NaHCO₃` },
+};
+const TEMP = { mass: 50, c: 4.2, start: 20, maxTime: 120, sample: 10, timeScale: 6, loss: 0.004 };
+
+Object.assign(Chem, {
+  energy(mass, c, dT) { return mass * c * dT; },                      // q = m c Δθ, in J
+  idealChange(key, p) { const R = REACTIONS[key]; return -R.dH * R.mol(p) / (TEMP.mass * TEMP.c); },   // °C (negative = cools)
+  // Temperature after t seconds. loss > 0: the cup also exchanges energy with the room.
+  tempAt(t, dT, tau, loss) {
+    let T = TEMP.start;
+    const n = Math.max(1, Math.ceil(t / 0.1)), h = t / n;
+    for (let i = 0; i < n; i++) T += dT * (Math.exp(-i * h / tau) - Math.exp(-(i + 1) * h / tau)) - loss * (T - TEMP.start) * h;
+    return T;
+  },
+});
+
+register({
+  id: 'temp', topic: 'Energy changes', title: 'Temperature changes', equationShort: 'q = m c Δθ',
+  status: 'ready', rp: RP_TEXT, rpName: 'Temperature changes', rpType: 'rp',
+  defaults: { r: 'neut', cn: 1.0, mg: 0.1, nh: 4, nb: 3, realistic: false },
+  controls: [
+    { type: 'select', key: 'r', label: 'Reaction', options: Object.keys(REACTIONS).map(k => [k, REACTIONS[k].name]), reset: true },
+    { type: 'slider', key: 'cn', label: 'Concentration of acid and alkali (25 cm³ each)', unit: 'mol/dm³', min: 0.5, max: 2, step: 0.1, dp: 1, reset: true, showIf: e => e.p.r === 'neut' },
+    { type: 'slider', key: 'mg', label: 'Mass of magnesium', unit: 'g', min: 0.05, max: 0.25, step: 0.01, dp: 2, reset: true, showIf: e => e.p.r === 'mg' },
+    { type: 'slider', key: 'nh', label: 'Mass of ammonium nitrate', unit: 'g', min: 1, max: 8, step: 0.5, dp: 1, reset: true, showIf: e => e.p.r === 'nh4' },
+    { type: 'slider', key: 'nb', label: 'Mass of sodium hydrogencarbonate', unit: 'g', min: 1, max: 5, step: 0.5, dp: 1, reset: true, showIf: e => e.p.r === 'citric' },
+  ],
+  runLabels: ['▶ Mix and start', '⏸ Pause'],
+  ideal: {
+    idealLabel: 'Ideal: perfect insulation', realLabel: 'Realistic: cup leaks energy', resetOnChange: true,
+    note: e => (e.p.realistic ? '<b>Realistic:</b> some energy passes between the cup and the room, so the temperature change is smaller and drifts back.' : '<b>Ideal:</b> no energy passes between the cup and the room.') + ' Shown 6× faster. Simplified model, not measured data.',
+  },
+  overlays: [{ key: 'energy', label: 'Energy diagram', on: true }, { key: 'values', label: 'Values', on: true }, { key: 'eq', label: 'Equation', on: true }],
+  graphs: [{ id: 'Tt', label: 'Temperature against time' }],
+  keyIdea: '<b>Exothermic</b> reactions transfer energy to the surroundings, so the temperature rises. <b>Endothermic</b> changes take in energy from the surroundings, so the temperature falls. Energy is never made or destroyed: the total stays the same.',
+  mistake: '“Exothermic reactions create energy.” No: energy already stored in the chemicals is <b>transferred</b> to the surroundings. “Endothermic reactions only take energy from cold surroundings.” No: they take energy from surroundings at <b>any</b> temperature (here, from the water at room temperature), which is why it gets colder.',
+  assumptions: [
+    'Simplified model: not measured data and not AQA results.',
+    'The mixture has a mass of 50 g (1 cm³ = 1 g) and specific heat capacity 4.2 J/g °C. The cup and solids are ignored.',
+    'Typical textbook energy values are used. The magnesium reaction has excess acid; citric acid is in excess.',
+    'Dissolving ammonium nitrate is a physical change, not a chemical reaction.',
+  ],
+  equations: [
+    { sym: 'q = m c Δθ', words: 'energy transferred = mass × specific heat capacity × temperature change', units: 'q in J · m in g · c = 4.2 J/g °C · Δθ in °C (approximate)' },
+  ],
+  predict: [
+    { q: 'We neutralise an acid with an alkali. Will the temperature rise or fall?', a: 'It rises: neutralisation is exothermic.', setup: p => Object.assign(p, { r: 'neut' }) },
+    { q: 'Ammonium nitrate is dissolved in water at 20 °C. What happens?', a: 'The temperature falls: dissolving it takes in energy from the water, even though the water is not cold.', setup: p => Object.assign(p, { r: 'nh4' }) },
+    { q: 'We use twice the mass of magnesium (acid in excess). What happens to the temperature rise?', a: 'It roughly doubles: twice as much reacts, so twice the energy goes into the same 50 g of solution.', setup: p => Object.assign(p, { r: 'mg', mg: 0.2 }) },
+    { q: 'Where does the energy go in an exothermic reaction? Is any energy made?', a: 'It is transferred from the chemicals to the surroundings (water, cup, air). None is made: the total is conserved.', setup: p => Object.assign(p, { r: 'mg', mg: 0.1 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'name', label: 'Reaction' }, { key: 'amount', label: 'Amount' },
+      { key: 'T0', label: 'Start', unit: '°C', fmt: v => fx(v, 1) }, { key: 'T1', label: 'Max / min', unit: '°C', fmt: v => fx(v, 1) },
+      { key: 'dT', label: 'Δθ', unit: '°C', fmt: v => fx(v, 1) }, { key: 'q', label: 'q = m c Δθ (approx.)', unit: 'J', fmt: v => fx(v, 0) }, { key: 'type', label: 'Type' },
+    ],
+    hint: 'Temperatures to 1 d.p. (°C). q is the size of the energy transfer using Δθ without its sign, to 2 or 3 significant figures; it is approximate.',
+  },
+  reset() { this.s = { t: 0, peak: TEMP.start, pts: [[0, TEMP.start]] }; },
+  now(t) { return Chem.tempAt(t, Chem.idealChange(this.p.r, this.p), REACTIONS[this.p.r].tau, this.p.realistic ? TEMP.loss : 0); },
+  exo() { return REACTIONS[this.p.r].dH < 0; },
+  step(dt) {
+    const s = this.s;
+    s.t = Math.min(TEMP.maxTime, s.t + dt * TEMP.timeScale);
+    const T = this.now(s.t);
+    if (Math.abs(T - TEMP.start) > Math.abs(s.peak - TEMP.start)) s.peak = T;
+    while (s.pts.length * TEMP.sample <= s.t + 1e-9) { const t = s.pts.length * TEMP.sample; s.pts.push([t, this.now(t)]); }
+  },
+  finished() { return this.s.t >= TEMP.maxTime; },
+  clock() { return `t = ${fx(this.s.t, 0)} s`; },
+  // Δθ as read: the thermometer reads to 0.1 °C.
+  read() { const T1 = Math.round(this.s.peak * 10) / 10, dT = Math.round((T1 - TEMP.start) * 10) / 10; return { T1, dT, q: Chem.energy(TEMP.mass, TEMP.c, Math.abs(dT)) }; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, R = REACTIONS[p.r], T = this.now(s.t), r = this.read(), exo = this.exo();
+    const left = ov.energy ? w * 0.42 : w, cx = left * 0.45, cw = Math.min(left * 0.45, fs * 8), top = fs * 5.2, bottom = h - fs * 5.2;
+    // polystyrene cup
+    ctx.fillStyle = mix('#9ed0f5', T >= TEMP.start ? '#f08a5d' : '#5b7bd5', clamp(Math.abs(T - TEMP.start) / 12, 0, 1)); ctx.globalAlpha = 0.55;
+    ctx.beginPath(); ctx.moveTo(cx - cw * 0.45, top + (bottom - top) * 0.35); ctx.lineTo(cx + cw * 0.45, top + (bottom - top) * 0.35); ctx.lineTo(cx + cw * 0.38, bottom); ctx.lineTo(cx - cw * 0.38, bottom); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx - cw / 2, top); ctx.lineTo(cx - cw * 0.38, bottom); ctx.lineTo(cx + cw * 0.38, bottom); ctx.lineTo(cx + cw / 2, top); ctx.stroke();
+    // thermometer, 0 to 50 °C
+    const tx = cx + cw * 0.18, t0 = fs * 2.2, t1 = bottom - fs * 1.2, y = v => t1 - clamp(v / 50, 0, 1) * (t1 - t0 - fs * 0.5);
+    ctx.fillStyle = C.bg; ctx.fillRect(tx - fs * 0.3, t0, fs * 0.6, t1 - t0); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.strokeRect(tx - fs * 0.3, t0, fs * 0.6, t1 - t0);
+    ctx.fillStyle = C.force; ctx.fillRect(tx - fs * 0.14, y(T), fs * 0.28, t1 - y(T)); ctx.beginPath(); ctx.arc(tx, t1, fs * 0.45, 0, Math.PI * 2); ctx.fill();
+    label(ctx, `${fx(T, 1)} °C`, tx + fs * 0.7, y(T), C.force, { align: 'left', fs: fs * 1.1, weight: 800 });
+    label(ctx, 'polystyrene cup', cx, bottom + fs, C.ink, { fs: fs * 0.8 });
+    if (ov.energy) {
+      const x0 = w * 0.44, x1 = w - fs * 0.6, ym = h * 0.36, bw = (x1 - x0) * 0.34;
+      const box = (x, text, sub, col) => { ctx.strokeStyle = col; ctx.lineWidth = 3; roundRect(ctx, x, ym - fs * 2, bw, fs * 4, 8); ctx.stroke(); label(ctx, text, x + bw / 2, ym - fs * 0.5, col, { fs: fs * 0.8, weight: 800 }); label(ctx, sub, x + bw / 2, ym + fs * 0.8, C.ink, { fs: fs * 0.7 }); };
+      box(x0, 'Chemicals', 'reacting', C.b); box(x1 - bw, 'Surroundings', 'water, cup, air', C.a);
+      const a = x0 + bw + fs * 0.4, b = x1 - bw - fs * 0.4;
+      if (exo) arrow(ctx, a, ym, b, ym, C.force, { width: 6 }); else arrow(ctx, b, ym, a, ym, C.a, { width: 6 });
+      label(ctx, 'energy', (a + b) / 2, ym - fs * 1.2, C.ink, { fs: fs * 0.75 });
+      // bars: what the chemicals store plus what the surroundings store stays the same
+      const base = h - fs * 6, full = base - ym - fs * 4.2, done = clamp((T - TEMP.start) / (Chem.idealChange(p.r, p) || 1), 0, 1);
+      const chem = exo ? 0.75 - 0.4 * done : 0.35 + 0.4 * done, sur = 1.1 - chem;
+      for (const [x, v, col, text] of [[x0 + bw / 2, chem, C.b, 'chemical store'], [(x0 + x1) / 2, sur, C.a, 'surroundings'], [x1 - bw / 2, 1.1, C.muted, 'total (same)']]) {
+        const bh = Math.max(0, full) * v / 1.1; ctx.fillStyle = col; ctx.globalAlpha = 0.8; ctx.fillRect(x - fs * 1.2, base - bh, fs * 2.4, bh); ctx.globalAlpha = 1; label(ctx, text, x, base + fs * 0.8, C.ink, { fs: fs * 0.7 });
+      }
+      label(ctx, exo ? 'Exothermic: energy to the surroundings' : 'Endothermic: energy from the surroundings', (x0 + x1) / 2, fs * 2.4, exo ? C.force : C.a, { fs: fs * 0.88, weight: 800 });
+    }
+    label(ctx, R.eq, w / 2, h - fs * 3.6, C.ink, { fs: fs * (p.r === 'citric' ? 0.7 : 0.85) });
+    if (ov.values) label(ctx, `Δθ = ${fx(r.T1, 1)} − ${fx(TEMP.start, 1)} = ${fx(r.dT, 1)} °C`, w / 2, h - fs * 2.2, C.ink, { fs: fs * 0.95, weight: 800 });
+    if (ov.eq) label(ctx, `q = m c Δθ = ${TEMP.mass} × ${TEMP.c} × ${fx(Math.abs(r.dT), 1)} = ${fx(r.q, 0)} J (approximate)`, w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.9 });
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const s = this.s, o = { xLabel: 'Time (s)', yLabel: 'Temperature (°C)', xMax: TEMP.maxTime, yMin: 0, yMax: 45, series: [], points: s.pts.map(q => ({ x: q[0], y: q[1], color: C.a })), notes: [] };
+    o.yMax = niceCeil(Math.max(30, TEMP.start + Chem.idealChange(this.p.r, this.p) + 4));
+    if (s.t > 0) {
+      const curve = []; for (let i = 0; i <= 120; i++) { const t = s.t * i / 120; curve.push([t, this.now(t)]); }
+      o.series.push({ pts: curve, color: C.a, width: 2.5, fit: true });
+      o.notes.push({ text: this.exo() ? 'Temperature rises: exothermic' : 'Temperature falls: endothermic', color: C.ink, fit: true });
+    }
+    plot(cv, o);
+  },
+  readouts() {
+    const r = this.read();
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Temperature now', unit: '°C', vals: [fx(this.now(this.s.t), 1)] },
+      { label: 'Temperature change Δθ', unit: '°C', vals: [fx(r.dT, 1)] },
+      { label: 'Energy transferred (approx.)', unit: 'J', vals: [fx(r.q, 0)] },
+      { label: 'Type', unit: '', vals: [this.exo() ? 'exothermic' : 'endothermic'] },
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Let the run finish first, so the maximum or minimum is known';
+    const R = REACTIONS[this.p.r], r = this.read();
+    return [{ name: R.name, amount: R.amount(this.p), T0: TEMP.start, T1: r.T1, dT: r.dT, q: r.q, type: this.exo() ? 'exothermic' : 'endothermic' }];
+  },
+});
+
+/* =====================================================================
+   3b. WORKSHEET TEXT  (same parts as in the other apps, plus safety)
+   ===================================================================== */
+const SAFETY = 'Your teacher must follow the school’s risk assessment and hazard procedures before this practical. Wear eye protection and follow your teacher’s instructions. ';
+const WORKSHEETS = {
+  cross: {
+    aim: 'Investigate how the concentration of sodium thiosulfate affects the rate of its reaction with hydrochloric acid.',
+    safety: SAFETY + 'Sulfur dioxide gas is given off: work in a well-ventilated room.',
+    method: [
+      'Draw a black cross on white paper and stand a conical flask or beaker on it.',
+      'Measure 50 cm³ of sodium thiosulfate solution (aq) into the flask.',
+      'Add 5 cm³ of dilute hydrochloric acid (aq), swirl once and start a stopwatch.',
+      'Look down through the flask. Stop the stopwatch when the cross can no longer be seen.',
+      'Repeat with 40, 30, 20 and 10 cm³ of thiosulfate, each made up to 50 cm³ with water.',
+      'Repeat each concentration and calculate a mean time, then rate = 1 ÷ mean time.',
+    ],
+    variables: { independent: ['concentration of sodium thiosulfate', 'g/dm³'], dependent: ['time for the cross to disappear (used for rate)', 's, then 1/s'],
+      control: [['temperature', '°C'], ['volume and concentration of acid', 'cm³, mol/dm³'], ['total volume', 'cm³'], ['the same flask and cross', '—']] },
+    formula: { lines: [['rate of reaction = ___ ÷ ___', 'rate of reaction = 1 ÷ time'], ['A higher concentration means more particles per unit ___ so collisions are more ___.', 'volume; frequent']],
+      symbols: [['rate', 'rate of reaction', '1/s'], ['time', 'time for the cross to disappear', 'second (s)']] },
+    assumptions: ['The cross disappears at the same cloudiness each time.', 'The temperature does not change.', 'The same person judges the end point.'],
+    results: { cols: ['Thiosulfate (cm³)', 'Water (cm³)', 'Time 1 (s)', 'Time 2 (s)', 'Mean time (s)', 'Rate (1/s)'], rows: 6 },
+    graph: { x: 'Concentration of sodium thiosulfate (g/dm³)', y: 'Rate (1/s)', hint: 'Plot rate against concentration and draw a line of best fit.', expect: 'Rate increases with concentration, close to a straight line through the origin.' },
+    predict: { q: 'What will happen to the time if the concentration is halved?', a: 'It will about double.' },
+    graphQs: [
+      { q: 'Describe the pattern in your graph.', a: 'As concentration increases the rate increases, roughly in proportion.' },
+      { q: 'Use your graph to estimate the rate at 20 g/dm³.', a: 'Read from the line. In the app model at 20 °C, about 0.017 per second.' },
+      { q: 'Explain the pattern using particles.', a: 'More particles per unit volume, so more frequent collisions.' },
+    ],
+    worked: { q: 'The cross disappeared after 40 s. Calculate the rate.', steps: ['Write down the equation: rate = 1 ÷ time', 'Substitute: rate = 1 ÷ 40'], blank: 'Calculate and give the unit: rate = ___', answer: '0.025 per second (1/s)' },
+    mistakeQ: { options: ['A higher concentration makes the reaction hotter.', 'A higher concentration means more frequent collisions between particles.', 'The cross disappears sooner only because more sulfur is needed to hide it.', 'A longer time means a faster rate.'], answer: 1, why: 'More particles per unit volume means more frequent collisions. Concentration does not set the temperature, and the same amount of sulfur hides the cross.' },
+    evaluation: { uncertainty: 'Judging when the cross has gone depends on the observer.', anomalous: 'A time very different from its repeat; leave it out of the mean and repeat.', improvement: 'Use a light sensor and data logger, and a water bath to keep the temperature constant.' },
+  },
+  syringe: {
+    aim: 'Investigate how the concentration of hydrochloric acid affects the rate of its reaction with marble chips.',
+    safety: SAFETY + 'Check the gas syringe moves freely and do not over-fill it.',
+    method: [
+      'Measure 25 cm³ of dilute hydrochloric acid into a conical flask connected to a gas syringe.',
+      'Weigh out 0.3 g of marble chips (CaCO₃).',
+      'Add the chips, replace the bung at once and start a stopwatch.',
+      'Record the volume of gas every 10 s until it stops changing.',
+      'Repeat with other concentrations, keeping the mass and size of chips the same.',
+    ],
+    variables: { independent: ['concentration of acid', 'mol/dm³'], dependent: ['volume of carbon dioxide over time', 'cm³'],
+      control: [['mass and size of marble chips', 'g'], ['volume of acid', 'cm³'], ['temperature', '°C']] },
+    formula: { lines: [['rate of reaction = change in ___ ÷ ___', 'rate of reaction = change in volume ÷ time'], ['CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + ___ (g)', 'CO₂']],
+      symbols: [['V', 'volume of gas', 'cm³'], ['t', 'time', 'second (s)']] },
+    assumptions: ['No gas escapes.', 'The chips are the same size each time.', 'The temperature stays the same.'],
+    results: { cols: ['Time (s)', 'Volume, acid A (cm³)', 'Volume, acid B (cm³)', 'Volume, acid C (cm³)'], rows: 10 },
+    graph: { x: 'Time (s)', y: 'Volume of gas (cm³)', hint: 'Plot each concentration and draw smooth curves of best fit.', expect: 'Curves that are steepest at the start and level off. Higher concentration: steeper start. Same final volume if the marble runs out first.' },
+    predict: { q: 'Will doubling the acid concentration give more gas, if the marble runs out first?', a: 'No: the same volume, but made faster.' },
+    graphQs: [
+      { q: 'Draw a tangent at the start of a curve and find its gradient.', a: 'Gradient = change in volume ÷ change in time = the initial rate, in cm³/s.' },
+      { q: 'Why does the curve get less steep?', a: 'The acid is used up gradually, so collisions become less frequent.' },
+      { q: 'What does the flat part tell you?', a: 'The reaction has stopped: a reactant has all been used up.' },
+    ],
+    worked: { q: '36 cm³ of gas is collected in the first 20 s. Calculate the mean rate.', steps: ['rate = change in volume ÷ time', 'Substitute: rate = 36 ÷ 20'], blank: 'Calculate and give the unit: rate = ___', answer: '1.8 cm³/s' },
+    mistakeQ: { options: ['The reaction slows because all the acid is used up at one moment.', 'The acid is used up gradually, so the rate falls gradually.', 'A more concentrated acid always makes more gas.', 'The steepest part of the curve is at the end.'], answer: 1, why: 'Reactant particles are used up throughout, so the rate falls smoothly. Extra acid makes no extra gas if the marble is limiting.' },
+    evaluation: { uncertainty: 'Gas can escape before the bung is in; the syringe reads to about 1 cm³ and may stick.', anomalous: 'A point off the smooth curve, perhaps from a stuck syringe. Repeat the run.', improvement: 'Put the chips in a small tube inside the flask and tip them in after the bung is fitted; use a data logger.' },
+  },
+  electrolysis: {
+    aim: 'Investigate the products formed when aqueous solutions are electrolysed with inert electrodes.',
+    safety: SAFETY + 'Chlorine is toxic: electrolyse sodium chloride only briefly, in a well-ventilated room. Use a low-voltage supply.',
+    method: [
+      'Pour about 50 cm³ of the solution into a beaker.',
+      'Put in two carbon electrodes, not touching, and connect them to a low-voltage d.c. supply with an ammeter.',
+      'Fill small test tubes with the solution and invert one over each electrode.',
+      'Switch on, observe each electrode, then switch off.',
+      'Test any gas: burning splint (hydrogen), glowing splint (oxygen), damp litmus (chlorine).',
+      'Rinse and repeat with the other solutions.',
+    ],
+    variables: { independent: ['the electrolyte', '—'], dependent: ['product at each electrode', '—'],
+      control: [['supply p.d.', 'V'], ['electrode material', '—'], ['volume of solution', 'cm³'], ['time switched on', 's']] },
+    formula: { lines: [['Positive ions ___ electrons at the cathode.', 'gain'], ['Negative ions ___ electrons at the anode.', 'lose'], ['Cu²⁺(aq) + ___ → Cu(s)', CU]], symbols: [] },
+    assumptions: ['The carbon electrodes do not react.', 'The current stays about the same.', 'Gases do not dissolve in the solution.'],
+    results: { cols: ['Electrolyte', 'Seen at cathode (−)', 'Seen at anode (+)', 'Gas test', 'Products'], rows: 5 },
+    graph: { x: 'Time (s)', y: 'Mass of copper on cathode (mg)', hint: 'If you weighed the cathode at intervals, plot mass of copper against time.', expect: 'A straight line through the origin if the current is constant.' },
+    predict: { q: 'What will form at each electrode with copper sulfate solution?', a: 'Copper at the cathode and oxygen at the anode.' },
+    graphQs: [
+      { q: 'Describe how the mass of copper changes with time.', a: 'It increases steadily (proportional to time).' },
+      { q: 'What would a larger current do to the line?', a: 'Make it steeper.' },
+      { q: 'Why is there no copper at the start?', a: 'No ions have been discharged yet.' },
+    ],
+    worked: { q: 'Write what happens at the cathode in sulfuric acid.', steps: ['H⁺ ions are positive, so they move to the cathode', 'Each gains one electron; atoms pair up into molecules'], blank: 'Complete: 2H⁺(aq) + 2e⁻ → ___', answer: 'H₂(g)' },
+    mistakeQ: { options: ['Electrons travel through the solution from one electrode to the other.', 'The product depends only on which metal is in the compound.', 'Ions move through the solution and are discharged at the electrodes.', 'Positive ions move to the anode.'], answer: 2, why: 'Charge is carried through the solution by ions; electrons move in the wires. Products depend on all the ions present and the concentration.' },
+    evaluation: { uncertainty: 'Small amounts of gas are hard to see and test.', anomalous: 'A product that does not match, perhaps from a contaminated beaker. Rinse and repeat.', improvement: 'Run each solution for the same time with clean electrodes, and collect gas in graduated tubes.' },
+  },
+  temp: {
+    aim: 'Investigate the temperature changes that happen in reactions of solutions.',
+    safety: SAFETY + 'Acids and alkalis are irritant or corrosive. Magnesium with acid gives flammable hydrogen: no flames.',
+    method: [
+      'Stand a polystyrene cup in a beaker and put 25 cm³ of acid in it.',
+      'Record the temperature.',
+      'Add 25 cm³ of alkali (or the solid), stir, and put on a lid.',
+      'Record the temperature every 10 s and find the highest or lowest value.',
+      'Repeat with different concentrations, masses or reactions.',
+    ],
+    variables: { independent: ['reaction, or amount of reactant', 'g or mol/dm³'], dependent: ['temperature change', '°C'],
+      control: [['total volume of liquid', 'cm³'], ['starting temperature', '°C'], ['the same cup and lid', '—']] },
+    formula: { lines: [['energy transferred = ___ × ___ × temperature change', 'mass × specific heat capacity'], ['q = ___ × ___ × Δθ', 'q = m × c × Δθ']],
+      symbols: [['q', 'energy transferred', 'joule (J)'], ['m', 'mass of solution', 'gram (g)'], ['c', 'specific heat capacity (4.2)', 'J/g °C'], ['Δθ', 'temperature change', '°C']] },
+    assumptions: ['1 cm³ of solution has a mass of 1 g.', 'The solution has the specific heat capacity of water.', 'Little energy is exchanged with the room, so q is approximate.'],
+    results: { cols: ['Reaction / amount', 'Start (°C)', 'Max or min (°C)', 'Δθ (°C)', 'q (J)'], rows: 7 },
+    graph: { x: 'Time (s)', y: 'Temperature (°C)', hint: 'Plot temperature against time and draw a smooth curve of best fit.', expect: 'Exothermic: rises then levels off (or slowly falls back). Endothermic: falls then levels off.' },
+    predict: { q: 'Will the temperature rise or fall when ammonium nitrate dissolves?', a: 'It falls.' },
+    graphQs: [
+      { q: 'Use your graph to find the biggest temperature change.', a: 'The highest or lowest temperature minus the starting temperature.' },
+      { q: 'How can you tell from the graph whether it is exothermic?', a: 'The temperature rises.' },
+      { q: 'Why might the temperature drift back at the end?', a: 'Energy passes between the cup and the room.' },
+    ],
+    worked: { q: '50 g of solution rises by 6.0 °C. Calculate the energy transferred (c = 4.2 J/g °C).', steps: ['q = m c Δθ', 'q = 50 × 4.2 × 6.0'], blank: 'Calculate and give the unit: q = ___', answer: '1260 J (about 1300 J)' },
+    mistakeQ: { options: ['Exothermic reactions create new energy.', 'Endothermic reactions can only take energy from cold surroundings.', 'In an exothermic reaction, energy is transferred to the surroundings and the total is conserved.', 'In an endothermic reaction the surroundings get warmer.'], answer: 2, why: 'Energy is transferred, never created. Endothermic changes take energy from surroundings at any temperature, which then cool.' },
+    evaluation: { uncertainty: 'Energy escapes from the cup; the thermometer reads to about 0.5 °C.', anomalous: 'A change that does not fit the pattern, perhaps from incomplete mixing. Repeat it.', improvement: 'Use a lid, stir the same way, use a digital thermometer and repeat for a mean.' },
+  },
+};
+
+/* =====================================================================
+   4. APP
+   Everything below runs the screens. You should not need to change it
+   to alter an experiment.
+   ===================================================================== */
+const App = {
+  exps: EXPERIMENTS, // all registered experiments, in home-screen order
+  cur: null,         // the experiment on screen
+  running: false,
+  speed: 1,          // time speed (slow motion < 1)
+  fs: 16,            // base font size in px (for canvas text)
+  handles: [],       // draggable things drawn this frame
+  drag: null,        // the handle being dragged
+  hoverId: null,
+  rows: {},          // results table rows for each experiment
+  graphId: null,
+  predictIdx: 0,
+  last: 0,
+  lastReadout: 0,
+  revealed: {},      // graph reveal: experiment:graph → line of best fit (or bars) showing
+  revealKind: null,  // what the current graph can reveal: 'line', 'bars' or null (set by plot())
+  focus: false,      // full screen mode (graph and sidebar hidden)
+  focusFs: false,    // full screen mode also put the browser into full screen
+};
+
+// Remember theme and text size between visits (ignored if the browser blocks storage).
+function store(key, val) {
+  try {
+    if (val === undefined) return localStorage.getItem('physicsDemos.' + key);
+    localStorage.setItem('physicsDemos.' + key, val);
+  } catch (err) { return null; }
+}
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// Set a slider value from code (e.g. when dragging an arrow), keeping it in range.
+function setParam(e, key, v) {
+  const c = e.controls.find(c => c.key === key);
+  if (c && c.type === 'slider') v = +clamp(c.min + Math.round((v - c.min) / c.step) * c.step, c.min, c.max).toFixed(6);
+  e.p[key] = v;
+  syncControls();
+}
+
+function toolsHTML() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  return `<button class="btn" data-act="theme" title="Switch light / dark background" aria-label="Switch light / dark background">${themeLabel(dark)}</button>
+    <button class="btn" data-act="smaller" title="Smaller text" aria-label="Smaller text">A−</button>
+    <button class="btn" data-act="bigger" title="Bigger text" aria-label="Bigger text">A+</button>
+    <button class="btn" data-act="fullscreen" title="Browser full screen: hides the browser toolbars and keeps the graph" aria-label="Browser full screen">⤢<span class="lbl"> Browser full screen</span></button>`;
+}
+// Graph reveal: is the line of best fit (or the bars) showing on the current graph?
+function revealKey() { return App.cur ? App.cur.id + ':' + App.graphId : ''; }
+function revealed() { return !!App.revealed[revealKey()]; }
+function updateRevealBtn() {
+  const b = $('#revealBtn');
+  if (!b) return;
+  const kind = App.revealKind, on = revealed();
+  b.hidden = !kind;
+  const text = !kind ? '' : (on ? 'Hide ' : 'Show ') + (kind === 'bars' ? 'bars' : 'line of best fit');
+  if (b.textContent !== text) b.textContent = text;
+  b.setAttribute('aria-pressed', String(on));
+}
+// Graph tabs: an experiment's graph can have showIf(e), e.g. a graph that only fits one view.
+function graphList(e) { return e.graphs.filter(g => !g.showIf || g.showIf(e)); }
+function renderGraphTabs() {
+  const e = App.cur, list = graphList(e);
+  if (!list.some(g => g.id === App.graphId)) App.graphId = list[0].id;
+  $('#graphTabs').innerHTML = list.map(g => `<button class="btn" data-graph="${g.id}">${esc(g.label)}</button>`).join('') +
+    '<button class="btn reveal" id="revealBtn" data-act="reveal" hidden aria-pressed="false"></button>';
+  updateGraphTabs(); updateRevealBtn();
+}
+// Full screen mode: hide the graph column and the sidebar so the experiment fills the screen.
+// Everything needed to run the experiment is in the left column, so it all stays. The state is kept.
+function setFocus(on) {
+  const ex = $('main.exp');
+  if (!ex) return;
+  App.focus = on;
+  ex.classList.toggle('focus', on);
+  const b = $('[data-act="focus"]');
+  if (b) { b.innerHTML = on ? '✕ Exit full screen' : '⛶<span class="lbl"> Full screen</span>'; b.setAttribute('aria-pressed', String(on)); }
+  if (on && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+    App.focusFs = true;   // we entered browser full screen, so we leave it again on exit
+    document.documentElement.requestFullscreen().catch(() => { App.focusFs = false; });
+  }
+  if (!on && App.focusFs) {
+    App.focusFs = false;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+}
+// Leaving browser full screen (the browser's own Esc) also leaves full screen mode.
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && App.focus && App.focusFs) { App.focusFs = false; setFocus(false); }
+});
+// .lbl text is hidden on laptop-width screens to keep the header on one line
+const themeLabel = dark => dark ? '☀<span class="lbl"> Light</span>' : '☾<span class="lbl"> Dark</span>';
+function badgeHTML(e) {
+  return `<span class="badge">${esc(e.rp)}</span><span class="badge none" title="${esc(TIER_TEXT)}">Tier [to confirm]</span>`;
+}
+function equationsHTML(e) {
+  return `<div class="eqlist">${e.equations.map(q => `<div class="eq"><div class="eq-sym">${esc(q.sym)}</div><div class="eq-words">${esc(q.words)}</div><div class="eq-units">${esc(q.units)}</div></div>`).join('')}</div>`;
+}
+// The equations shown under the graph: symbols only (the words and units are in the Variables panel).
+// An experiment can set eqBar: ['...', ...] when its "equations" are statements rather than formulas.
+function eqBarHTML(e) {
+  return (e.eqBar || e.equations.map(q => q.sym)).map(s => `<span class="eq-sym">${esc(s)}</span>`).join('');
+}
+
+/* ---------- sidebar panels (toggled by the rail of buttons) ---------- */
+const SIDE_PANELS = [
+  { id: 'vars', label: 'Variables', icon: 'x =' },
+  { id: 'key', label: 'Key idea', icon: '💡' },
+  { id: 'mistake', label: 'Common mistake', icon: '⚠' },
+  { id: 'assume', label: 'Assumptions', icon: '≈' },
+  { id: 'table', label: 'Data table', icon: '▦' },
+];
+function sideHead(id, title) {
+  return `<div class="side-head"><h2>${esc(title)}</h2><button class="btn" data-side="${id}" aria-label="Close ${esc(title)}">×</button></div>`;
+}
+function toggleSide(id) {
+  const panel = $('#side-' + id), open = panel.hidden;
+  panel.hidden = !open;
+  document.querySelectorAll(`.rail [data-side="${id}"]`).forEach(b => b.setAttribute('aria-pressed', String(open)));
+}
+
+/* ---------- home screen ---------- */
+function renderHome() {
+  App.cur = null; App.running = false;
+  // number the tiles in the order they appear on screen (topic by topic)
+  const order = TOPICS.flatMap(t => App.exps.filter(e => e.topic === t));
+  const num = id => order.findIndex(e => e.id === id) + 1;
+  $('#app').innerHTML = `
+    <header class="bar"><a class="btn home-link" href="index.html">← All subjects</a><h1>GCSE Chemistry Demos <small>AQA 8462</small></h1><span class="spacer"></span>${toolsHTML()}</header>
+    <main class="home">
+      <p class="intro">Choose an experiment. Keyboard: <b>Space</b> start / pause · <b>S</b> step · <b>R</b> reset · <b>P</b> predict · <b>Esc</b> close pop-up or leave full screen.</p>
+      ${TOPICS.map(t => {
+        const list = App.exps.filter(e => e.topic === t);
+        if (!list.length) return '';
+        return `<section class="topic"><h2>${esc(t)}</h2><div class="tiles">${list.map(e => `
+          <button class="tile ${e.status}" data-open="${e.id}">
+            <span class="tile-num">Experiment ${num(e.id)}</span>
+            <span class="tile-title">${esc(e.title)}</span>
+            <span class="tile-eq">${esc(e.equationShort)}</span>
+            <span class="tile-foot"><span class="status ${e.status}">${e.status === 'ready' ? 'Ready' : 'Coming soon'}</span><span class="small">${esc(e.rp)}</span></span>
+          </button>`).join('')}</div></section>`;
+      }).join('')}
+    </main>`;
+}
+
+/* ---------- planned experiment page ---------- */
+function renderPlanned(e) {
+  $('#app').innerHTML = `
+    <header class="bar"><button class="btn" data-act="home">⌂ Home</button><h1>${esc(e.title)} <span class="eqchip">${esc(e.equationShort)}</span></h1>${badgeHTML(e)}<span class="spacer"></span>${toolsHTML()}</header>
+    <main class="planned-page">
+      <div class="card"><h2>Coming soon</h2><p>This simulation has not been built yet. The teaching notes below are ready to use. Planned features:</p>
+        <ul>${e.plan.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="cards2"><div class="card key"><h2>Key idea</h2><p>${e.keyIdea}</p></div><div class="card mistake"><h2>Common mistake</h2><p>${e.mistake}</p></div></div>
+      <div class="card"><h2>Equations (AQA form)</h2>${equationsHTML(e)}</div>
+    </main>`;
+}
+
+/* ---------- experiment page ---------- */
+function openExp(id) {
+  const e = App.exps.find(x => x.id === id);
+  if (!e) return renderHome();
+  App.cur = e; App.running = false; App.drag = null; App.focus = false;
+  if (e.status !== 'ready') return renderPlanned(e);
+  e.p = JSON.parse(JSON.stringify(e.defaults));
+  e.ov = {}; e.overlays.forEach(o => { e.ov[o.key] = o.on; });
+  App.rows[e.id] = App.rows[e.id] || [];
+  App.graphId = e.graphs[0].id;
+  e.reset();
+
+  $('#app').innerHTML = `
+    <header class="bar">
+      <button class="btn" data-act="home">⌂ Home</button>
+      <h1>${esc(e.title)} <span class="eqchip">${esc(e.equationShort)}</span></h1>${badgeHTML(e)}
+      <span class="spacer"></span><button class="btn" data-act="worksheet" title="Print a student worksheet">🖨 <span class="lbl">Print worksheet</span><span class="lbl-short">Worksheet</span></button>${toolsHTML()}
+    </header>
+    <main class="exp has-rail">
+      <section class="col left">
+        <div class="modes">
+          <button class="btn" data-act="predict">❓ Predict</button>
+          ${e.compare ? '<button class="btn" data-act="compare" aria-pressed="false">⇆ Compare</button>' : ''}
+          ${e.ideal ? `<div class="seg" role="group" aria-label="Ideal or realistic">
+            <button class="btn" data-act="ideal">${esc(e.ideal.idealLabel)}</button>
+            <button class="btn" data-act="real">${esc(e.ideal.realLabel)}</button></div>` : ''}
+          ${(e.views || []).map(v => `<div class="seg" role="group" aria-label="${esc(v.label)}">${v.items.map(([val, text]) =>
+            `<button class="btn" data-act="view" data-key="${v.key}" data-v="${val}">${esc(text)}</button>`).join('')}</div>`).join('')}
+          <button class="btn fs-btn" data-act="focus" aria-pressed="false" title="Full screen: hide the graph and sidebar so the experiment fills the screen (Esc to exit)" aria-label="Full screen">⛶<span class="lbl"> Full screen</span></button>
+        </div>
+        <div class="mode-note" id="modeNote"></div>
+        <div class="canvas-wrap diagram-wrap" id="diagramWrap"><canvas id="diagram" aria-label="Diagram of the experiment"></canvas></div>
+        <div class="runbar">
+          <button class="btn primary big" data-act="run" id="runBtn">▶ Start</button>
+          <button class="btn" data-act="step" title="Move on ${SETTINGS.stepSize} s">⏭ Step</button>
+          <button class="btn" data-act="reset">↺ Reset</button>
+          <label>Speed <select id="speed">
+            <option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option>
+            <option value="2">2×</option><option value="5">5×</option></select></label>
+          <button class="btn focus-only" data-act="record" title="Add a row to the results table (seen when you exit full screen)">＋ Record</button>
+          <span class="clock" id="clock">t = 0.00 s</span>
+        </div>
+        <div class="controls" id="controls"></div>
+        <div class="chips" id="overlays"></div>
+      </section>
+      <section class="col right">
+        <div class="tabs" id="graphTabs"></div>
+        <div class="canvas-wrap graph-wrap"><canvas id="graph" aria-label="Graph"></canvas></div>
+        <div class="eqbar" aria-label="Equations">${eqBarHTML(e)}</div>
+        <div class="readouts" id="readouts"></div>
+        <div class="recbar">
+          <button class="btn primary" data-act="record">＋ Record reading</button>
+          <span class="small" id="recCount"></span>
+        </div>
+      </section>
+      <nav class="rail" aria-label="Information panels">${SIDE_PANELS.map(s =>
+        `<button class="btn" data-side="${s.id}" aria-pressed="false" aria-controls="side-${s.id}"><span class="ico" aria-hidden="true">${s.icon}</span>${esc(s.label)}</button>`).join('')}</nav>
+      <div class="drawer" id="drawer">
+        <section class="card side-panel" id="side-vars" hidden>${sideHead('vars', 'Variables and units')}${equationsHTML(e)}</section>
+        <section class="card key side-panel" id="side-key" hidden>${sideHead('key', 'Key idea')}<p>${e.keyIdea}</p></section>
+        <section class="card mistake side-panel" id="side-mistake" hidden>${sideHead('mistake', 'Common mistake')}<p>${e.mistake}</p></section>
+        <section class="card side-panel" id="side-assume" hidden>${sideHead('assume', 'Assumptions in this model')}<ul>${e.assumptions.map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>
+        <section class="card data side-panel" id="side-table" hidden>${sideHead('table', 'Results table')}
+          <div class="btnrow">
+            <button class="btn primary" data-act="record">＋ Record reading</button>
+            <button class="btn" data-act="undo">Undo last</button>
+            <button class="btn" data-act="clear">Clear</button>
+            <button class="btn" data-act="copy">Copy table</button>
+            <button class="btn" data-act="csv">Download CSV</button>
+          </div>
+          <p class="small">${esc(e.table.hint)}</p>
+          <div class="tablewrap"><table class="results" id="results"></table></div>
+        </section>
+      </div>
+    </main>`;
+
+  $('#speed').value = String(App.speed);
+  $('#speed').addEventListener('change', ev => { App.speed = +ev.target.value; });
+  bindCanvas($('#diagram'));
+  buildControls(); buildOverlays(); updateModes(); renderGraphTabs(); renderTable(); updateReadouts(); updateRunButton();
+}
+
+function buildControls() {
+  const e = App.cur, box = $('#controls');
+  box.innerHTML = '';
+  for (const c of e.controls) {
+    if (c.showIf && !c.showIf(e)) continue;
+    const lab = typeof c.label === 'function' ? c.label(e) : c.label;
+    const div = document.createElement('div');
+    div.className = 'ctl';
+    if (c.type === 'slider') {
+      div.innerHTML = `<div class="ctl-head"><label for="sl-${c.key}">${esc(lab)}</label><output id="out-${c.key}"></output></div>
+        <div class="sl-row"><button class="btn pm" data-d="-1" aria-label="Decrease">−</button>
+          <input type="range" id="sl-${c.key}" min="${c.min}" max="${c.max}" step="${c.step}" title="${c.min} to ${c.max} ${esc(c.unit)}">
+          <button class="btn pm" data-d="1" aria-label="Increase">+</button></div>`;
+      const inp = div.querySelector('input');
+      inp.addEventListener('input', () => { setParam(e, c.key, +inp.value); paramChanged(c); });
+      div.querySelectorAll('.pm').forEach(b => b.addEventListener('click', () => { setParam(e, c.key, e.p[c.key] + c.step * +b.dataset.d); paramChanged(c); }));
+    } else if (c.type === 'select') {
+      div.innerHTML = `<div class="ctl-head"><label for="se-${c.key}">${esc(lab)}</label></div>
+        <select id="se-${c.key}">${c.options.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>`;
+      const sel = div.querySelector('select');
+      sel.value = e.p[c.key];
+      // rebuild afterwards: other controls may appear or disappear with this choice
+      sel.addEventListener('change', () => { e.p[c.key] = sel.value; paramChanged(c); buildControls(); });
+    } else if (c.type === 'button') {
+      div.innerHTML = `<button class="btn">${esc(lab)}</button>`;
+      div.querySelector('button').addEventListener('click', () => { c.onClick(e); paramChanged(c); buildControls(); });
+    } else if (c.type === 'buttons') {
+      if (c.items.length > 3) div.classList.add('wide');   // a long row of buttons gets the full width
+      div.innerHTML = `<div class="ctl-head"><label>${esc(lab)}</label></div><div class="btnrow"></div>`;
+      for (const it of c.items) {
+        const b = document.createElement('button');
+        b.className = 'btn'; b.textContent = it.label;
+        b.addEventListener('click', () => { it.onClick(e); paramChanged(c); buildControls(); });
+        div.querySelector('.btnrow').appendChild(b);
+      }
+    }
+    box.appendChild(div);
+  }
+  syncControls();
+}
+// Make sliders and drop-downs show the current values.
+function syncControls() {
+  const e = App.cur;
+  if (!e || !$('#controls')) return;
+  for (const c of e.controls) {
+    if (c.type === 'slider') {
+      const inp = $('#sl-' + c.key), out = $('#out-' + c.key);
+      if (!inp) continue;
+      if (+inp.value !== e.p[c.key]) inp.value = e.p[c.key];
+      out.textContent = `${fx(e.p[c.key], c.dp)} ${c.unit}`;
+    } else if (c.type === 'select') {
+      const sel = $('#se-' + c.key);
+      if (sel) sel.value = e.p[c.key];
+    }
+  }
+}
+function paramChanged(c) {
+  if (c.reset) resetExp();
+  if (App.cur.onParam) App.cur.onParam(c.key);   // optional: an experiment can react to a change
+  updateReadouts();
+}
+
+function buildOverlays() {
+  const e = App.cur;
+  $('#overlays').innerHTML = '<span class="lbl">Show:</span>' + e.overlays.map(o =>
+    `<button class="btn" data-ov="${o.key}" aria-pressed="${e.ov[o.key]}">${esc(o.label)}</button>`).join('');
+}
+function updateModes() {
+  const e = App.cur, p = e.p;
+  const cmp = $('[data-act="compare"]');
+  if (cmp) {
+    cmp.setAttribute('aria-pressed', String(!!p.compare));
+    cmp.style.display = e.compare.showIf && !e.compare.showIf(e) ? 'none' : '';   // e.g. not in every view
+  }
+  if (e.ideal) {
+    const hide = e.ideal.showIf && !e.ideal.showIf(e);
+    $('[data-act="ideal"]').parentElement.style.display = hide ? 'none' : '';
+    const off = (p.compare && e.compare && e.compare.disablesIdeal) || hide;
+    $('[data-act="ideal"]').classList.toggle('on', !p.realistic && !off);
+    $('[data-act="real"]').classList.toggle('on', !!p.realistic && !off);
+    $('[data-act="ideal"]').disabled = off; $('[data-act="real"]').disabled = off;
+  }
+  document.querySelectorAll('[data-act="view"]').forEach(b => b.classList.toggle('on', String(p[b.dataset.key]) === b.dataset.v));
+  const notes = [];
+  for (const v of e.views || []) { const n = v.note && v.note(e); if (n) notes.push(n); }
+  if (e.ideal && !(e.ideal.showIf && !e.ideal.showIf(e))) { const n = e.ideal.note(e); if (n) notes.push(n); }
+  if (p.compare && e.compare) notes.push(e.compare.note);
+  $('#modeNote').innerHTML = notes.join(' ');
+  $('#diagramWrap').classList.toggle('tall', !!p.compare);
+}
+function updateGraphTabs() {
+  document.querySelectorAll('[data-graph]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.graph === App.graphId)));
+}
+function updateRunButton() {
+  const b = $('#runBtn');
+  if (!b) return;
+  const L = App.cur.runLabels;   // an experiment can name its run button, e.g. "Switch on"
+  if (L) b.textContent = App.running ? L[1] : L[0];
+  else b.textContent = App.running ? '⏸ Pause' : (App.cur.s.t > 0 && !App.cur.finished() ? '▶ Resume' : '▶ Start');
+}
+function updateReadouts() {
+  const e = App.cur;
+  if (!e || !$('#readouts')) return;
+  const r = e.readouts();
+  // with two values (A and B) they sit side by side to keep the tiles short
+  $('#readouts').innerHTML = r.rows.map(row => `<div class="ro"><div class="ro-label">${esc(row.label)}${row.unit ? ` (${esc(row.unit)})` : ''}</div>${row.vals.length > 1 ? '<div class="ro-vals">' : ''}${
+    row.vals.map((v, i) => {
+      const c = r.cols[i], tint = c.css ? ` style="color:var(--${c.css})"` : '';   // css = a colour name such as 'vel'
+      return `<div class="ro-val">${row.vals.length > 1 && c.name ? `<span class="who ${c.cls || ''}"${tint}>${esc(c.name)}</span>` : ''}${esc(v)}</div>`;
+    }).join('')}${row.vals.length > 1 ? '</div>' : ''}</div>`).join('');
+  // an experiment can show its own clock text (e.g. "time = 3 half-lives")
+  $('#clock').textContent = e.clock ? e.clock() : `t = ${fx(e.s.t, 2)} s`;
+}
+// How far one press of Step moves time on (an experiment can set its own stepSize).
+function stepOnce() {
+  const e = App.cur;
+  App.running = false;
+  if (!e.finished()) advance(e.stepSize || SETTINGS.stepSize);
+  updateRunButton(); updateReadouts();
+}
+
+function setRunning(on) {
+  const e = App.cur;
+  if (on && e.finished()) e.reset();
+  if (on && e.beforeRun) e.beforeRun();
+  App.running = on;
+  updateRunButton();
+}
+function resetExp() {
+  App.running = false;
+  App.cur.reset();
+  updateRunButton(); updateReadouts();
+  if (App.cur.controls.some(c => c.type === 'button')) buildControls();
+}
+// Move the simulation on in small pieces so it stays accurate.
+function advance(dt) {
+  const e = App.cur, n = Math.max(1, Math.ceil(dt / 0.01));
+  for (let i = 0; i < n; i++) e.step(dt / n);
+}
+
+/* ---------- results table ---------- */
+function tableHeader(c) { return c.unit ? `${c.label} (${c.unit})` : c.label; }
+function tableCell(c, row) { return c.fmt ? c.fmt(row[c.key]) : String(row[c.key]); }
+function renderTable() {
+  const e = App.cur, rows = App.rows[e.id], cols = e.table.columns;
+  $('#results').innerHTML = `<thead><tr><th>#</th>${cols.map(c => `<th>${esc(tableHeader(c))}</th>`).join('')}</tr></thead><tbody>${
+    rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td>${cols.map(c => `<td>${esc(tableCell(c, r))}</td>`).join('')}</tr>`).join('')
+                : `<tr><td colspan="${cols.length + 1}" style="text-align:center">No readings yet. Set up the experiment and press “Record reading”.</td></tr>`}</tbody>`;
+  const n = rows.length;
+  $('#recCount').textContent = n ? `${n} reading${n > 1 ? 's' : ''} in the Data table` : 'No readings yet';
+}
+function tableText(sep) {
+  const e = App.cur, cols = e.table.columns, rows = App.rows[e.id];
+  const q = s => sep === ',' && /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  const plain = s => s.replace(/−/g, '-');
+  return [cols.map(c => q(tableHeader(c))).join(sep)]
+    .concat(rows.map(r => cols.map(c => q(plain(tableCell(c, r)))).join(sep))).join('\r\n');
+}
+function copyText(text) {
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    ta.remove(); return ok;
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => toast('Table copied: paste it into Excel or Word'),
+      () => toast(fallback() ? 'Table copied' : 'Copy failed: use Download CSV instead'));
+  } else toast(fallback() ? 'Table copied: paste it into Excel or Word' : 'Copy failed: use Download CSV instead');
+}
+function downloadCSV() {
+  const e = App.cur;
+  // ﻿ at the start lets Excel read the ² and Ω symbols correctly
+  const blob = new Blob(['﻿' + tableText(',')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `${e.id}-results.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- predict pop-up ---------- */
+function openPredict() {
+  const e = App.cur, list = e.predict;
+  App.running = false; updateRunButton();
+  const i = App.predictIdx % list.length, item = list[i];
+  const m = $('#modal');
+  m.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pq">
+    <div class="modal-tag">Predict · question ${i + 1} of ${list.length}</div>
+    <h2 id="pq">${esc(item.q)}</h2>
+    <p class="think">Talk to the person next to you, then commit to an answer before we test it.</p>
+    <div class="answer" hidden><b>Answer:</b> ${esc(item.a)}</div>
+    <div class="modal-btns">
+      <button class="btn primary" data-m="reveal">Reveal answer</button>
+      <button class="btn" data-m="next">Next question ▶</button>
+      <button class="btn" data-m="try">Set it up and close</button>
+      <button class="btn" data-m="close">Close</button>
+    </div></div>`;
+  m.hidden = false;
+  m.querySelector('[data-m="reveal"]').focus();
+}
+function closeModal() { $('#modal').hidden = true; }
+$('#modal').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-m]'), e = App.cur;
+  if (ev.target.id === 'modal') return closeModal();
+  const w = ev.target.closest('[data-ws]');
+  if (w) {
+    const act = w.dataset.ws;
+    if (act === 'student' || act === 'key') { App.wsKey = act === 'key'; wsPreview(); }
+    if (act === 'print' || act === 'printKey') printWorksheet(act === 'printKey');
+    return;
+  }
+  if (!b) return;
+  const act = b.dataset.m;
+  if (act === 'reveal') { $('#modal .answer').hidden = false; b.disabled = true; }
+  if (act === 'next') { App.predictIdx++; openPredict(); }
+  if (act === 'close') closeModal();
+  if (act === 'try') {
+    const item = e.predict[App.predictIdx % e.predict.length];
+    e.p = JSON.parse(JSON.stringify(e.defaults));
+    if (item.setup) item.setup(e.p);
+    resetExp(); buildControls(); updateModes(); renderGraphTabs(); closeModal();
+  }
+});
+
+/* ---------- printable worksheet ----------
+   "Print worksheet" opens a selection screen. The core sections are always
+   printed; the add-ons can be ticked. The text for each experiment is in
+   section 3b (WORKSHEETS). Sections are packed onto real A4 pages here, so
+   the preview matches the printout and every page has a numbered footer. */
+const WS_CORE = ['Title, topic and AQA reference', 'Name, class and date boxes', 'Aim', 'Safety reminder', 'Method (numbered steps)',
+  'Variables table with suggested units', 'Equation with blanks, and its symbols', 'Assumptions', 'Results table (blank rows)', 'Graph area (blank axes)'];
+const WS_ADDONS = [
+  { id: 'predict', label: 'Predict', note: 'A question to answer before the experiment' },
+  { id: 'graphQs', label: 'Graph-reading questions', note: 'Gradient, intercept or area' },
+  { id: 'worked', label: 'Worked example', note: 'Steps shown, one step left for students' },
+  { id: 'key', label: 'Key idea box', note: 'The main idea in one paragraph' },
+  { id: 'mistake', label: 'Common mistake question', note: '“Which of these statements is true?”' },
+  { id: 'evaluation', label: 'Evaluation', note: 'Uncertainty, anomalous results and improvements' },
+];
+App.wsSel = { predict: true, evaluation: true };   // ticked when the selection screen first opens
+App.wsKey = false;                                  // preview the answer key instead of the worksheet
+const MM = 96 / 25.4;                               // CSS pixels in one millimetre
+const WS_BODY_H = 297 - 12 - 18;                    // mm of each A4 page used for sections (top and footer margins)
+const WS_GAP = 4.5;                                 // mm between sections
+
+// '___' in worksheet text becomes a gap to write in.
+const blanks = s => esc(s).replace(/_{3,}/g, '<span class="blank"></span>');
+function rpLine(e) {
+  return `Required practical activity: <span class="ws-ph">${esc(RP_TEXT)}</span> · ${esc(e.rpName)} · <span class="ws-ph">${esc(TIER_TEXT)}</span>`;
+}
+
+// Blank graph paper: 2 mm squares with a bold line every 10 mm, labelled axes.
+// g.origin: 'corner' (default), 'centre' (four quadrants) or 'left' (x-axis halfway up, for negative y).
+function wsGraphSVG(g) {
+  const pw = 160, ph = g.h || 84, x0 = 17, y0 = 3, x1 = x0 + pw, y1 = y0 + ph, W = 182, H = ph + 17;
+  const ox = g.origin === 'centre' ? x0 + pw / 2 : x0, oy = g.origin === 'centre' || g.origin === 'left' ? y0 + ph / 2 : y1;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm" font-family="Arial, Helvetica, sans-serif">`;
+  for (let i = 0; i <= pw / 2; i++) { const x = x0 + i * 2, major = i % 5 === 0;
+    s += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="${major ? '#808080' : '#c4c4c4'}" stroke-width="${major ? 0.25 : 0.12}"/>`; }
+  for (let i = 0; i <= ph / 2; i++) { const y = y0 + i * 2, major = i % 5 === 0;
+    s += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${major ? '#808080' : '#c4c4c4'}" stroke-width="${major ? 0.25 : 0.12}"/>`; }
+  const ax = (xa, ya, xb, yb) => s += `<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="#000" stroke-width="0.55"/>`;
+  ax(g.origin === 'centre' ? x0 : ox, oy, x1 + 2, oy); ax(ox, y1, ox, y0 - 1);
+  s += `<path d="M${x1 + 3.5} ${oy} l-3 -1.4 v2.8 z M${ox} ${y0 - 2.5} l-1.4 3 h2.8 z" fill="#000"/>`;
+  if (!g.noZero) s += `<text x="${ox - 1.5}" y="${oy + 4}" font-size="3.6" text-anchor="end">0</text>`;
+  s += `<text x="${x0 + pw / 2}" y="${H - 2.5}" font-size="4" font-weight="700" text-anchor="middle">${esc(g.x)}</text>`;
+  s += `<text transform="translate(5 ${y0 + ph / 2}) rotate(-90)" font-size="4" font-weight="700" text-anchor="middle">${esc(g.y)}</text>`;
+  return s + '</svg>';
+}
+
+// The worksheet (key = false) or the answer key (key = true) as a list of sections.
+// The answer key only has sections with something to answer, matching the ticked add-ons.
+function wsSections(e, sel, key) {
+  const w = WORKSHEETS[e.id], S = [];
+  const sec = (title, body, cls = '') => S.push(`<section class="ws-sec ${cls}">${title ? `<h3>${esc(title)}</h3>` : ''}${body}</section>`);
+  const lines = n => `<div class="ws-lines">${'<div></div>'.repeat(n)}</div>`;
+  const ans = t => `<p class="ans">${esc(t)}</p>`;
+  const qs = (list, body) => list.map((x, i) => `<div class="ws-q"><p><span class="qn">${i + 1}.</span> ${esc(x.q)}</p>${body(x)}</div>`).join('');
+
+  sec('', `<div class="ws-kicker">GCSE Chemistry · AQA 8462 · Topic: ${esc(e.topic)}</div>
+    <h1>${esc(e.title)}</h1><div class="ws-meta">${rpLine(e)}</div>${key
+      ? '<div class="ws-keybanner">TEACHER ANSWER KEY · keep separate from student copies</div>'
+      : '<div class="ws-boxes"><div>Name</div><div>Class</div><div>Date</div></div>'}`, 'ws-head');
+  if (!key) sec('Aim', `<p>${esc(w.aim)}</p>`);
+  if (sel.predict) sec('Predict (before you start)', key
+    ? `<p>${esc(w.predict.q)}</p>${ans(w.predict.a)}`
+    : `<p>${esc(w.predict.q)}</p><p><b>My prediction:</b></p>${lines(2)}<p style="margin-top:2mm"><b>Because:</b></p>${lines(2)}`);
+  if (!key) sec('Safety', `<div class="ws-box"><p>${esc(w.safety)}</p></div>`);
+  if (!key) sec('Method', `<ol>${w.method.map(m => `<li>${esc(m)}</li>`).join('')}</ol>`);
+  if (!key) sec('Assumptions', `<ul>${w.assumptions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`);
+
+  const v = w.variables, nc = v.control.length;
+  const vrow = (type, [name, unit], span) => `<tr>${type !== null ? `<td class="row-h"${span ? ` rowspan="${span}"` : ''}>${type}</td>` : ''}<td class="${key ? 'ans' : ''}">${key ? esc(name) : ''}</td><td class="unit">${esc(unit)}</td></tr>`;
+  sec('Variables', `${key ? '' : '<p>Write in the variables for this experiment. The suggested units are given.</p>'}
+    <table class="ws-t"><thead><tr><th>Type</th><th>Variable</th><th>Suggested unit</th></tr></thead><tbody>
+    ${vrow('Independent', v.independent)}${vrow('Dependent', v.dependent)}${v.control.map((c, i) => vrow(i ? null : 'Control', c, nc)).join('')}</tbody></table>`);
+
+  const f = w.formula;
+  const syms = f.symbols || [];   // no symbols: the "equation" is key facts in words (e.g. infrared)
+  sec(syms.length ? 'Equation' : 'Key facts', `${key ? '' : `<p>${syms.length ? 'Complete the equations. Use the symbols in the table.' : 'Fill in the gaps.'}</p>`}${
+    f.lines.map(([q, a]) => `<div class="ws-eqline">${key ? `<span class="ans">${esc(a)}</span>` : blanks(q)}</div>`).join('')}${syms.length ? `
+    <table class="ws-t"><thead><tr><th>Symbol</th><th>Quantity</th><th>Unit</th></tr></thead><tbody>${
+    syms.map(([s, q, u]) => `<tr><td style="text-align:center;font-weight:700;width:22mm">${esc(s)}</td><td>${esc(q)}</td><td>${esc(u)}</td></tr>`).join('')}</tbody></table>` : ''}`);
+
+  if (key) sec('Results and graph: what to expect', ans(w.graph.expect));
+  else {
+    const cols = w.results.cols;
+    sec('Results', `<table class="ws-t results"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
+      `<tr>${'<td></td>'.repeat(cols.length)}</tr>`.repeat(w.results.rows || 7)}</tbody></table>`);
+    sec('Graph', `<p>${esc(w.graph.hint || 'Choose a scale for each axis, plot your results and draw a line of best fit.')}</p><div class="ws-graph">${wsGraphSVG(w.graph)}</div>`);
+  }
+  if (sel.graphQs) sec('Reading the graph', key ? qs(w.graphQs, x => ans(x.a)) : qs(w.graphQs, x => lines(x.lines || 2)));
+  if (sel.worked) {
+    const k = w.worked;
+    sec('Worked example', `<p>${esc(k.q)}</p><ol>${k.steps.map(s => `<li>${esc(s)}</li>`).join('')}<li>${key
+      ? `<span class="ans">${esc(k.answer)}</span>` : `${blanks(k.blank)}<b> ← your turn</b>`}</li></ol>`);
+  }
+  if (sel.key && !key) sec('Key idea', `<div class="ws-box"><p>${w.keyIdea ? esc(w.keyIdea) : e.keyIdea}</p></div>`);
+  if (sel.mistake) {
+    const m = w.mistakeQ, L = 'ABCD';
+    sec('Check your understanding', key
+      ? `<p class="ans">Correct answer: ${L[m.answer]}. ${esc(m.options[m.answer])}</p><p class="ans-note">${esc(m.why)}</p>`
+      : `<p>${esc(m.q || 'Which of these statements is true? Tick one box.')}</p><ul class="ws-opts">${
+        m.options.map((o, i) => `<li><span class="tick"></span><span><b>${L[i]}</b>  ${esc(o)}</span></li>`).join('')}</ul>`);
+  }
+  if (sel.evaluation) {
+    const ev = w.evaluation, P = [
+      { q: 'Uncertainty: which measurement was hardest to make precisely? How could it affect your results?', a: ev.uncertainty },
+      { q: 'Anomalous results: how can you spot an anomalous result in your table or on your graph, and what should you do about it?', a: ev.anomalous },
+      { q: 'Improvements: suggest one improvement to the method. Explain how it would make your results more accurate or more repeatable.', a: ev.improvement },
+    ];
+    sec('Evaluation', key ? qs(P, x => ans(x.a)) : qs(P, () => lines(3)));
+  }
+  return S;
+}
+
+// Pack the sections onto A4 pages (a section is never split) and add the footers.
+function wsPages(e, sel, key) {
+  const secs = wsSections(e, sel, key);
+  let m = $('#wsMeasure');
+  if (!m) { m = document.createElement('div'); m.id = 'wsMeasure'; document.body.appendChild(m); }
+  m.innerHTML = `<div class="ws-page" style="height:auto">${secs.join('')}</div>`;
+  const hs = [...m.firstChild.children].map(el => el.getBoundingClientRect().height / MM);
+  m.innerHTML = '';
+  const pages = [[]];
+  let used = 0;
+  secs.forEach((s, i) => {
+    if (used > 0 && used + hs[i] > WS_BODY_H) { pages.push([]); used = 0; }
+    pages[pages.length - 1].push(s);
+    used += hs[i] + WS_GAP;
+  });
+  const doc = key ? 'Teacher answer key' : 'Student worksheet', n = pages.length;
+  return pages.map((p, i) => `<div class="ws-page">${p.join('')}<div class="ws-foot"><span>GCSE Chemistry Demos · ${esc(e.title)} · ${doc}</span><span>Page ${i + 1} of ${n}</span></div></div>`);
+}
+
+function openWorksheet() {
+  const e = App.cur;
+  App.running = false; updateRunButton();
+  App.wsKey = false;
+  const m = $('#modal');
+  m.innerHTML = `<div class="modal-card ws-card" role="dialog" aria-modal="true" aria-labelledby="wsTitle">
+    <header><h2 id="wsTitle">Print worksheet: ${esc(e.title)}</h2><span class="small">Choose what goes on the printout, check the preview, then print.</span></header>
+    <div class="ws-pick">
+      <h3>Always included</h3><ul class="core">${WS_CORE.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+      <h3>Add-ons</h3>${WS_ADDONS.map(a => `<label><input type="checkbox" data-addon="${a.id}"${App.wsSel[a.id] ? ' checked' : ''}><span>${esc(a.label)}<span class="note">${esc(a.note)}</span></span></label>`).join('')}
+      <h3>Teacher answer key</h3>
+      <p class="small">A separate document with the answers to every blank and question on the worksheet, for the add-ons ticked above. Print it on its own and keep it away from student copies.</p>
+    </div>
+    <div class="ws-view">
+      <div class="modes"><span class="small"><b>Preview:</b></span><div class="seg" role="group" aria-label="Preview">
+        <button class="btn" data-ws="student">Student worksheet</button><button class="btn" data-ws="key">Answer key</button></div>
+        <span class="small" id="wsCount"></span></div>
+      <div class="ws-preview" id="wsPreview" tabindex="0" aria-label="Preview of the printout"></div>
+    </div>
+    <footer>
+      <button class="btn primary big" data-ws="print">🖨 Print worksheet</button>
+      <button class="btn big" data-ws="printKey">🖨 Print answer key</button>
+      <span class="small">Black and white, A4 portrait. In the print window choose a printer, or “Save as PDF”.</span>
+      <span class="spacer"></span><button class="btn" data-m="close">Close</button>
+    </footer></div>`;
+  m.hidden = false;
+  wsPreview();
+  m.querySelector('[data-ws="print"]').focus();
+}
+function wsPreview() {
+  const e = App.cur, box = $('#wsPreview');
+  if (!box) return;
+  const pages = wsPages(e, App.wsSel, App.wsKey), other = wsPages(e, App.wsSel, !App.wsKey).length;
+  const pw = 210 * MM, ph = (297 + 6) * MM, s = Math.min(0.85, (box.clientWidth - 24) / pw);
+  box.innerHTML = `<div style="position:relative;margin:0 auto;width:${pw * s}px;height:${pages.length * ph * s}px">
+    <div class="ws-scale" style="position:absolute;left:0;top:0;width:${pw}px;transform:scale(${s})">${pages.join('')}</div></div>`;
+  const [ws, ak] = App.wsKey ? [other, pages.length] : [pages.length, other];
+  $('#wsCount').textContent = `Worksheet: ${ws} page${ws > 1 ? 's' : ''} · Answer key: ${ak} page${ak > 1 ? 's' : ''}`;
+  document.querySelectorAll('[data-ws="student"], [data-ws="key"]').forEach(b => b.classList.toggle('on', (b.dataset.ws === 'key') === App.wsKey));
+}
+function printWorksheet(key) {
+  const e = App.cur;
+  $('#print').innerHTML = wsPages(e, App.wsSel, key).join('');
+  printWorksheet.title = document.title;
+  document.title = `${e.title} - ${key ? 'answer key' : 'worksheet'}`;   // the file name offered by "Save as PDF"
+  window.print();
+}
+window.addEventListener('afterprint', () => {
+  $('#print').innerHTML = '';
+  if (printWorksheet.title) { document.title = printWorksheet.title; printWorksheet.title = ''; }
+});
+$('#modal').addEventListener('change', ev => {
+  const cb = ev.target.closest('[data-addon]');
+  if (cb) { App.wsSel[cb.dataset.addon] = cb.checked; wsPreview(); }
+});
+window.addEventListener('resize', () => { if (!$('#modal').hidden) wsPreview(); });
+
+/* ---------- dragging on the diagram ---------- */
+function bindCanvas(cv) {
+  const pos = ev => { const r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+  const hit = (x, y) => {
+    for (let i = App.handles.length - 1; i >= 0; i--) {
+      const h = App.handles[i];
+      if (Math.hypot(x - h.x, y - h.y) <= h.r) return h;
+    }
+    return null;
+  };
+  cv.addEventListener('pointerdown', ev => {
+    const { x, y } = pos(ev), h = hit(x, y);
+    if (!h) return;
+    App.drag = h; cv.setPointerCapture(ev.pointerId);
+    if (h.start) h.start(x, y);
+    ev.preventDefault();
+  });
+  cv.addEventListener('pointermove', ev => {
+    const { x, y } = pos(ev);
+    if (App.drag) {
+      // use this frame's version of the handle so positions are up to date
+      const cur = App.handles.find(h => h.id === App.drag.id) || App.drag;
+      if (cur.onDrag) cur.onDrag(x, y);
+      updateReadouts();
+    } else {
+      const h = hit(x, y);
+      App.hoverId = h ? h.id : null;
+      cv.style.cursor = h ? (h.cursor || 'grab') : 'default';
+    }
+  });
+  const end = () => {
+    if (!App.drag) return;
+    const h = App.handles.find(q => q.id === App.drag.id) || App.drag;
+    if (h.end) h.end();
+    App.drag = null; updateReadouts();
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+}
+
+/* ---------- buttons (one listener for the whole page) ---------- */
+document.addEventListener('click', ev => {
+  const open = ev.target.closest('[data-open]');
+  if (open) { location.hash = open.dataset.open; return; }
+  const ovb = ev.target.closest('[data-ov]');
+  if (ovb && App.cur) {
+    const k = ovb.dataset.ov; App.cur.ov[k] = !App.cur.ov[k];
+    ovb.setAttribute('aria-pressed', String(App.cur.ov[k])); return;
+  }
+  const gb = ev.target.closest('[data-graph]');
+  if (gb) { App.graphId = gb.dataset.graph; updateGraphTabs(); App.revealKind = null; updateRevealBtn(); return; }
+  const sb = ev.target.closest('[data-side]');
+  if (sb && App.cur) { toggleSide(sb.dataset.side); return; }
+  const b = ev.target.closest('[data-act]');
+  if (!b) return;
+  const e = App.cur;
+  switch (b.dataset.act) {
+    case 'home': location.hash = ''; break;
+    case 'theme': {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      store('theme', dark ? 'dark' : 'light');
+      b.innerHTML = themeLabel(dark);
+      break;
+    }
+    case 'smaller': case 'bigger': {
+      const cur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--scale')) || 1;
+      const next = clamp(+(cur + (b.dataset.act === 'bigger' ? 0.1 : -0.1)).toFixed(2), 0.8, 1.8);
+      document.documentElement.style.setProperty('--scale', next);
+      store('scale', next);
+      break;
+    }
+    case 'fullscreen':
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => toast('Full screen is not available here'));
+      break;
+    case 'run': setRunning(!App.running); break;
+    case 'step': stepOnce(); break;
+    case 'reset': resetExp(); break;
+    case 'predict': openPredict(); break;
+    case 'worksheet': openWorksheet(); break;
+    case 'compare': e.p.compare = !e.p.compare; resetExp(); buildControls(); updateModes(); break;
+    case 'view': {   // a switch such as LDR / Thermistor or Ripple tank / Simple
+      const v = e.views.find(x => x.key === b.dataset.key);
+      e.p[v.key] = b.dataset.v;
+      if (v.reset) resetExp();
+      if (e.onParam) e.onParam(v.key);
+      buildControls(); updateModes(); renderGraphTabs(); updateReadouts();
+      break;
+    }
+    case 'focus': setFocus(!App.focus); break;
+    case 'reveal': App.revealed[revealKey()] = !revealed(); updateRevealBtn(); break;
+    case 'ideal': case 'real':
+      e.p.realistic = b.dataset.act === 'real';
+      if (e.ideal.resetOnChange) resetExp();
+      buildControls(); updateModes(); updateReadouts();
+      break;
+    case 'record': {
+      const out = e.record();
+      if (typeof out === 'string') { toast(out); break; }   // e.g. "wait for the spring to settle"
+      App.rows[e.id].push(...out);
+      renderTable(); toast(`Recorded ${out.length} reading${out.length > 1 ? 's' : ''}`);
+      break;
+    }
+    case 'undo': App.rows[e.id].pop(); renderTable(); break;
+    case 'clear':
+      if (App.rows[e.id].length && confirm('Clear all readings in this table?')) { App.rows[e.id] = []; renderTable(); }
+      break;
+    case 'copy': if (App.rows[e.id].length) copyText(tableText('\t')); else toast('Record some readings first'); break;
+    case 'csv': if (App.rows[e.id].length) downloadCSV(); else toast('Record some readings first'); break;
+  }
+});
+
+/* ---------- keyboard shortcuts ---------- */
+document.addEventListener('keydown', ev => {
+  if (!$('#modal').hidden) { if (ev.key === 'Escape') closeModal(); return; }
+  if (ev.key === 'Escape' && App.focus) { setFocus(false); return; }   // Esc leaves full screen mode
+  const e = App.cur;
+  if (!e || e.status !== 'ready' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const tag = ev.target.tagName;
+  if (tag === 'SELECT' || (tag === 'INPUT' && ev.key !== ' ')) return;
+  if (ev.key === ' ' && (tag === 'BUTTON' || tag === 'SELECT')) return;   // let Space press the focused button
+  const k = ev.key.toLowerCase();
+  if (k === ' ') { ev.preventDefault(); setRunning(!App.running); }
+  else if (k === 's') stepOnce();
+  else if (k === 'r') resetExp();
+  else if (k === 'p') openPredict();
+});
+
+/* ---------- the animation loop ---------- */
+function loop(ts) {
+  const e = App.cur, cv = $('#diagram');
+  if (e && e.status === 'ready' && cv) {
+    const dt = Math.min(0.05, Math.max(0, (ts - (App.last || ts)) / 1000));
+    if (App.running) {
+      advance(dt * App.speed);
+      // finished(): the run is over (Start begins again). settled(): optional, pause but keep the state.
+      if (e.finished() || (e.settled && e.settled())) { App.running = false; updateRunButton(); updateReadouts(); }
+    }
+    App.fs = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const C = colors(), d = prep(cv);
+    App.handles = [];
+    e.drawDiagram(d.ctx, d.w, d.h, C);
+    if (!App.focus) {   // the graph is hidden in full screen mode
+      App.revealKind = null;
+      e.drawGraph($('#graph'), App.graphId, C);
+      updateRevealBtn();
+    }
+    if (ts - App.lastReadout > 100) { App.lastReadout = ts; updateReadouts(); }
+  }
+  App.last = ts;
+  requestAnimationFrame(loop);
+}
+
+/* ---------- start-up ---------- */
+function route() {
+  closeModal();
+  const id = location.hash.replace('#', '');
+  if (id === 'selftest') runSelfTest();
+  else if (id) openExp(id);
+  else renderHome();
+}
+(function start() {
+  const theme = store('theme'), scale = store('scale');
+  if (theme) document.documentElement.dataset.theme = theme;
+  if (scale) document.documentElement.style.setProperty('--scale', scale);
+  window.addEventListener('hashchange', route);
+  route();
+  requestAnimationFrame(loop);
+})();
+
+/* =====================================================================
+   5. SELF-TEST  (add #selftest to the end of the address)
+   ===================================================================== */
+function runSelfTest() {
+  App.cur = null;
+  const lines = [];
+  let pass = 0, fail = 0;
+  const check = (name, got, want, tol, unit) => {
+    const ok = Math.abs(got - want) <= tol;
+    if (ok) pass++; else fail++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'}  ${name}: sim ${got.toFixed(4)} ${unit}, expected ${want.toFixed(4)} ${unit}`);
+  };
+  const yes = (name, c) => check(name + ' (1 = true)', c ? 1 : 0, 1, 0, '');
+  const withEx = (id, p, fn) => { const e = EXPERIMENTS.find(x => x.id === id), sp = e.p, ss = e.s, sv = e.prev; e.p = Object.assign(JSON.parse(JSON.stringify(e.defaults)), p); e.s = null; e.reset(); fn(e); e.p = sp; e.s = ss; if (sv) e.prev = sv; };
+  const run = e => { let n = 0; while (!e.finished() && n++ < 100000) e.step(0.02); };
+
+  lines.push('--- Disappearing cross: rate = 1 / time ---');
+  for (const v of [10, 20, 30, 40, 50]) withEx('cross', { v, realistic: false }, e => {
+    run(e); const r = e.record()[0];
+    check(`${v} cm³: table rate = 1 ÷ table time`, r.rate, 1 / r.time, 1e-12, '1/s');
+    check(`${v} cm³: concentration`, r.conc, 40 * v / 50, 1e-12, 'g/dm³');
+    check(`${v} cm³: time`, r.time, 30 * 40 / r.conc, 0.05, 's');
+  });
+  check('Twice the concentration: twice the rate', Chem.crossTime(20, 20) / Chem.crossTime(40, 20), 2, 1e-9, '');
+  withEx('cross', { v: 30, realistic: true }, e => { const ts = new Set(); for (let i = 0; i < 12; i++) { e.reset(); ts.add(e.s.end); } yes('Realistic repeats spread', ts.size > 3); });
+
+  lines.push('--- Gas syringe: gradient and total volume ---');
+  {
+    const g = (Chem.gasVolume(0.001, 0.3, 1, 20) - Chem.gasVolume(0, 0.3, 1, 20)) / 0.001;
+    check('Initial rate = gradient of the curve at the start', Chem.initialRate(0.3, 1, 20), g, 0.001, 'cm³/s');
+    const g50 = (Chem.gasVolume(50.001, 0.3, 1, 20) - Chem.gasVolume(49.999, 0.3, 1, 20)) / 0.002;
+    check('Gradient at 50 s', Chem.gradientAt(50, 0.3, 1, 20), g50, 1e-6, 'cm³/s');
+    yes('Gradient falls with time', Chem.gradientAt(50, 0.3, 1, 20) < Chem.initialRate(0.3, 1, 20));
+    check('0.30 g marble in excess acid: 72 cm³', Chem.finalVolume(0.3, 1), 72, 1e-9, 'cm³');
+    check('Same total at 2.0 mol/dm³', Chem.finalVolume(0.3, 2), Chem.finalVolume(0.3, 1), 1e-9, 'cm³');
+    yes('0.40 g with 0.2 mol/dm³: acid limiting, less gas', Chem.limiting(0.4, 0.2) === 'acid' && Chem.finalVolume(0.4, 0.2) < Chem.finalVolume(0.4, 1));
+    yes('Biggest volume fits a 100 cm³ syringe', Chem.finalVolume(0.4, 2) <= 100);
+    for (const c of [0.1, 1, 2]) withEx('syringe', { c }, e => { run(e); check(`${c} mol/dm³: run reaches 99% of the total`, e.volume(e.s.t) / Chem.finalVolume(0.3, c), 1, 0.01, ''); const r = e.record()[0]; check('...mean rate = volume ÷ time', r.avg, r.V / r.t, 1e-12, 'cm³/s'); });
+  }
+
+  lines.push('--- Electrolysis ---');
+  {
+    const E = ELECTROLYTES;
+    yes('Copper sulfate: copper and oxygen', E.cuso4.cath === 'copper' && E.cuso4.an === 'oxygen');
+    yes('Concentrated NaCl: hydrogen and chlorine', E.naclc.cath === 'hydrogen' && E.naclc.an === 'chlorine');
+    yes('Dilute NaCl: hydrogen and oxygen', E.nacld.cath === 'hydrogen' && E.nacld.an === 'oxygen');
+    yes('Sulfuric acid: hydrogen and oxygen', E.h2so4.cath === 'hydrogen' && E.h2so4.an === 'oxygen');
+    check('Copper deposited by 0.35 A for 600 s', Chem.copperMass(0.35, 600), 0.35 * 600 / 193000 * 63.5, 1e-12, 'g');
+  }
+
+  lines.push('--- Temperature changes: q = m c Δθ ---');
+  check('50 g, 6 °C', Chem.energy(50, 4.2, 6), 1260, 1e-9, 'J');
+  for (const r of Object.keys(REACTIONS)) withEx('temp', { r }, e => {
+    run(e); const row = e.record()[0];
+    check(`${r}: Δθ = max/min − start`, row.dT, row.T1 - row.T0, 1e-9, '°C');
+    check(`${r}: q = 50 × 4.2 × |Δθ|`, row.q, 50 * 4.2 * Math.abs(row.dT), 1e-9, 'J');
+    check(`${r}: ideal Δθ from the energy value`, row.dT, Chem.idealChange(r, e.p), 0.1, '°C');
+    yes(`${r}: sign matches type`, (row.dT > 0) === (row.type === 'exothermic'));
+  });
+  withEx('temp', { realistic: true }, e => { run(e); yes('Realistic: smaller change', Math.abs(e.record()[0].dT) < Math.abs(Chem.idealChange('neut', e.p))); });
+
+  lines.push('--- Worksheets ---');
+  const need = ['aim', 'safety', 'method', 'variables', 'formula', 'assumptions', 'results', 'graph', 'predict', 'graphQs', 'worked', 'mistakeQ', 'evaluation'];
+  for (const e of EXPERIMENTS) {
+    const w = WORKSHEETS[e.id] || {}, missing = need.filter(k => !w[k]);
+    const blanksOk = w.worked && /_{3}/.test(w.worked.blank) && w.formula.lines.every(([q]) => /_{3}/.test(q));
+    check(`${e.id}: parts missing (${missing.join(', ') || 'none'})${blanksOk ? '' : ', a blank is missing'}`, missing.length + (blanksOk ? 0 : 1), 0, 0, '');
+    yes(`${e.id}: worksheet prints the safety reminder`, wsSections(e, {}, false).join('').includes('risk assessment'));
+  }
+  lines.unshift(`SELF-TEST: ${pass} passed, ${fail} failed`, '');
+  document.title = `SELFTEST ${fail ? 'FAIL' : 'PASS'} ${pass}/${pass + fail}`;
+  $('#app').innerHTML = `<header class="bar"><button class="btn" data-act="home">⌂ Home</button><h1>Chemistry self-test</h1></header>
+    <main class="home"><pre id="selftest" style="font-size:1rem;white-space:pre-wrap">${esc(lines.join('\n'))}</pre></main>`;
+}
+</script>
+</body>
+</html>

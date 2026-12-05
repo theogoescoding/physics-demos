@@ -1,27 +1,28 @@
 # Interactive science demos for AQA GCSE
 
-Demonstrations for an interactive whiteboard or projector, for Physics (AQA 8463) and Biology (AQA 8461). Static files only: no internet connection, no installation and no build step.
+Demonstrations for an interactive whiteboard or projector, for Physics (AQA 8463), Biology (AQA 8461) and Chemistry (AQA 8462). Static files only: no internet connection, no installation and no build step.
 
 ## File structure
 
 | File | What it is |
 |---|---|
-| `index.html` | Landing page (GitHub Pages opens it by default): Physics, Biology, and Chemistry (coming soon) |
+| `index.html` | Landing page (GitHub Pages opens it by default): Physics, Biology and Chemistry |
 | `physics-demos.html` | The physics app, 25 experiments. Same name as before, so existing links still work |
 | `biology-demos.html` | The biology app, 3 experiments |
+| `chemistry-demos.html` | The chemistry app, 4 experiments |
 | `README.md` | This file |
 
-Each app is one self-contained file with its own copy of the styling and shared parts (sidebar, graphs, full screen mode, graph reveal, worksheets). There is no `shared.css` or `shared.js`, so either app works on its own. The cost: a change to the shared parts has to be made in both files.
+Each app is one self-contained file with its own copy of the styling and shared parts (sidebar, graphs, full screen mode, graph reveal, worksheets). There is no `shared.css` or `shared.js`, so each app works on its own. The cost: a change to the shared parts has to be made in all three files.
 
 The experiment counts on the landing page are typed into `index.html`; update them when you add an experiment. Each app's home screen has an **← All subjects** button back to the landing page (it needs `index.html` in the same folder).
 
 Light / dark and text size are shared between the apps when the browser allows it.
 
-The sections below describe the physics app unless they say otherwise. The screen layout, sidebar, full screen mode, graph reveal and worksheets work the same way in the biology app. See "The biology app" near the end.
+The sections below describe the physics app unless they say otherwise. The screen layout, sidebar, full screen mode, graph reveal and worksheets work the same way in the biology app. See "The biology app" and "The chemistry app" near the end.
 
 ## Opening the app
 
-1. Double-click `index.html` (or `physics-demos.html` / `biology-demos.html` directly). It opens in your default browser (Chrome, Edge or Firefox).
+1. Double-click `index.html` (or `physics-demos.html` / `biology-demos.html` / `chemistry-demos.html` directly). It opens in your default browser (Chrome, Edge or Firefox).
 2. Click a tile on the home screen. The tiles are grouped by topic: Energy, Electricity, Magnetism, Waves, Forces, Matter, Radioactivity, Motion.
 3. Use **A− / A+** to change the text size, and **☾ Dark** to switch to a dark background. The browser remembers both choices. **⤢ Browser full screen** hides the browser's toolbars and keeps everything else on screen. To make an experiment fill the screen, use its own **⛶ Full screen** button (see "Full screen mode" below).
 
@@ -436,3 +437,37 @@ The topic headings (Organisation, Cell biology, Bioenergetics) should be checked
 ### Biology testing
 
 Tested in Chrome and Edge, run automatically from the files: self-test, every setting at 1366×768, 1366×657 and 1920×1080 (normal and full screen) with no scrolling, graph reveal, Esc from full screen, worksheet page counts (3 pages by default, 4 with every add-on, key 2) and the landing page links. **Firefox has not been tested** (not installed on the test computer). GitHub Pages has not been tested: links are relative and lower-case, so they should work there.
+
+## The chemistry app
+
+All graphs and timings are **simplified models, not measured data and not AQA results**; each experiment says so on screen.
+
+| # | Topic | Experiment | What you can change |
+|---|---|---|---|
+| 1 | Rates of reaction | **Rates: disappearing cross** | Thiosulfate 10–50 cm³ (made up to 50 cm³ with water), temperature, **Repeat** |
+| 2 | Rates of reaction | **Rates: gas syringe** | Marble 0.10–0.40 g, acid 0.1–2.0 mol/dm³, temperature |
+| 3 | Chemical changes | **Electrolysis of solutions** | Copper sulfate, sodium chloride (concentrated or dilute), dilute sulfuric acid; supply p.d. |
+| 4 | Energy changes | **Temperature changes** | Neutralisation, magnesium + acid, dissolving ammonium nitrate, citric acid + sodium hydrogencarbonate |
+
+- **Disappearing cross:** timer, rate = 1 ÷ time, table of concentration (g/dm³, before the acid is added), time and rate. Starts in **Realistic** mode so repeats spread.
+- **Gas syringe:** a point every 10 s; the curve waits for **Show line of best fit**. The initial-rate tangent is under Show:. Up to two earlier curves stay on the graph. A **Limiting reactant** readout shows when the acid runs out first.
+- **Electrolysis:** moving ions, electrons in the wires, products, half-equations and gas tests. Dilute sodium chloride shows oxygen, with a note.
+- **Temperature changes:** thermometer, energy diagram, Δθ and q = m c Δθ (50 g, 4.2 J/g °C, approximate).
+- **Worksheets** include a safety reminder to follow the school's risk assessment and hazard procedures. It is a reminder only, not a risk assessment.
+
+**Self-test:** add `#selftest` to the address of `chemistry-demos.html` (61 checks). **Editing:** same layout as the other apps; equations are in `Chem`, constants are `CROSS`, `GAS`, `ELEC`, `ELECTROLYTES`, `REACTIONS`, `TEMP`.
+
+### Chemistry items still to confirm against AQA 8462
+
+| Experiment | Practical number | Tier | Also check |
+|---|---|---|---|
+| Rates: disappearing cross | RP [number to confirm] | [to confirm] | |
+| Rates: gas syringe | RP [number to confirm] | [to confirm] | Gas volume uses 24 dm³/mol (likely Higher); tangents may be Higher |
+| Electrolysis of solutions | RP [number to confirm] | [to confirm] | Half-equations (likely Higher); wording for dilute solutions |
+| Temperature changes | RP [number to confirm] | [to confirm] | q = m c Δθ may not be required in chemistry |
+
+Also check the topic headings (Rates of reaction, Chemical changes, Energy changes).
+
+### Chemistry testing
+
+Tested in Chrome and Edge, run automatically from the files: self-test, every setting at 1366×768, 1366×657 and 1920×1080 (normal and full screen) with no scrolling, graph reveal, Repeat, Esc from full screen, worksheet page counts (3 pages by default, 4 with every add-on) and the landing page links. **Firefox has not been tested.**

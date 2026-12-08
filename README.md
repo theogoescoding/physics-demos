@@ -8,7 +8,7 @@ Demonstrations for an interactive whiteboard or projector, for Physics (AQA 8463
 |---|---|
 | `index.html` | Landing page (GitHub Pages opens it by default): Physics, Biology and Chemistry |
 | `physics-demos.html` | The physics app, 25 experiments. Same name as before, so existing links still work |
-| `biology-demos.html` | The biology app, 3 experiments |
+| `biology-demos.html` | The biology app, 11 experiments |
 | `chemistry-demos.html` | The chemistry app, 4 experiments |
 | `README.md` | This file |
 
@@ -408,35 +408,68 @@ At the time of writing, all 217 pass.
 
 ## The biology app
 
-| # | Topic | Experiment | Drag or click |
-|---|---|---|---|
-| 1 | Organisation | **Enzyme activity and temperature** (amylase and starch) | — |
-| 2 | Cell biology | **Osmosis in potato cylinders** | — |
-| 3 | Bioenergetics | **Photosynthesis and light intensity** (pondweed) | — |
+All graphs and timings are **simplified models, not measured data**; each experiment says so on screen. Each also shows its practical number (or "Demonstration, not a required practical") and **Tier: to confirm against AQA 8461**.
 
-- **Enzyme:** your tube at the slider temperature plus a set at 10–60 °C. Iodine colour shows when the starch has gone; rate = 1 ÷ time. **Cool down** takes the same enzyme to 37 °C: its shape does not come back. **↺ Reset** gives fresh enzyme.
-- **Osmosis:** 0.0–1.0 mol/dm³ sucrose, percentage change in mass, a membrane diagram, and the isotonic point labelled on the graph when the line of best fit is shown. A button records six concentrations at once.
-- **Photosynthesis:** lamp 10–50 cm, bubbles per minute, **Lights off**, and a second graph against 1 ÷ distance² (a demonstration, not a required AQA result).
+| # | Topic | Experiment | Label on screen | What you can change |
+|---|---|---|---|---|
+| 1 | Cell biology | **Microscopy: looking at cells** | Required practical 1 | Onion or cheek slide, ×40 / ×100 / ×400, mm ↔ µm converter |
+| 2 | Cell biology | **Microbiology: antiseptic and bacteria** | Required practical 2 · Biology only | Antiseptic concentration 0–100 % |
+| 3 | Cell biology | **Osmosis in potato cylinders** | Required practical 3 | Sucrose 0.0–1.0 mol/dm³ |
+| 4 | Organisation | **Food tests** | Required practical 4 | Food in each of four tubes, reagent, water bath on or off |
+| 5 | Organisation | **Enzymes: amylase and pH** | Required practical 5 | pH 3–11 |
+| 6 | Organisation | **Enzyme activity and temperature** | Demonstration, not a required practical | Temperature 0–80 °C, Cool down |
+| 7 | Bioenergetics | **Photosynthesis and light intensity** | Required practical 6 | Lamp distance, lights off |
+| 8 | Homeostasis and response | **Reaction time: ruler drop** | Required practical 7 | Factor, condition, **Drop ruler**, distance converter |
+| 9 | Homeostasis and response | **Plant responses: light and gravity** | Required practical 8 · Biology only | Days 0–5, direction of light, auxin overlay |
+| 10 | Ecology | **Field investigations: quadrats and transects** | Required practical 9 | Quadrat position, random coordinates, new field, transect |
+| 11 | Ecology | **Decay: lipase and milk** | Required practical 10 · Biology only | Temperature 0–70 °C |
 
-**Models (also in each ≈ Assumptions panel).** All numbers are typical, not measured. Enzyme optimum about 37 °C, with denaturing instant. Osmosis isotonic point 0.28 mol/dm³. Pondweed bubbles follow 1 ÷ d² at 20 cm and further and level off close to the lamp.
+The number in the first column is the position on the home screen, which is why it differs from the practical number after experiment 5.
 
-**Self-test:** add `#selftest` to the address of `biology-demos.html` (35 checks).
+Things worth knowing before a lesson:
 
-**Editing:** the layout is the same as the physics file (search for `3. EXPERIMENTS`, `3b. WORKSHEET TEXT`). The equations are in `Bio`; constants are `ENZYME`, `OSMOSIS`, `PHOTO`.
+- **Microscopy and field investigations** have no run button: nothing happens over time.
+- **Food tests:** press **Add reagent and test**. Benedict's only changes with **Water bath: Heat at 80 °C**. Choosing heat with ethanol shows a warning instead. The graph is a results chart that fills as you record; **Show all results** reveals the whole chart.
+- **Reaction time:** each drop gives a different catch distance. **Drop 5 times and record all** builds up a set quickly.
+- **Field investigations:** population is estimated from the **number** of daisies (mean per m² × 300 m²). Percentage cover is shown alongside, but cover alone cannot give a number of plants. The true count stays hidden until **Show: True count** or **Show true count** on the graph.
+- **Worksheets** for the new experiments include a short safety box. It is a reminder only, not a risk assessment.
+- The food tests worksheet has an **observation area** (four test tubes to draw) where other worksheets have graph paper.
+
+**Model values (also in each ≈ Assumptions panel).** Cell sizes 250 µm (onion) and 60 µm (cheek). Clear zones about 13.5, 18 and 22 mm at 25, 50 and 100 %. Amylase optimum pH 7 (60 s). Enzyme temperature optimum about 37 °C. Lipase optimum about 44 °C (about 91 s). Osmosis isotonic point 0.28 mol/dm³. Reaction time, plant growth and field numbers are invented to show the method.
+
+**Self-test:** add `#selftest` to the address of `biology-demos.html` (119 checks).
+
+**Editing:** same layout as the other apps (`3. EXPERIMENTS`, `3b. WORKSHEET TEXT`). Equations are in `Bio`; constants are `MICRO`, `ANTI`, `FOODS`, `REAGENTS`, `PHEXP`, `ENZYME`, `OSMOSIS`, `PHOTO`, `REACT`, `PLANT`, `FIELD`, `MILK`.
 
 ### Biology items still to confirm against AQA 8461
 
-| Experiment | Practical number | Tier | Also check |
-|---|---|---|---|
-| Enzyme activity and temperature | RP [number to confirm] | [to confirm] | The required practical on enzymes may be about **pH**, not temperature |
-| Osmosis in potato cylinders | RP [number to confirm] | [to confirm] | |
-| Photosynthesis and light intensity | RP [number to confirm] | [to confirm] | Inverse square law and limiting factors may be Higher tier only |
+**Practical numbers.** The numbers 1–10, and "Biology only" for 2, 8 and 10, match [AQA's practical assessment page](https://www.aqa.org.uk/subjects/science/gcse/biology-8461/specification/practical-assessment) as read on 8 December 2026. Check them against the specification version you teach.
 
-The topic headings (Organisation, Cell biology, Bioenergetics) should be checked too.
+**Tiers.** All 11 still say "to confirm". The only Higher tier marking AQA's page shows among the required practicals is the inverse square law in practical 6.
+
+**Variables** printed on the worksheets, for checking:
+
+| Practical | Independent | Dependent | Check |
+|---|---|---|---|
+| 1 Microscopy | magnification | image size | AQA's task is observing and drawing cells with a scale; it is not really a variables investigation |
+| 2 Microbiology | antiseptic concentration | clear zone diameter (and area) | The handbook compares **different antiseptics**, not concentrations of one |
+| 3 Osmosis | sucrose concentration | percentage change in mass | The handbook also measures length |
+| 4 Food tests | food and reagent | colour or appearance | Qualitative; no real independent variable |
+| 5 Amylase and pH | pH | time to digest starch, then rate | The handbook samples every 10 s (used here); AQA's web page says every 30 s |
+| 6 Photosynthesis | lamp distance | bubbles per minute | |
+| 7 Reaction time | the chosen factor | catch distance, then time | Factors offered: practice, hand, distraction |
+| 8 Plant responses | direction of light or gravity | angle turned and height | The handbook method compares **light intensities** and measures height |
+| 9 Field investigations | distance from a tree (transect) | daisies per m² | The handbook allows 25 cm or 50 cm quadrats; the app uses 1 m² |
+| 10 Decay | temperature | time for pink to go, then rate | The handbook uses **cresol red** (purple to yellow), not phenolphthalein |
+| Demonstration | temperature | time to digest starch, then rate | Not a required practical |
+
+Also check the topic headings and which topic each practical sits under.
 
 ### Biology testing
 
-Tested in Chrome and Edge, run automatically from the files: self-test, every setting at 1366×768, 1366×657 and 1920×1080 (normal and full screen) with no scrolling, graph reveal, Esc from full screen, worksheet page counts (3 pages by default, 4 with every add-on, key 2) and the landing page links. **Firefox has not been tested** (not installed on the test computer). GitHub Pages has not been tested: links are relative and lower-case, so they should work there.
+Run automatically from the files in **Edge, Chrome and Firefox**: self-test, all 11 experiments in every view, Ideal / Realistic and drop-down setting at 1366×768, 1366×657 and 1920×1080 (normal and full screen) with no scrolling or header wrapping, graph reveal, the full screen button and Esc, worksheet and answer key page layout (3 pages by default, 4 with every add-on, key 1 or 2) and the landing page count. Firefox was a portable test build, not an installed copy.
+
+**Not tested:** printing on paper or through a real print window (Edge and Chrome were saved to PDF with matching page counts; Firefox's print output was not produced), an interactive whiteboard or touch screen, enlarged text (A+), and GitHub Pages.
 
 ## The chemistry app
 

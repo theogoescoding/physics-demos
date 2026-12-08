@@ -86,6 +86,13 @@ button, select, input { font: inherit; color: inherit; }
 .badge { font-size: .9rem; font-weight: 700; padding: .3em .7em; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
 .badge.model { background: var(--mis-line); color: #fff; }
 .badge.none { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); }
+.badge.bio { background: var(--friction); color: var(--bg); }
+.labels { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.labels > span { display: flex; gap: 4px; }
+.bar .labels .badge { font-size: .74rem; padding: .1em .6em; white-space: nowrap; }
+.model-note { margin-left: auto; font-size: .8rem; color: var(--muted); }
+.conv { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; margin-top: .15rem; font-weight: 700; }
+.conv input { width: 6.2rem; min-height: 2.2rem; padding: .1em .35em; border: 2px solid var(--line); border-radius: .4rem; background: var(--bg); }
 
 /* ---------- buttons ---------- */
 .btn { min-height: 2.6rem; padding: .45em .95em; border-radius: .5rem; border: 2px solid var(--line);
@@ -412,7 +419,7 @@ const SETTINGS = {
 };
 
 // Topics shown on the home screen, in this order.
-const TOPICS = ['Organisation', 'Cell biology', 'Bioenergetics'];
+const TOPICS = ['Cell biology', 'Organisation', 'Bioenergetics', 'Homeostasis and response', 'Ecology'];
 const ROOM_TEMP = 20;   // °C: room temperature for the thermal experiments
 
 /* =====================================================================
@@ -708,8 +715,10 @@ function plot(cv, o, area) {
    (section 5) can check them. The numbers are typical, not measured.
    ===================================================================== */
 const Bio = {};
-const RP_TEXT = 'RP [number to confirm against AQA 8461]';
-const TIER_TEXT = 'Tier [Higher / Foundation: to confirm]';
+const TIER_TEXT = 'Tier: to confirm against AQA 8461';
+const DEMO_TEXT = 'Demonstration, not a required practical';
+const MODEL_TEXT = 'Simplified model: graphs and timings are not measured data';
+const rpText = n => 'Required practical ' + n;
 
 /* =====================================================================
    3. EXPERIMENTS  (one register({ ... }) block each; see the physics app
@@ -755,9 +764,9 @@ register({
   title: 'Enzyme activity and temperature',
   equationShort: 'rate = 1 ÷ time',
   status: 'ready',
-  rp: RP_TEXT,
+  order: 5.5,
+  rp: DEMO_TEXT,
   rpName: 'Enzymes (amylase and starch)',
-  rpType: 'rp',
 
   defaults: { temp: 30, realistic: false },
   controls: [
@@ -788,7 +797,7 @@ register({
     'A model of amylase digesting starch, with the optimum near 37 °C. Real enzymes have different optimum temperatures.',
     'Below denaturing temperatures the rate doubles for each 10 °C rise. Denaturing happens as soon as the enzyme reaches the temperature (really it takes time).',
     'pH, enzyme concentration and starch concentration are kept the same in every tube.',
-    'The AQA required practical on enzymes may investigate pH rather than temperature: check the specification.',
+    'This is a demonstration. Required practical 5 investigates the effect of pH on amylase, not temperature.',
   ],
   equations: [
     { sym: 'rate = 1 ⁄ time', words: 'rate of reaction = 1 ÷ time taken for the starch to be digested', units: 'time in seconds (s) · rate in 1/s' },
@@ -969,9 +978,9 @@ register({
   title: 'Osmosis in potato cylinders',
   equationShort: '% change in mass',
   status: 'ready',
-  rp: RP_TEXT,
+  order: 3,
+  rp: rpText(3),
   rpName: 'Osmosis',
-  rpType: 'rp',
 
   defaults: { c: 0.0, realistic: false },
   controls: [
@@ -1135,9 +1144,9 @@ register({
   title: 'Photosynthesis and light intensity',
   equationShort: 'light ∝ 1 ÷ d²',
   status: 'ready',
-  rp: RP_TEXT,
+  order: 6,
+  rp: rpText(6),
   rpName: 'Photosynthesis (pondweed and light intensity)',
-  rpType: 'rp',
 
   defaults: { d: 20, lamp: 'on', realistic: false },
   controls: [
@@ -1280,6 +1289,1515 @@ register({
   },
 });
 
+/* ---------------------------------------------------------------------
+   RP1: MICROSCOPY
+   --------------------------------------------------------------------- */
+const MICRO = {
+  mags: [40, 100, 400],                       // eyepiece ×10 with objective ×4, ×10, ×40
+  fov: { 40: 4500, 100: 1800, 400: 450 },     // width of the field of view in µm
+  cells: { onion: { name: 'Onion cell', len: 250, wid: 60 }, cheek: { name: 'Cheek cell', len: 60, wid: 52 } },
+};
+
+Object.assign(Bio, {
+  mmToUm(mm) { return mm * 1000; },
+  umToMm(um) { return um / 1000; },
+  // magnification = image size ÷ actual size (both in the same unit)
+  magnification(imageMm, actualUm) { return Bio.mmToUm(imageMm) / actualUm; },
+  imageMm(actualUm, mag) { return Bio.umToMm(actualUm * mag); },
+});
+const spaced = v => String(+v.toFixed(3)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+register({
+  id: 'micro',
+  topic: 'Cell biology',
+  title: 'Microscopy: looking at cells',
+  equationShort: 'M = image ÷ actual',
+  status: 'ready',
+  order: 1,
+  rp: rpText(1),
+  rpName: 'Microscopy',
+  noRun: true,
+
+  defaults: { cell: 'onion', lens: 2 },
+  controls: [
+    { type: 'select', key: 'cell', label: 'Slide', options: [['onion', 'Onion epidermis'], ['cheek', 'Human cheek cells']] },
+    { type: 'slider', key: 'lens', label: 'Magnification', unit: '', min: 1, max: 3, step: 1, dp: 0, fmt: v => '×' + MICRO.mags[v - 1] },
+    { type: 'custom', wide: true, render(div) {
+      div.innerHTML = '<div class="ctl-head"><label>Unit converter (1 mm = 1000 µm)</label></div>' +
+        '<div class="conv"><input type="number" id="convMm" step="any" min="0" value="1" aria-label="millimetres"> mm = ' +
+        '<input type="number" id="convUm" step="any" min="0" value="1000" aria-label="micrometres"> µm' +
+        '<span class="small">mm → µm: × 1000 · µm → mm: ÷ 1000</span></div>';
+      const mm = div.querySelector('#convMm'), um = div.querySelector('#convUm');
+      mm.addEventListener('input', () => { um.value = mm.value === '' ? '' : +Bio.mmToUm(+mm.value).toFixed(4); });
+      um.addEventListener('input', () => { mm.value = um.value === '' ? '' : +Bio.umToMm(+um.value).toFixed(7); });
+    } },
+  ],
+  overlays: [
+    { key: 'parts', label: 'Cell parts', on: true },
+    { key: 'size', label: 'Image size', on: true },
+    { key: 'calc', label: 'Calculation', on: true },
+  ],
+  graphs: [{ id: 'img', label: 'Image size against magnification' }],
+
+  keyIdea: '<b>Magnification = image size ÷ actual size</b>, with both sizes in the <b>same unit</b>. Raising the magnification makes the image bigger, but the real cell stays the same size. Total magnification = eyepiece lens × objective lens.',
+  mistake: '“Magnification is the same as image size.” No: image size is a length (for example 25 mm). Magnification says how many <b>times</b> bigger the image is than the real object, so it has no unit. “Units don’t matter.” They do: 25 mm ÷ 250 µm is not 0.1. Change 25 mm into 25 000 µm first: 25 000 ÷ 250 = ×100.',
+  assumptions: [
+    'The actual sizes are typical values: onion epidermis cell 250 µm long, cheek cell 60 µm across. Real cells vary.',
+    'Image size is the length the cell would be on a photograph or accurate drawing at that magnification. The picture on screen is not to true scale.',
+    'The view is stylised: onion cells are shown with iodine stain and cheek cells with methylene blue.',
+  ],
+  equations: [
+    { sym: 'M = image ⁄ actual', words: 'magnification = size of image ÷ size of real object', units: 'image and actual size in the same unit · magnification has no unit' },
+    { sym: '1 mm = 1000 µm', words: 'millimetres to micrometres: multiply by 1000', units: 'µm = micrometre' },
+  ],
+  predict: [
+    { q: 'We change from ×100 to ×400. What happens to the actual size of the cell?', a: 'Nothing. Only the image gets bigger (4 times). The real cell is the same size.', setup: p => Object.assign(p, { cell: 'onion', lens: 2 }) },
+    { q: 'An image is 24 mm long and the real cell is 60 µm. Is the magnification 0.4?', a: 'No. The units must match: 24 mm = 24 000 µm, and 24 000 ÷ 60 = ×400.', setup: p => Object.assign(p, { cell: 'cheek', lens: 3 }) },
+    { q: 'A cell looks 10 mm long at ×40. How long will it look at ×400?', a: '100 mm: 10 times the magnification gives 10 times the image size.', setup: p => Object.assign(p, { cell: 'onion', lens: 1 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'name', label: 'Cell' },
+      { key: 'image', label: 'Image size', unit: 'mm', fmt: v => spaced(v) },
+      { key: 'imageUm', label: 'Image size', unit: 'µm', fmt: v => spaced(v) },
+      { key: 'actual', label: 'Actual size', unit: 'µm', fmt: v => spaced(v) },
+      { key: 'mag', label: 'Magnification', fmt: v => '×' + fx(v, 0) },
+    ],
+    hint: 'Convert the image size to µm before dividing. Magnification = image size ÷ actual size.',
+  },
+
+  reset() { this.s = { t: 0 }; },
+  step() {},
+  finished() { return false; },
+  clock() { return ''; },
+  now() {
+    const c = MICRO.cells[this.p.cell], mag = MICRO.mags[this.p.lens - 1], image = Bio.imageMm(c.len, mag);
+    return { name: c.name, key: this.p.cell, c, mag: Bio.magnification(image, c.len), set: mag, image, imageUm: Bio.mmToUm(image), actual: c.len };
+  },
+
+  drawDiagram(ctx, w, h, C) {
+    const q = this.now(), ov = this.ov, fs = App.fs, c = q.c, onion = q.key === 'onion';
+    const panel = ov.calc ? Math.max(w * 0.36, fs * 13) : 0;
+    const R = Math.max(20, Math.min((w - panel) / 2 - fs, h / 2 - fs * 1.8)), cx = (w - panel) / 2, cy = h / 2;
+    const k = 2 * R / MICRO.fov[q.set];          // screen pixels per µm
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = onion ? '#f7edc4' : '#e8f0fa'; ctx.fill(); ctx.clip();
+    const L = c.len * k, W = c.wid * k;
+    const cell = (x, y, main) => {
+      if (onion) {
+        ctx.strokeStyle = '#8a6a1f'; ctx.lineWidth = Math.max(0.6, Math.min(3.5, W * 0.07));
+        ctx.strokeRect(x - L / 2, y - W / 2, L, W);
+        if (W > 6) { ctx.beginPath(); ctx.arc(x - L * 0.2, y - W * 0.12, Math.max(1, W * 0.16), 0, Math.PI * 2); ctx.fillStyle = '#7a4a12'; ctx.fill(); }
+      } else {
+        ctx.beginPath();
+        for (let i = 0; i <= 14; i++) {
+          const a = i / 14 * Math.PI * 2, r = 0.5 * (1 + 0.09 * Math.sin(a * 3 + x * 0.05 + y * 0.03));
+          const px = x + Math.cos(a) * L * r, py = y + Math.sin(a) * W * r;
+          i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        }
+        ctx.closePath(); ctx.fillStyle = 'rgba(90,130,205,0.35)'; ctx.fill(); ctx.strokeStyle = '#33548f'; ctx.lineWidth = Math.max(0.6, Math.min(3, W * 0.04)); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, Math.max(1, W * 0.13), 0, Math.PI * 2); ctx.fillStyle = '#1f3470'; ctx.fill();
+      }
+      if (main) { ctx.strokeStyle = '#c8102e'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(x - L / 2 - 3, y - W / 2 - 3, L + 6, W + 6); ctx.setLineDash([]); }
+    };
+    const dx = onion ? L : L * 1.7, dy = onion ? W : W * 1.8;
+    const nx = Math.ceil(R / dx) + 1, ny = Math.ceil(R / dy) + 1;
+    for (let j = -ny; j <= ny; j++) for (let i = -nx; i <= nx; i++) {
+      if (!i && !j) continue;
+      const off = onion ? (j % 2) * L * 0.5 : (j % 2) * dx * 0.45 + Math.sin(i * 3 + j) * L * 0.18;
+      cell(cx + i * dx + off, cy + j * dy + (onion ? 0 : Math.cos(i + j * 2) * W * 0.2), false);
+    }
+    cell(cx, cy, true);
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.stroke();
+    label(ctx, `${q.name} · total magnification ×${q.set} (eyepiece ×10, objective ×${q.set / 10})`, cx, fs * 0.9, C.ink, { weight: 800, fs: fs * 0.85 });
+    if (ov.size) {
+      const y = cy + W / 2 + fs * 1.1, half = Math.max(L / 2, 4);
+      arrow(ctx, cx, y, cx - half, y, '#c8102e', { width: 2 }); arrow(ctx, cx, y, cx + half, y, '#c8102e', { width: 2 });
+      label(ctx, `image size = ${spaced(q.image)} mm`, cx, y + fs * 1.1, '#c8102e', { weight: 800, fs: fs * 0.85 });
+    }
+    if (ov.parts && L > 40) {
+      label(ctx, onion ? 'cell wall' : 'cell membrane', cx + L * 0.28, cy - W / 2 - fs * 0.7, C.ink, { fs: fs * 0.75 });
+      label(ctx, 'nucleus', cx - (onion ? L * 0.2 : 0), cy - (onion ? W * 0.12 : 0), C.ink, { fs: fs * 0.75 });
+    }
+    if (ov.calc) {
+      const x = w - panel + fs * 0.3, lines = [
+        ['Image size', `${spaced(q.image)} mm`], ['Same unit', `= ${spaced(q.imageUm)} µm`], ['Actual size', `${spaced(q.actual)} µm`],
+        ['Magnification', `= ${spaced(q.imageUm)} ÷ ${spaced(q.actual)}`], ['', `= ×${fx(q.mag, 0)}`],
+      ];
+      const gap = Math.min(fs * 2.2, (h - fs * 2) / 5.5), y0 = h / 2 - gap * 2;
+      lines.forEach(([a, b], i) => {
+        if (a) label(ctx, a, x, y0 + i * gap - gap * 0.2, C.muted, { align: 'left', fs: fs * 0.72 });
+        label(ctx, b, x, y0 + i * gap + gap * 0.25, i === 4 ? C.vel : C.ink, { align: 'left', weight: 800, fs: fs * (i === 4 ? 1.15 : 0.92) });
+      });
+    }
+  },
+  drawGraph(cv, id, C) {
+    const rows = (App.rows[this.id] || []), q = this.now();
+    const mine = rows.filter(r => r.key === q.key);
+    const top = niceCeil(Math.max(Bio.imageMm(q.actual, 400), ...rows.map(r => r.image)) * 1.08);
+    const o = { xLabel: 'Magnification (×)', yLabel: 'Image size (mm)', xMax: 450, yMax: top, series: [], notes: [],
+      points: rows.map(r => ({ x: r.mag, y: r.image, color: r.key === 'onion' ? C.b : C.a })) };
+    if (rows.some(r => r.key !== q.key) && mine.length) o.notes.push({ text: 'Orange: onion · blue: cheek', color: C.ink });
+    if (new Set(mine.map(r => r.mag)).size >= 2) {
+      o.series.push({ pts: [[0, 0], [450, Bio.imageMm(q.actual, 450)]], color: C.ink, width: 2, fit: true });
+      o.notes.push({ text: `${q.name}: gradient = actual size = ${spaced(Bio.umToMm(q.actual))} mm`, color: C.ink, fit: true });
+    }
+    if (!rows.length) o.message = 'Record at several magnifications';
+    plot(cv, o);
+  },
+  readouts() {
+    const q = this.now();
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Image size', unit: 'mm', vals: [spaced(q.image)] },
+      { label: 'Image size', unit: 'µm', vals: [spaced(q.imageUm)] },
+      { label: 'Actual size', unit: 'µm', vals: [spaced(q.actual)] },
+      { label: 'Magnification', unit: '', vals: ['×' + fx(q.mag, 0)] },
+    ] };
+  },
+  record() {
+    const q = this.now();
+    if ((App.rows[this.id] || []).some(r => r.key === q.key && Math.abs(r.mag - q.mag) < 1e-6)) return 'This reading is already in the table';
+    return [{ name: q.name, key: q.key, image: q.image, imageUm: q.imageUm, actual: q.actual, mag: q.mag }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   RP2: MICROBIOLOGY, ANTISEPTIC DISCS  (Biology only)
+   --------------------------------------------------------------------- */
+const ANTI = { disc: 6, span: 18, k: 45, dish: 90, time: 48, timeScale: 8, set: [0, 25, 50, 100], at: [[-27, 0], [0, -27], [27, 0], [0, 27]] };
+
+Object.assign(Bio, {
+  // Diameter (mm) of the clear zone after 48 h for an antiseptic at c % strength. 0 = no clear zone.
+  zoneDiameter(c) { return c > 0 ? ANTI.disc + ANTI.span * (1 - Math.exp(-c / ANTI.k)) : 0; },
+  circleArea(d) { return Math.PI * (d / 2) ** 2; },
+});
+
+register({
+  id: 'antiseptic',
+  topic: 'Cell biology',
+  title: 'Microbiology: antiseptic and bacteria',
+  equationShort: 'area = π r²',
+  status: 'ready',
+  order: 2,
+  rp: rpText(2),
+  rpName: 'Microbiology (antiseptics and zones of inhibition)',
+  bioOnly: true,
+  stepSize: 0.5,
+
+  defaults: { c: 75, realistic: false },
+  controls: [
+    { type: 'slider', key: 'c', label: 'Antiseptic concentration on your disc', unit: '%', min: 0, max: 100, step: 5, dp: 0, reset: true },
+  ],
+  runLabels: ['▶ Incubate at 25 °C for 48 hours', '⏸ Pause'],
+  ideal: {
+    idealLabel: 'Ideal: round zones',
+    realLabel: 'Realistic: uneven zones',
+    resetOnChange: true,
+    note: e => '<b>Safety:</b> keep the lid taped shut and never open dishes in the classroom.' +
+      (e.p.realistic ? ' <b>Realistic:</b> zones are not quite round, so measure twice at 90° and take the mean.' : ''),
+  },
+  overlays: [
+    { key: 'set', label: 'Set of discs', on: true },
+    { key: 'ruler', label: 'Ruler', on: true },
+    { key: 'eq', label: 'Explanation', on: true },
+  ],
+  graphs: [{ id: 'zone', label: 'Clear zone diameter against concentration' }],
+
+  keyIdea: 'An antiseptic spreads (diffuses) from the disc into the agar. Where there is enough of it, bacteria <b>cannot grow</b>, leaving a clear <b>zone of inhibition</b>. Compare zones fairly: same bacteria, same disc size, same temperature and time. The disc soaked in water is the <b>control</b>.',
+  mistake: '“A clear zone proves the antiseptic killed the bacteria.” It does not: it may only have <b>stopped them growing</b>. “A bigger zone always means a stronger effect.” Not always: zone size also depends on how easily the substance spreads through the agar, how much is on the disc and the type of bacteria.',
+  assumptions: [
+    'The bacteria are spread evenly over the agar and all grow at the same rate.',
+    'The zone size is a model: it rises with concentration, but doubling the concentration does not double the diameter.',
+    'Every disc is 6 mm across, in a 90 mm dish. A result of 0 mm means no clear zone.',
+    'Schools incubate at no more than 25 °C, to avoid growing bacteria that could be harmful to people.',
+  ],
+  equations: [
+    { sym: 'A = π r²', words: 'area of the clear zone = π × radius², where radius = diameter ÷ 2', units: 'diameter and radius in mm · area in mm²' },
+    { sym: 'mean = (d₁ + d₂) ⁄ 2', words: 'measure the diameter twice at 90° and take the mean', units: 'mm' },
+  ],
+  eqBar: ['A = π r²', 'mean = (d₁ + d₂) ⁄ 2'],
+  predict: [
+    { q: 'What will the zone look like around the disc soaked in sterile water?', a: 'There is no clear zone: water does not stop the bacteria growing. This is the control.', setup: p => Object.assign(p, { c: 0, realistic: false }) },
+    { q: 'We double the concentration from 50 % to 100 %. Will the zone diameter double?', a: 'No. It gets bigger, but by much less than double.', setup: p => Object.assign(p, { c: 100, realistic: false }) },
+    { q: 'There is a clear zone. Are the bacteria there definitely dead?', a: 'No. They may only have been stopped from growing. The zone alone cannot tell us which.', setup: p => Object.assign(p, { c: 75, realistic: false }) },
+  ],
+  table: {
+    columns: [
+      { key: 'c', label: 'Concentration', unit: '%', fmt: v => fx(v, 0) },
+      { key: 'd1', label: 'Diameter 1', unit: 'mm', fmt: v => fx(v, 1) },
+      { key: 'd2', label: 'Diameter 2 (90°)', unit: 'mm', fmt: v => fx(v, 1) },
+      { key: 'd', label: 'Mean diameter', unit: 'mm', fmt: v => fx(v, 1) },
+      { key: 'area', label: 'Area', unit: 'mm²', fmt: v => fx(v, 0) },
+    ],
+    hint: 'Diameters to the nearest 0.5 mm; mean and area from your own readings. Incubate first, then record. 0 means no clear zone.',
+  },
+
+  disc(c) {
+    const true_ = Bio.zoneDiameter(c);
+    if (!true_) return { c, d1: 0, d2: 0 };
+    const half = v => Math.round(v * 2) / 2;
+    if (!this.p.realistic) return { c, d1: half(true_), d2: half(true_) };
+    const e = Math.random() * 2 - 1, f = Math.random() * 1.6 - 0.8;
+    return { c, d1: half(true_ + e + f), d2: half(true_ + e - f) };
+  },
+  reset() { this.s = { t: 0, you: this.disc(this.p.c), set: ANTI.set.map(c => this.disc(c)) }; },
+  step(dt) { this.s.t = Math.min(ANTI.time, this.s.t + dt * ANTI.timeScale); },
+  finished() { return this.s.t >= ANTI.time; },
+  clock() { return `t = ${fx(this.s.t, 0)} h`; },
+  mean(q) { return (q.d1 + q.d2) / 2; },
+
+  drawDiagram(ctx, w, h, C) {
+    const s = this.s, ov = this.ov, fs = App.fs, grown = clamp(s.t / 24, 0, 1);
+    const R = Math.max(20, Math.min(w * 0.33, h / 2 - fs * 1.6)), cx = Math.max(R + fs, w * 0.38), cy = h / 2 - fs * 0.5;
+    const k = 2 * R / ANTI.dish;                              // pixels per mm
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fillStyle = '#f3e3ad'; ctx.fill();
+    // lawn of bacteria
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R - 2, 0, Math.PI * 2); ctx.clip();
+    ctx.globalAlpha = 0.75 * grown; ctx.fillStyle = '#b9a765'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    ctx.fillStyle = '#7d6c35';
+    for (let i = 0; i < 520; i++) { const r = Math.sqrt((i * 0.7548) % 1) * R, a = i * 2.39996; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    const discs = [{ q: s.you, x: 0, y: 0, mine: true }];
+    if (ov.set) s.set.forEach((q, i) => discs.push({ q, x: ANTI.at[i][0], y: ANTI.at[i][1] }));
+    for (const d of discs) if (d.q.d1 && grown > 0) {        // clear zones (the agar stays clear)
+      ctx.beginPath(); ctx.ellipse(cx + d.x * k, cy + d.y * k, d.q.d1 / 2 * k, d.q.d2 / 2 * k, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#f9efc8'; ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = '#6a5a20'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R + 5, 0, Math.PI * 2); ctx.lineWidth = 1.5; ctx.stroke();
+    for (const a of [0.8, 3.9]) { ctx.save(); ctx.translate(cx + Math.cos(a) * (R + 2), cy + Math.sin(a) * (R + 2)); ctx.rotate(a); ctx.fillStyle = 'rgba(150,190,230,0.85)'; ctx.fillRect(-10, -6, 20, 12); ctx.restore(); }
+    for (const d of discs) {
+      const x = cx + d.x * k, y = cy + d.y * k;
+      ctx.beginPath(); ctx.arc(x, y, ANTI.disc / 2 * k, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = d.mine ? '#c8102e' : '#555'; ctx.lineWidth = d.mine ? 2.5 : 1.5; ctx.stroke();
+      label(ctx, d.q.c === 0 && !d.mine ? 'water' : `${d.q.c} %`, x, y - ANTI.disc / 2 * k - fs * 0.6, d.mine ? '#c8102e' : C.ink, { fs: fs * 0.72, weight: 750 });
+    }
+    if (ov.ruler && this.finished() && s.you.d1) {
+      const half = s.you.d1 / 2 * k, y = cy + ANTI.disc / 2 * k + 6;
+      arrow(ctx, cx, y, cx - half, y, '#c8102e', { width: 2 }); arrow(ctx, cx, y, cx + half, y, '#c8102e', { width: 2 });
+      label(ctx, `${fx(s.you.d1, 1)} mm`, cx, y + fs * 0.8, '#c8102e', { fs: fs * 0.78, weight: 800 });
+    }
+    const tx = cx + R + fs * 1.1, y = s.you;
+    const lines = [`Your disc: ${y.c} %`,
+      !this.finished() ? (s.t > 0 ? 'bacteria growing…' : 'not yet incubated') : y.d1 ? `diameter 1: ${fx(y.d1, 1)} mm` : 'no clear zone',
+      this.finished() && y.d1 ? `diameter 2: ${fx(y.d2, 1)} mm` : '',
+      this.finished() && y.d1 ? `mean: ${fx(this.mean(y), 1)} mm` : ''];
+    lines.forEach((t, i) => { if (t) label(ctx, t, tx, cy - fs * 2.2 + i * fs * 1.5, C.ink, { align: 'left', fs: fs * 0.85, weight: i ? 650 : 800 }); });
+    label(ctx, 'Lid on, taped', tx, cy + fs * 4.2, C.muted, { align: 'left', fs: fs * 0.75 });
+    if (ov.eq) label(ctx, 'Clear zone = bacteria not growing there (not proof that they were killed)', w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.82 });
+  },
+  drawGraph(cv, id, C) {
+    const rows = App.rows[this.id] || [];
+    const o = { xLabel: 'Antiseptic concentration (%)', yLabel: 'Clear zone diameter (mm)', xMax: 105, yMax: 30, series: [], points: rows.map(r => ({ x: r.c, y: r.d, color: C.a })), notes: [] };
+    const used = rows.filter(r => r.c > 0);
+    if (new Set(used.map(r => r.c)).size >= 3) {
+      const k = used.reduce((a, r) => a + r.d * Bio.zoneDiameter(r.c), 0) / used.reduce((a, r) => a + Bio.zoneDiameter(r.c) ** 2, 0);
+      const pts = []; for (let c = 5; c <= 100; c += 1) pts.push([c, k * Bio.zoneDiameter(c)]);
+      o.series.push({ pts, color: C.a, width: 2.5, fit: true });
+      o.notes.push({ text: 'Zone rises with concentration, then levels off', color: C.ink, fit: true });
+    }
+    if (!rows.length) o.message = 'Incubate, then press Record';
+    plot(cv, o);
+  },
+  readouts() {
+    const q = this.s.you, done = this.finished();
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Concentration', unit: '%', vals: [fx(q.c, 0)] },
+      { label: 'Mean diameter', unit: 'mm', vals: [done ? fx(this.mean(q), 1) : '—'] },
+      { label: 'Zone area π r²', unit: 'mm²', vals: [done ? fx(Bio.circleArea(this.mean(q)), 0) : '—'] },
+      { label: 'Time incubated', unit: 'h', vals: [fx(this.s.t, 0)] },
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Incubate the dish for 48 hours first';
+    const list = !this.ov || this.ov.set ? [this.s.you, ...this.s.set] : [this.s.you];
+    const seen = new Set((App.rows[this.id] || []).map(r => [r.c, r.d1, r.d2].join('|')));
+    const out = [];
+    for (const q of list) {
+      const id = [q.c, q.d1, q.d2].join('|');
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({ c: q.c, d1: q.d1, d2: q.d2, d: this.mean(q), area: Bio.circleArea(this.mean(q)) });
+    }
+    return out.length ? out : 'These readings are already in the table';
+  },
+});
+
+/* ---------------------------------------------------------------------
+   RP4: FOOD TESTS
+   --------------------------------------------------------------------- */
+const FOODS = [['glucose', 'Glucose solution'], ['starch', 'Starch suspension'], ['protein', 'Protein (albumen)'], ['lipid', 'Lipid (oil)']];
+const REAGENTS = {
+  benedict: { name: 'Benedict’s', for: 'glucose', finds: 'sugar (glucose)', base: '#4a90e2', baseName: 'blue', pos: '#b3321b', posName: 'brick red' },
+  iodine: { name: 'Iodine', for: 'starch', finds: 'starch', base: '#c9801f', baseName: 'orange-brown', pos: '#1b2257', posName: 'blue-black' },
+  biuret: { name: 'Biuret', for: 'protein', finds: 'protein', base: '#8cc4ef', baseName: 'blue', pos: '#9b59b6', posName: 'purple' },
+  ethanol: { name: 'Ethanol emulsion', for: 'lipid', finds: 'lipid', base: '#e4eef5', baseName: 'clear', pos: '#f4f1e6', posName: 'cloudy white' },
+};
+const BENEDICT = { time: 300, timeScale: 60, steps: ['#4a90e2', '#3f9e55', '#d8c02a', '#e07f1c', '#b3321b'] };
+
+Object.assign(Bio, {
+  // What you see when a reagent is added to a food. heated = in the 80 °C water bath.
+  foodTest(food, reagent, heated) {
+    const r = REAGENTS[reagent], positive = food === r.for && (reagent !== 'benedict' || heated);
+    return { positive, colour: positive ? r.posName : r.baseName, hex: positive ? r.pos : r.base };
+  },
+});
+
+register({
+  id: 'food',
+  topic: 'Organisation',
+  title: 'Food tests',
+  equationShort: 'reagent → colour',
+  status: 'ready',
+  order: 4,
+  rp: rpText(4),
+  rpName: 'Food tests',
+  stepSize: 0.5,
+
+  defaults: { t1: 'glucose', t2: 'starch', t3: 'protein', t4: 'lipid', reagent: 'benedict', heat: 'off' },
+  controls: [
+    ...[1, 2, 3, 4].map(i => ({ type: 'select', key: 't' + i, label: `Tube ${i} food`, options: FOODS, reset: true })),
+    { type: 'select', key: 'reagent', label: 'Reagent for all four', options: Object.entries(REAGENTS).map(([k, r]) => [k, r.name]), reset: true },
+    { type: 'select', key: 'heat', label: 'Water bath', options: [['off', 'No heating'], ['on', 'Heat at 80 °C']], reset: true },
+  ],
+  runLabels: ['▶ Add reagent and test', '⏸ Pause'],
+  views: [],
+  ideal: null,
+  overlays: [
+    { key: 'values', label: 'Colour names', on: true },
+    { key: 'meaning', label: 'What it shows', on: true },
+    { key: 'eq', label: 'Explanation', on: true },
+  ],
+  graphs: [{ id: 'chart', label: 'Results chart: food against reagent' }],
+
+  keyIdea: 'Each reagent tests for one food group. <b>Benedict’s</b> (heat): sugar, blue → green, yellow, orange or brick red. <b>Iodine</b> (no heat): starch, orange-brown → blue-black. <b>Biuret</b>: protein, blue → purple. <b>Ethanol emulsion</b>: lipid, a cloudy white emulsion.',
+  mistake: '“Benedict’s tests for starch.” No: Benedict’s tests for <b>sugars</b> such as glucose; <b>iodine</b> tests for starch. “The ethanol test gives a colour change.” No: a positive result is a <b>cloudy white emulsion</b>, not a new colour.',
+  assumptions: [
+    'Each tube holds one food group only. Real foods usually contain several.',
+    'The glucose sample is concentrated enough to reach brick red. With less sugar Benedict’s stops at green, yellow or orange.',
+    'Benedict’s needs a water bath at 80 °C or more for about 5 minutes. Never heat ethanol: it is highly flammable. Biuret solutions are harmful: wear eye protection.',
+  ],
+  equations: [
+    { sym: 'Benedict’s + heat', words: 'sugar present: blue changes to green, yellow, orange or brick red', units: 'water bath at 80 °C' },
+    { sym: 'Iodine', words: 'starch present: orange-brown changes to blue-black', units: 'no heating' },
+    { sym: 'Biuret', words: 'protein present: blue changes to purple', units: 'no heating' },
+    { sym: 'Ethanol + water', words: 'lipid present: a cloudy white emulsion forms', units: 'no heating, no flames' },
+  ],
+  eqBar: ['Benedict’s → sugar', 'iodine → starch', 'biuret → protein', 'ethanol → lipid'],
+  predict: [
+    { q: 'We add Benedict’s to glucose but do not heat it. What colour is it?', a: 'It stays blue. Benedict’s only works when heated.', setup: p => Object.assign(p, { reagent: 'benedict', heat: 'off' }) },
+    { q: 'We heat all four foods with Benedict’s. Which tube changes: starch or glucose?', a: 'Only glucose (brick red). Benedict’s tests for sugar, not starch.', setup: p => Object.assign(p, { reagent: 'benedict', heat: 'on' }) },
+    { q: 'Does iodine need heating to detect starch?', a: 'No. It turns blue-black at once.', setup: p => Object.assign(p, { reagent: 'iodine', heat: 'off' }) },
+    { q: 'What will we see in the lipid tube with ethanol and water?', a: 'A cloudy white emulsion. It is not a colour change.', setup: p => Object.assign(p, { reagent: 'ethanol', heat: 'off' }) },
+  ],
+  table: {
+    columns: [
+      { key: 'food', label: 'Food' },
+      { key: 'reagent', label: 'Reagent' },
+      { key: 'heated', label: 'Heated' },
+      { key: 'seen', label: 'What you see' },
+      { key: 'result', label: 'Result' },
+    ],
+    hint: 'Write what you see (a colour, or cloudy), then what it shows. Test, then record all four tubes.',
+  },
+
+  reset() { this.s = { t: 0, added: false }; },
+  heating() { return this.p.heat === 'on' && this.p.reagent !== 'ethanol'; },
+  slow() { return this.p.reagent === 'benedict' && this.p.heat === 'on'; },
+  step(dt) {
+    this.s.added = true;
+    if (this.slow()) this.s.t = Math.min(BENEDICT.time, this.s.t + dt * BENEDICT.timeScale);
+  },
+  finished() { return this.s.added && (!this.slow() || this.s.t >= BENEDICT.time); },
+  clock() { return this.slow() ? `heated ${fx(this.s.t / 60, 1)} min` : this.s.added ? 'reagent added' : ''; },
+  tubes() { return [1, 2, 3, 4].map(i => this.p['t' + i]); },
+  liquid(food) {
+    if (!this.s.added) return '#e4eef5';
+    const res = Bio.foodTest(food, this.p.reagent, this.p.heat === 'on');
+    if (!this.slow()) return res.hex;
+    if (food !== 'glucose') return REAGENTS.benedict.base;
+    const x = clamp(this.s.t / BENEDICT.time, 0, 1) * 4, i = Math.min(3, Math.floor(x));
+    return mix(BENEDICT.steps[i], BENEDICT.steps[i + 1], x - i);
+  },
+
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, ov = this.ov, fs = App.fs, r = REAGENTS[p.reagent], done = this.finished();
+    const slot = w / 4, tw = Math.min(fs * 3, slot * 0.34), top = fs * 4.2, th = Math.max(30, h - top - fs * 5.4);
+    if (this.heating()) {
+      ctx.fillStyle = '#ef4444'; ctx.globalAlpha = 0.14; ctx.fillRect(fs * 0.5, top + th * 0.42, w - fs, th * 0.62); ctx.globalAlpha = 1;
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(fs * 0.5, top + th * 0.42, w - fs, th * 0.62);
+      label(ctx, 'water bath 80 °C', slot * 3, top + th * 0.42 - fs * 0.7, C.force, { fs: fs * 0.7, weight: 750 });
+    }
+    label(ctx, `Reagent: ${r.name}${this.s.added ? '' : ' (not added yet)'}`, w / 2, fs, C.ink, { weight: 800, fs: fs * 0.95 });
+    this.tubes().forEach((food, i) => {
+      const x = slot * (i + 0.5), res = Bio.foodTest(food, p.reagent, p.heat === 'on');
+      label(ctx, `${i + 1}: ${FOODS.find(f => f[0] === food)[1]}`, x, top - fs * 1.1, C.ink, { fs: fs * 0.75, weight: 750 });
+      drawTube(ctx, x, top, tw, th, this.liquid(food), C, 0.6);
+      if (this.s.added && p.reagent === 'ethanol' && res.positive) {   // cloudy emulsion near the top
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#9a9a8a'; ctx.lineWidth = 1;
+        for (let j = 0; j < 40; j++) { ctx.beginPath(); ctx.arc(x - tw * 0.38 + ((j * 0.618) % 1) * tw * 0.76, top + th * 0.42 + ((j * j * 0.137) % 1) * th * 0.22, 2.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      }
+      if (done && ov.values) label(ctx, res.colour, x, top + th + fs * 1.0, C.ink, { weight: 800, fs: fs * 0.85 });
+      if (done && ov.meaning) label(ctx, res.positive ? `✓ ${r.finds} present` : this.p.reagent === 'benedict' && p.heat === 'off' && food === 'glucose' ? 'not heated!' : 'negative', x, top + th + fs * 2.4, res.positive ? C.vel : C.muted, { fs: fs * 0.75, weight: 750 });
+    });
+    if (ov.eq) {
+      const msg = p.reagent === 'ethanol' && p.heat === 'on' ? 'Never heat ethanol: it is highly flammable. The bath is not used.'
+        : p.reagent === 'benedict' ? (p.heat === 'on' ? 'Benedict’s needs heat. It tests for sugar, not starch.' : 'Benedict’s needs heating: without it nothing changes.')
+        : p.reagent === 'ethanol' ? 'A positive result is cloudy, not a colour change.'
+        : `${r.name} needs no heating.` + (p.reagent === 'iodine' && p.heat === 'on' ? ' (Real heating would fade the blue-black.)' : '');
+      label(ctx, msg, w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.82 });
+    }
+  },
+  drawGraph(cv, id, C) {
+    const { ctx, w, h } = prep(cv), fs = App.fs, rows = App.rows[this.id] || [];
+    App.revealKind = 'all results';
+    const all = revealed(), keys = Object.keys(REAGENTS);
+    const left = fs * 6.5, top = fs * 3, cw = (w - left - fs * 0.5) / 4, ch = (h - top - fs * 0.5) / 4;
+    keys.forEach((k, j) => label(ctx, j === 3 ? 'Ethanol' : REAGENTS[k].name, left + cw * (j + 0.5), top - fs * (k === 'benedict' ? 1.5 : 0.9), C.ink, { fs: fs * 0.8, weight: 800, bg: false }));
+    label(ctx, '(heated)', left + cw * 0.5, top - fs * 0.5, C.muted, { fs: fs * 0.7, bg: false });
+    FOODS.forEach(([food], i) => {
+      label(ctx, food, left - fs * 0.4, top + ch * (i + 0.5), C.ink, { align: 'right', fs: fs * 0.85, weight: 800, bg: false });
+      keys.forEach((k, j) => {
+        const x = left + cw * j, y = top + ch * i, got = rows.filter(r => r.foodKey === food && r.reagentKey === k);
+        ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, cw, ch);
+        const heated = all ? k === 'benedict' : got.length && got[got.length - 1].heatedRaw;
+        if (!all && !got.length) return;
+        const res = Bio.foodTest(food, k, heated);
+        ctx.fillStyle = res.hex; ctx.fillRect(x + 4, y + 4, cw - 8, ch - 8);
+        label(ctx, res.colour, x + cw / 2, y + ch / 2, C.ink, { fs: fs * 0.75, weight: res.positive ? 800 : 500 });
+        if (res.positive) { ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.strokeRect(x + 3, y + 3, cw - 6, ch - 6); }
+      });
+    });
+    if (!rows.length && !all) label(ctx, 'Test, then press Record to fill the chart', left + cw * 2, top + ch * 2, C.muted, { fs: fs * 0.9 });
+  },
+  readouts() {
+    const done = this.finished();
+    return { cols: [{ name: '', cls: 'A' }], rows: this.tubes().map((food, i) => ({
+      label: `Tube ${i + 1}: ${food}`, unit: '', vals: [done ? Bio.foodTest(food, this.p.reagent, this.p.heat === 'on').colour : '—'] })) };
+  },
+  record() {
+    if (!this.finished()) return 'Add the reagent (and finish heating) first';
+    const k = this.p.reagent, heated = this.heating();
+    const seen = new Set((App.rows[this.id] || []).map(r => [r.foodKey, r.reagentKey, r.heatedRaw].join('|')));
+    const out = [];
+    for (const food of this.tubes()) {
+      const id = [food, k, heated].join('|');
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const res = Bio.foodTest(food, k, heated);
+      out.push({ food, foodKey: food, reagent: REAGENTS[k].name, reagentKey: k, heated: heated ? 'yes' : 'no', heatedRaw: heated, seen: res.colour, result: res.positive ? `${REAGENTS[k].finds} present` : 'negative' });
+    }
+    return out.length ? out : 'These results are already in the table';
+  },
+});
+
+/* ---------------------------------------------------------------------
+   RP5: ENZYMES, AMYLASE AND pH
+   --------------------------------------------------------------------- */
+const PHEXP = { opt: 7, width: 2, t7: 60, maxTime: 600, sample: 10, timeScale: 30, set: [4, 5, 6, 7, 8, 9] };
+
+Object.assign(Bio, {
+  // Relative rate of amylase at a given pH (1 at the optimum).
+  phRate(pH) { return Math.exp(-(((pH - PHEXP.opt) / PHEXP.width) ** 2)); },
+  phTime(pH) { return PHEXP.t7 / Bio.phRate(pH); },
+});
+
+register({
+  id: 'amylase',
+  topic: 'Organisation',
+  title: 'Enzymes: amylase and pH',
+  equationShort: 'rate = 1 ÷ time',
+  status: 'ready',
+  order: 5,
+  rp: rpText(5),
+  rpName: 'Enzymes (effect of pH on amylase)',
+
+  defaults: { pH: 6, realistic: false },
+  controls: [
+    { type: 'slider', key: 'pH', label: 'pH of your tube (buffer solution)', unit: '', min: 3, max: 11, step: 0.5, dp: 1, reset: true, fmt: v => 'pH ' + fx(v, 1) },
+  ],
+  runLabels: ['▶ Add amylase and start timing', '⏸ Pause'],
+  ideal: {
+    idealLabel: 'Ideal: exact timing',
+    realLabel: 'Realistic: sample every 10 s',
+    resetOnChange: true,
+    note: e => (e.p.realistic
+      ? '<b>Realistic:</b> a drop is tested every 10 s, so each time is only known to the next 10 s.'
+      : '<b>Ideal:</b> the moment the starch is all digested is timed exactly.') + ' Water bath at 35 °C. Shown 30× faster.',
+  },
+  overlays: [
+    { key: 'tile', label: 'Spotting tile', on: true },
+    { key: 'set', label: 'Set of tubes', on: true },
+    { key: 'values', label: 'Values', on: true },
+    { key: 'eq', label: 'Explanation', on: true },
+  ],
+  graphs: [{ id: 'rate', label: 'Rate against pH' }],
+
+  keyIdea: 'Every enzyme has an <b>optimum pH</b> at which it works fastest. Too acidic or too alkaline and the shape of its <b>active site</b> changes (the enzyme is denatured), so the substrate no longer fits well and the rate falls. Amylase breaks starch down into sugars.',
+  mistake: '“An enzyme works at the same rate at every pH.” No: it is fastest at its optimum pH and slower on <b>both</b> sides. Different enzymes have different optimum pH values: pepsin in the stomach works best in acid.',
+  assumptions: [
+    'A model of amylase with its optimum at pH 7. Amylases from different sources have different optimum values.',
+    'Temperature (35 °C), enzyme concentration, starch concentration and volumes are the same in every tube.',
+    'The curve is symmetrical and a tube not finished after 600 s is given a rate of 0.',
+  ],
+  equations: [
+    { sym: 'rate = 1 ⁄ time', words: 'rate of reaction = 1 ÷ time taken for the starch to be digested', units: 'time in seconds (s) · rate in 1/s' },
+    { sym: 'optimum pH', words: 'the pH at which the enzyme-controlled reaction is fastest', units: 'pH has no unit' },
+  ],
+  eqBar: ['rate = 1 ⁄ time', 'optimum pH = fastest'],
+  predict: [
+    { q: 'Will the starch be digested equally fast at pH 4 and pH 7?', a: 'No. At pH 4 it takes much longer: amylase works best near pH 7.', setup: p => Object.assign(p, { pH: 4, realistic: false }) },
+    { q: 'We go from pH 7 to pH 10. Does the reaction keep getting faster?', a: 'No. It gets much slower: the rate falls on both sides of the optimum.', setup: p => Object.assign(p, { pH: 10, realistic: false }) },
+    { q: 'The drops stop turning blue-black. What has happened?', a: 'All the starch has been broken down, so the iodine stays orange-brown.', setup: p => Object.assign(p, { pH: 7, realistic: false }) },
+  ],
+  table: {
+    columns: [
+      { key: 'pH', label: 'pH', fmt: v => fx(v, 1) },
+      { key: 'time', label: 'Time to digest starch', unit: 's', fmt: v => v === null ? `more than ${PHEXP.maxTime}` : fx(v, 0) },
+      { key: 'rate', label: 'Rate = 1 ÷ time', unit: '1/s', fmt: v => v === 0 ? '0' : sf(v, 2) },
+    ],
+    hint: 'Time in whole seconds (s). Rate = 1 ÷ time, to 2 significant figures (1/s).',
+  },
+
+  tube(pH) { return { pH, done: null, progress: 0 }; },
+  reset() { this.s = { t: 0, you: this.tube(this.p.pH), set: PHEXP.set.map(v => this.tube(v)) }; },
+  tubes() { return [this.s.you, ...this.s.set]; },
+  step(dt) {
+    const s = this.s;
+    s.t = Math.min(PHEXP.maxTime, s.t + dt * PHEXP.timeScale);
+    for (const q of this.tubes()) {
+      if (q.done !== null) continue;
+      const need = Bio.phTime(q.pH), end = this.p.realistic ? Math.ceil(need / PHEXP.sample - 1e-9) * PHEXP.sample : need;
+      q.progress = clamp(s.t / need, 0, 1);
+      if (s.t >= end - 1e-9) q.done = end;
+    }
+  },
+  finished() { return this.s.t >= PHEXP.maxTime || this.tubes().every(q => q.done !== null); },
+  clock() { return `t = ${fx(this.s.t, 0)} s`; },
+  colour(q) { return mix('#1b2257', '#c9801f', Math.pow(q.progress, 3)); },
+  result(q) { return q.done !== null ? `${fx(q.done, 0)} s` : this.s.t >= PHEXP.maxTime ? 'not digested' : 'blue-black'; },
+
+  drawDiagram(ctx, w, h, C) {
+    const s = this.s, ov = this.ov, fs = App.fs, y = s.you;
+    const topH = ov.set ? h * 0.56 : h - fs * 2.5;
+    const bx = fs, bw = w * 0.26, bt = topH * 0.36, bh = topH * 0.56;
+    ctx.fillStyle = '#f59e0b'; ctx.globalAlpha = 0.18; ctx.fillRect(bx, bt, bw, bh); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(bx, bt, bw, bh);
+    drawTube(ctx, bx + bw / 2, fs * 2, Math.min(fs * 2.4, bw * 0.3), bt + bh - fs * 2.6, this.colour(y), C);
+    label(ctx, `Your tube: pH ${fx(y.pH, 1)}`, bx + bw / 2, fs * 0.9, C.ink, { weight: 800, fs: fs * 0.85 });
+    label(ctx, this.result(y), bx + bw / 2, bt + bh + fs * 0.8, C.ink, { fs: fs * 0.85, weight: 750 });
+    if (ov.tile) {
+      const x0 = bx + bw + fs * 1.2, tw = w - x0 - fs * 0.6, y0 = fs * 2, th = topH - y0 - fs * 0.2;
+      ctx.fillStyle = '#f4f4f0'; roundRect(ctx, x0, y0, tw, th, 8); ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 2; ctx.stroke();
+      // one well every 10 s, until the first drop that stays orange-brown
+      const need = Bio.phTime(y.pH), last = Math.ceil(need / PHEXP.sample - 1e-9);
+      const n = Math.min(Math.floor(s.t / PHEXP.sample), last, 60);
+      const cols = 15, r = Math.max(2, Math.min(tw / cols, th / 4) * 0.36);
+      for (let i = 0; i < 60; i++) {
+        const cx = x0 + tw / cols * (i % cols + 0.5), cy = y0 + th / 4 * (Math.floor(i / cols) + 0.5);
+        const taken = i < n;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = taken && (i + 1) * PHEXP.sample < need - 1e-9 ? '#1b2257' : '#c9801f'; ctx.globalAlpha = taken ? 1 : 0.22; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#888'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      label(ctx, 'Spotting tile: iodine + one drop every 10 s', x0 + tw / 2, fs * 0.9, C.ink, { fs: fs * 0.78 });
+    }
+    if (ov.set) {
+      const n = s.set.length, slot = (w - fs) / n, tw = Math.min(fs * 1.7, slot * 0.4), ty = topH + fs * 1.4, th = Math.max(12, h - ty - fs * 3.2);
+      s.set.forEach((q, i) => {
+        const x = fs / 2 + slot * (i + 0.5);
+        label(ctx, `pH ${q.pH}`, x, ty - fs * 0.7, C.ink, { fs: fs * 0.78, weight: 750 });
+        drawTube(ctx, x, ty, tw, th, this.colour(q), C);
+        if (ov.values) label(ctx, this.result(q), x, ty + th + fs * 0.8, C.ink, { fs: fs * 0.72 });
+      });
+    }
+    if (ov.eq) label(ctx, y.done !== null ? `rate = 1 ÷ time = 1 ÷ ${fx(y.done, 0)} s = ${sf(Bio.rate(y.done), 2)} per second` : 'Blue-black = starch still there · orange-brown = starch all digested', w / 2, h - fs * 0.7, C.ink, { fs: fs * 0.82 });
+  },
+  drawGraph(cv, id, C) {
+    const rows = App.rows[this.id] || [];
+    const top = Math.max(1 / PHEXP.t7, ...rows.map(r => r.rate));
+    const o = { xLabel: 'pH', yLabel: 'Rate = 1 ÷ time (1/s)', xMin: 2, xMax: 12, yMax: niceCeil(top * 1.2), series: [], points: rows.map(r => ({ x: r.pH, y: r.rate, color: C.a })), lines: [], notes: [] };
+    if (new Set(rows.map(r => r.pH)).size >= 4) {
+      const m = v => Bio.phRate(v) / PHEXP.t7;
+      const k = rows.reduce((a, r) => a + r.rate * m(r.pH), 0) / rows.reduce((a, r) => a + m(r.pH) ** 2, 0);
+      const pts = []; for (let v = 3; v <= 11; v += 0.1) pts.push([v, k * m(v)]);
+      o.series.push({ pts, color: C.a, width: 2.5, fit: true });
+      o.lines.push({ x1: PHEXP.opt, y1: 0, x2: PHEXP.opt, y2: k * m(PHEXP.opt), color: C.muted, dash: [5, 5], fit: true });
+      o.notes.push({ text: 'optimum ≈ pH 7', color: C.ink, fit: true }, { text: 'Slower on both sides', color: C.ink, fit: true });
+    }
+    if (!rows.length) o.message = 'Run the tubes, then press Record';
+    plot(cv, o);
+  },
+  readouts() {
+    const q = this.s.you;
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'pH', unit: '', vals: [fx(q.pH, 1)] },
+      { label: 'Time to digest starch', unit: 's', vals: [q.done !== null ? fx(q.done, 0) : '—'] },
+      { label: 'Rate = 1 ÷ time', unit: '1/s', vals: [q.done !== null ? sf(1 / q.done, 2) : '—'] },
+    ] };
+  },
+  record() {
+    const over = this.s.t >= PHEXP.maxTime;
+    const seen = new Set((App.rows[this.id] || []).map(r => [r.pH, r.time].join('|')));
+    const done = this.tubes().filter(q => q.done !== null || over);
+    if (!done.length) return 'Wait until at least one tube has changed colour';
+    const out = [];
+    for (const q of done) {
+      const id = [q.pH, q.done].join('|');
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({ pH: q.pH, time: q.done, rate: q.done === null ? 0 : 1 / q.done });
+    }
+    return out.length ? out : 'These readings are already in the table';
+  },
+});
+
+/* ---------------------------------------------------------------------
+   RP7: REACTION TIME, RULER DROP
+   --------------------------------------------------------------------- */
+const REACT = {
+  sd: 2.2,        // spread of catch distances between attempts (cm)
+  slow: 5,        // the fall is shown this many times slower
+  factors: {
+    practice: { name: 'Practice', conds: [['first', 'First goes', 20], ['after', 'After practice', 15]] },
+    hand: { name: 'Which hand', conds: [['dom', 'Dominant hand', 15], ['other', 'Other hand', 18]] },
+    noise: { name: 'Distraction', conds: [['quiet', 'Quiet room', 15], ['talk', 'Talking as well', 21]] },
+  },
+};
+
+Object.assign(Bio, {
+  // t = √(2d ÷ g), with the catch distance given in cm and changed to metres.
+  reactionTime(cm) { return Math.sqrt(2 * (cm / 100) / SETTINGS.g); },
+});
+
+register({
+  id: 'reaction',
+  topic: 'Homeostasis and response',
+  title: 'Reaction time: ruler drop',
+  equationShort: 't = √(2d ÷ g)',
+  status: 'ready',
+  order: 7,
+  rp: rpText(7),
+  rpName: 'Reaction time',
+  stepSize: 0.2,
+
+  defaults: { factor: 'practice', cond: 'first', d: 15 },
+  controls: [
+    { type: 'select', key: 'factor', label: 'Factor being tested', options: Object.entries(REACT.factors).map(([k, f]) => [k, f.name]), reset: true },
+    { type: 'select', key: 'cond', label: 'This set of drops', options: e => REACT.factors[e.p.factor].conds.map(c => [c[0], c[1]]), reset: true },
+    { type: 'slider', key: 'd', label: 'Convert a catch distance', unit: 'cm', min: 1, max: 40, step: 0.5, dp: 1 },
+    { type: 'button', label: 'Drop 5 times and record all', onClick: e => e.dropMany(5) },
+  ],
+  runLabels: ['▶ Drop ruler', '⏸ Pause'],
+  overlays: [
+    { key: 'calc', label: 'Calculation', on: true },
+    { key: 'list', label: 'Last attempts', on: true },
+    { key: 'eq', label: 'Explanation', on: true },
+  ],
+  graphs: [{ id: 'conv', label: 'Time against distance' }, { id: 'tries', label: 'Time for each attempt' }],
+
+  keyIdea: 'Reaction time is the time between a stimulus (seeing the ruler move) and your response (closing your fingers). The further the ruler falls, the longer your reaction time. It <b>varies between attempts</b>, so repeat many times and use the <b>mean</b>. To test a factor, change only that factor.',
+  mistake: '“My reaction time is the same every time.” No: it changes from one attempt to the next. A <b>single attempt is not reliable</b>: one lucky or distracted catch can be far from your usual time. “Twice the distance means twice the time.” No: t = √(2d ÷ g), so four times the distance gives twice the time.',
+  assumptions: [
+    'The ruler falls freely from rest with g = 9.8 m/s²: d = ½ g t², the same motion ideas as in physics. Air resistance is ignored.',
+    'The catch distances are random numbers around a typical value for each condition. They are not real people’s results.',
+    'The size of each factor’s effect is chosen to show the method. It is not a measured result.',
+    'The same person catches with the same arm position each time, and cannot predict when the ruler will be dropped.',
+  ],
+  equations: [
+    { sym: 't = √(2d ⁄ g)', words: 'reaction time = square root of (2 × catch distance ÷ gravitational acceleration)', units: 't in seconds · d in metres · g = 9.8 m/s²' },
+    { sym: 'mean = total ⁄ number', words: 'mean reaction time of repeated attempts', units: 's' },
+  ],
+  eqBar: ['t = √(2d ⁄ g)', 'g = 9.8 m/s²'],
+  predict: [
+    { q: 'You catch the ruler once. Will you catch it at the same mark next time?', a: 'Probably not. Reaction time varies, so one attempt is not reliable.', setup: p => Object.assign(p, { factor: 'practice', cond: 'first' }) },
+    { q: 'Will practice change your reaction time?', a: 'In this model, yes: it gets shorter on average. Compare the means of many drops, not single catches.', setup: p => Object.assign(p, { factor: 'practice', cond: 'after' }) },
+    { q: 'The ruler falls 30 cm instead of 15 cm. Is the reaction time twice as long?', a: 'No: about 1.4 times as long (0.247 s against 0.175 s), because the ruler speeds up as it falls.', setup: p => Object.assign(p, { d: 30 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'factor', label: 'Factor' },
+      { key: 'cond', label: 'Condition' },
+      { key: 'n', label: 'Attempt', fmt: v => String(v) },
+      { key: 'd', label: 'Catch distance', unit: 'cm', fmt: v => fx(v, 1) },
+      { key: 't', label: 'Reaction time', unit: 's', fmt: v => fx(v, 3) },
+    ],
+    hint: 'Distance to the nearest 0.5 cm. Reaction time to 3 decimal places (s). Use at least 5 attempts for each condition, then find the mean.',
+  },
+
+  reset() { this.s = { t: 0, drop: null }; },
+  catchDistance() {
+    const mean = REACT.factors[this.p.factor].conds.find(c => c[0] === this.p.cond)[2];
+    const z = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+    return clamp(Math.round((mean + z * REACT.sd) * 2) / 2, 5, 40);
+  },
+  newDrop() {
+    const d = this.catchDistance();
+    return { d, T: Bio.reactionTime(d), factor: this.p.factor, cond: this.p.cond, recorded: false };
+  },
+  beforeRun() { if (!this.s.drop) { this.s.drop = this.newDrop(); this.s.t = 0; } },
+  step(dt) {
+    this.beforeRun();
+    this.s.t = Math.min(this.s.drop.T, this.s.t + dt / REACT.slow);
+    if (this.finished() && this.p.d !== this.s.drop.d) setParam(this, 'd', this.s.drop.d);   // the converter shows this catch
+  },
+  finished() { return !!this.s.drop && this.s.t >= this.s.drop.T - 1e-9; },
+  clock() { return this.s.drop ? `fall: ${fx(this.s.t, 3)} s` : ''; },
+  row(q) {
+    const factor = REACT.factors[q.factor], cond = factor.conds.find(c => c[0] === q.cond)[1];
+    const n = (App.rows[this.id] || []).filter(r => r.factorKey === q.factor && r.condKey === q.cond).length + 1;
+    return { factor: factor.name, factorKey: q.factor, cond, condKey: q.cond, n, d: q.d, t: q.T };
+  },
+  dropMany(k) {
+    App.running = false;
+    for (let i = 0; i < k; i++) {
+      const q = this.newDrop();
+      App.rows[this.id].push(this.row(q));
+      q.recorded = true;
+      this.s = { t: q.T, drop: q };
+    }
+    setParam(this, 'd', this.s.drop.d);
+    renderTable(); updateRunButton(); toast(`Recorded ${k} attempts`);
+  },
+  onParam(key) {
+    if (key === 'factor') this.p.cond = REACT.factors[this.p.factor].conds[0][0];
+  },
+  mean(cond) {
+    const list = (App.rows[this.id] || []).filter(r => r.factorKey === this.p.factor && r.condKey === cond);
+    return { n: list.length, t: list.length ? list.reduce((a, r) => a + r.t, 0) / list.length : NaN };
+  },
+
+  drawDiagram(ctx, w, h, C) {
+    const s = this.s, ov = this.ov, fs = App.fs, q = s.drop;
+    const fallen = q ? Math.min(q.d, 0.5 * SETTINGS.g * s.t * s.t * 100) : 0;   // cm
+    const fy = h * 0.5, px = Math.max(1, (h - fy - fs * 2.4) / 40);              // pixels per cm
+    const rx = w * 0.2, rw = Math.max(fs * 2.2, 26), zero = fy + fallen * px;
+    // the ruler (0 mark starts level with the fingers)
+    ctx.save(); ctx.beginPath(); ctx.rect(0, fs * 1.9, w, h - fs * 1.9); ctx.clip();
+    ctx.fillStyle = '#f2d98a'; ctx.fillRect(rx - rw / 2, zero - 60 * px, rw, 60 * px + 6); ctx.strokeStyle = '#6b551c'; ctx.lineWidth = 2; ctx.strokeRect(rx - rw / 2, zero - 60 * px, rw, 60 * px + 6);
+    ctx.fillStyle = '#222'; ctx.font = `600 ${fs * 0.65}px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let cm = 0; cm <= 60; cm++) {
+      const y = zero - cm * px, major = cm % 5 === 0;
+      ctx.strokeStyle = '#333'; ctx.lineWidth = 1; line(ctx, rx - rw / 2, y, rx - rw / 2 + (major ? rw * 0.38 : rw * 0.2), y);
+      if (major) ctx.fillText(String(cm), rx + rw / 2 - 3, y);
+    }
+    ctx.restore();
+    // thumb and first finger
+    const open = !q || s.t < q.T - 1e-9 ? fs * 0.7 : 0;
+    ctx.fillStyle = '#e3ac85'; ctx.strokeStyle = '#8c5a3a'; ctx.lineWidth = 2;
+    for (const side of [-1, 1]) {
+      const x = rx + side * (rw / 2 + open);
+      roundRect(ctx, side < 0 ? x - fs * 3.2 : x, fy - fs * 0.45, fs * 3.2, fs * 1.1, fs * 0.5); ctx.fill(); ctx.stroke();
+    }
+    label(ctx, !q ? 'Fingers level with 0 cm' : this.finished() ? `Caught at ${fx(q.d, 1)} cm` : 'Falling… (shown 5× slower)', rx, fs * 0.9, C.ink, { weight: 800, fs: fs * 0.85 });
+    const tx = w * 0.38;
+    if (ov.calc) {
+      const d = this.p.d, t = Bio.reactionTime(d);
+      label(ctx, `Converter: d = ${fx(d, 1)} cm = ${fx(d / 100, 3)} m`, tx, fs * 2.6, C.ink, { align: 'left', fs: fs * 0.85 });
+      label(ctx, `t = √(2 × ${fx(d / 100, 3)} ÷ 9.8)`, tx, fs * 4.1, C.ink, { align: 'left', fs: fs * 0.85 });
+      label(ctx, `t = ${fx(t, 3)} s`, tx, fs * 5.8, C.vel, { align: 'left', fs: fs * 1.2, weight: 800 });
+    }
+    if (ov.list) {
+      const rows = (App.rows[this.id] || []).filter(r => r.factorKey === this.p.factor && r.condKey === this.p.cond);
+      const last = rows.slice(-5), m = this.mean(this.p.cond);
+      const y0 = fs * 7.6, gap = Math.min(fs * 1.35, (h - y0 - fs * 4) / 5);
+      if (last.length && gap > fs * 0.8) last.forEach((r, i) => label(ctx, `attempt ${r.n}: ${fx(r.d, 1)} cm → ${fx(r.t, 3)} s`, tx, y0 + i * gap, C.muted, { align: 'left', fs: fs * 0.75 }));
+      label(ctx, m.n ? `mean of ${m.n}: ${fx(m.t, 3)} s` : 'no recorded attempts yet', tx, h - fs * 2.5, C.ink, { align: 'left', fs: fs * 0.9, weight: 800 });
+    }
+    if (ov.eq) label(ctx, 'Reaction time varies: one attempt is not reliable', w - fs * 0.5, h - fs * 0.8, C.ink, { align: 'right', fs: fs * 0.8 });
+  },
+  drawGraph(cv, id, C) {
+    const all = (App.rows[this.id] || []).filter(r => r.factorKey === this.p.factor);
+    const conds = REACT.factors[this.p.factor].conds, col = k => (k === conds[0][0] ? C.a : C.b);
+    if (id === 'conv') {
+      const pts = []; for (let d = 0; d <= 40; d += 0.25) pts.push([d, Bio.reactionTime(d)]);
+      const o = { xLabel: 'Catch distance (cm)', yLabel: 'Reaction time (s)', xMax: 40, yMax: 0.3,
+        series: [{ pts, color: C.ink, width: 2, fit: true }],
+        points: all.map(r => ({ x: r.d, y: r.t, color: col(r.condKey) })).concat({ x: this.p.d, y: Bio.reactionTime(this.p.d), color: C.vel, dot: true }),
+        notes: [{ text: `Green dot: ${fx(this.p.d, 1)} cm → ${fx(Bio.reactionTime(this.p.d), 3)} s`, color: C.vel }, { text: 'Curve: t = √(2d ÷ 9.8)', color: C.ink, fit: true }] };
+      plot(cv, o);
+      return;
+    }
+    const n = Math.max(10, ...all.map(r => r.n));
+    const o = { xLabel: 'Attempt number', yLabel: 'Reaction time (s)', xMax: n + 1, yMax: 0.35, points: all.map(r => ({ x: r.n, y: r.t, color: col(r.condKey) })), lines: [], notes: [] };
+    conds.forEach(([k, name]) => {
+      const m = this.mean(k);
+      if (!m.n) return;
+      o.notes.push({ text: `${k === conds[0][0] ? 'Blue' : 'Orange'}: ${name}`, color: col(k) });
+      if (m.n >= 3) o.lines.push({ x1: 0, y1: m.t, x2: n + 1, y2: m.t, color: col(k), width: 2.5, fit: true, label: `mean ${fx(m.t, 3)} s` });
+    });
+    if (!all.length) o.message = 'Drop the ruler several times and record';
+    plot(cv, o);
+    if (o.lines.length) App.revealKind = 'mean lines';
+  },
+  readouts() {
+    const conds = REACT.factors[this.p.factor].conds, q = this.s.drop, done = this.finished();
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Last catch', unit: 'cm', vals: [done ? fx(q.d, 1) : '—'] },
+      { label: 'Last time', unit: 's', vals: [done ? fx(q.T, 3) : '—'] },
+      ...conds.map(([k, name]) => { const m = this.mean(k); return { label: `Mean: ${name}`, unit: 's', vals: [m.n ? fx(m.t, 3) : '—'] }; }),
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Press “Drop ruler” first';
+    if (this.s.drop.recorded) return 'This attempt is already in the table';
+    this.s.drop.recorded = true;
+    return [this.row(this.s.drop)];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   RP8: PLANT RESPONSES  (Biology only)
+   --------------------------------------------------------------------- */
+const PLANT = { days: 5, perSecond: 0.8, photo: [55, 1.5], root: [90, 1.2], shoot: [80, 1.8] };
+
+Object.assign(Bio, {
+  // Angle (degrees) turned after some days: quick at first, then levelling off.
+  bend(days, [max, tau]) { return max * (1 - Math.exp(-days / tau)); },
+});
+
+register({
+  id: 'tropism',
+  topic: 'Homeostasis and response',
+  title: 'Plant responses: light and gravity',
+  equationShort: 'tropisms',
+  status: 'ready',
+  order: 8,
+  rp: rpText(8),
+  rpName: 'Plant responses',
+  bioOnly: true,
+  stepSize: 0.625,
+
+  defaults: { days: 0, light: 'right' },
+  controls: [
+    { type: 'slider', key: 'days', label: 'Days after setting up', unit: '', min: 0, max: 5, step: 0.5, dp: 1, fmt: v => `day ${fx(v, 1)}` },
+    { type: 'select', key: 'light', label: 'Light for tray A', options: [['right', 'From the right'], ['left', 'From the left'], ['above', 'From above'], ['dark', 'No light (dark)']] },
+    { type: 'button', label: 'Record days 0 to 5', onClick: e => e.recordAll() },
+  ],
+  runLabels: ['▶ Grow', '⏸ Pause'],
+  overlays: [
+    { key: 'auxin', label: 'Auxin', on: false },
+    { key: 'labels', label: 'Labels', on: true },
+    { key: 'eq', label: 'Explanation', on: true },
+  ],
+  graphs: [{ id: 'angle', label: 'Angle turned against days' }],
+
+  keyIdea: 'Shoots grow <b>towards light</b> (positive phototropism). Roots grow <b>downwards, with gravity</b> (positive gravitropism, also called geotropism). Shoots grow upwards, against gravity. The hormone <b>auxin</b> spreads unevenly: in a shoot more collects on the shaded side, those cells grow longer, and the shoot bends towards the light.',
+  mistake: '“Roots grow upwards.” No: roots grow <b>down</b>, towards water and minerals, even if the seedling is turned on its side. “Shoots grow towards the dark.” No: shoots grow <b>towards the light</b>, so the leaves can photosynthesise. Seedlings in the dark grow tall, thin and pale, but they are not seeking darkness.',
+  assumptions: [
+    'The angles and lengths are a model of newly germinated seedlings, all behaving the same.',
+    'Tray B is turned on its side and kept in the dark, so only gravity affects it.',
+    'Water and temperature are the same for both trays.',
+    'Auxin acts differently in shoots (more auxin, more growth) and roots (more auxin, less growth).',
+  ],
+  equations: [
+    { sym: 'phototropism', words: 'growth in response to light: shoots grow towards it', units: 'angle from vertical in degrees (°)' },
+    { sym: 'gravitropism', words: 'growth in response to gravity (geotropism): roots grow down, shoots grow up', units: 'angle from horizontal in degrees (°)' },
+  ],
+  eqBar: ['phototropism: light', 'gravitropism: gravity'],
+  predict: [
+    { q: 'Light comes from the right. Which way will the shoots in tray A grow?', a: 'They bend to the right, towards the light (positive phototropism).', setup: p => Object.assign(p, { light: 'right' }) },
+    { q: 'Tray B is on its side. Which way will the roots grow?', a: 'Downwards, with gravity (positive gravitropism). The shoots turn upwards.', setup: p => Object.assign(p, { light: 'right' }) },
+    { q: 'What happens to tray A kept in the dark?', a: 'The shoots grow straight up, tall, thin and pale. They do not bend.', setup: p => Object.assign(p, { light: 'dark' }) },
+  ],
+  table: {
+    columns: [
+      { key: 'day', label: 'Day', fmt: v => fx(v, 1) },
+      { key: 'light', label: 'Light on tray A' },
+      { key: 'a', label: 'A: shoot angle to light', unit: '°', fmt: v => fx(v, 0) },
+      { key: 'b', label: 'B: root turned down', unit: '°', fmt: v => fx(v, 0) },
+      { key: 'c', label: 'B: shoot turned up', unit: '°', fmt: v => fx(v, 0) },
+      { key: 'len', label: 'A: shoot length', unit: 'mm', fmt: v => fx(v, 0) },
+    ],
+    hint: 'Angles to the nearest degree, lengths to the nearest mm. In class, measure several seedlings and take a mean.',
+  },
+
+  reset() { this.s = { day: 0 }; this.p.days = 0; syncControls(); },
+  step(dt) { this.s.day = Math.min(PLANT.days, this.s.day + dt * PLANT.perSecond); setParam(this, 'days', this.s.day); },
+  finished() { return this.s.day >= PLANT.days - 1e-9; },
+  onParam(key) { if (key === 'days') this.s.day = this.p.days; },
+  clock() { return `day ${fx(this.s.day, 1)}`; },
+  at(day) {
+    const side = this.p.light === 'right' || this.p.light === 'left';
+    return {
+      day, light: { right: 'from the right', left: 'from the left', above: 'from above', dark: 'dark' }[this.p.light],
+      a: side ? Bio.bend(day, PLANT.photo) : 0,
+      b: Bio.bend(day, PLANT.root), c: Bio.bend(day, PLANT.shoot),
+      len: 8 + day * (this.p.light === 'dark' ? 9 : 6),
+    };
+  },
+  recordAll() {
+    const have = new Set((App.rows[this.id] || []).map(r => r.day + r.light));
+    const rows = [0, 1, 2, 3, 4, 5].map(d => this.at(d)).filter(r => !have.has(r.day + r.light));
+    App.rows[this.id].push(...rows); renderTable();
+    toast(rows.length ? `Recorded ${rows.length} readings` : 'These readings are already in the table');
+  },
+
+  // A growing shoot or root: starts at (x, y) heading at angle a0 and turns to a0 + turn (radians).
+  strand(ctx, x, y, a0, turn, len, width, color) {
+    const n = 14, pts = [[x, y]];
+    for (let i = 1; i <= n; i++) {
+      const a = a0 + turn * Math.min(1, i / (n * 0.7));
+      x += Math.cos(a) * len / n; y += Math.sin(a) * len / n; pts.push([x, y]);
+    }
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.stroke();
+    return { x, y, pts };
+  },
+  drawDiagram(ctx, w, h, C) {
+    const s = this.s, p = this.p, ov = this.ov, fs = App.fs, q = this.at(s.day), rad = Math.PI / 180;
+    const half = w / 2, dark = p.light === 'dark';
+    const soil = h * 0.68, unit = Math.max(0.8, Math.min((soil - fs * 4.5) / 55, half / 150));   // pixels per mm
+    label(ctx, dark ? 'Tray A: upright, in the dark' : `Tray A: upright, light ${q.light}`, half / 2, fs * 0.9, C.ink, { weight: 800, fs: fs * 0.85 });
+    label(ctx, 'Tray B: on its side, in the dark', half * 1.5, fs * 0.9, C.ink, { weight: 800, fs: fs * 0.85 });
+    // tray A
+    const green = dark ? '#cfc65a' : '#2e9e4f';
+    ctx.fillStyle = '#7a5a3a'; ctx.fillRect(half * 0.18, soil, half * 0.64, fs * 0.9);
+    const turn = (p.light === 'left' ? -1 : 1) * q.a * rad;
+    for (const f of [0.32, 0.5, 0.68]) {
+      const x = half * f;
+      this.strand(ctx, x, soil, Math.PI / 2, 0, Math.min(q.len * 0.7 * unit, h - soil - fs * 2.2), 2.5, '#d9cdb0');   // root
+      const tip = this.strand(ctx, x, soil, -Math.PI / 2, turn, q.len * unit, dark ? 2.5 : 4, green);
+      ctx.fillStyle = green;
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(tip.x + d * fs * 0.32, tip.y - 2, fs * 0.36, fs * 0.17, d * -0.5, 0, Math.PI * 2); ctx.fill(); }
+      if (ov.auxin && q.a > 1) {    // more auxin on the shaded side of the shoot
+        ctx.fillStyle = C.friction;
+        tip.pts.slice(3, 11).forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px + (p.light === 'left' ? 4 : -4), py, 2.6, 0, Math.PI * 2); ctx.fill(); });
+      }
+    }
+    if (p.light !== 'dark') {
+      const lx = p.light === 'left' ? fs * 1.2 : p.light === 'right' ? half - fs * 1.2 : half / 2, ly = p.light === 'above' ? fs * 2.8 : soil - (soil - fs * 4) * 0.5;
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(lx, ly, fs * 0.8, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.stroke();
+      const dx = p.light === 'left' ? 1 : p.light === 'right' ? -1 : 0;
+      for (const o of [-0.8, 0, 0.8]) arrow(ctx, lx + dx * fs + (dx ? 0 : o * fs), ly + (dx ? o * fs : fs), lx + dx * fs * 2.6 + (dx ? 0 : o * fs), ly + (dx ? o * fs : fs * 2.4), '#e6a800', { width: 2 });
+    }
+    // tray B: soil on its side, seedlings start horizontal
+    ctx.fillStyle = '#000'; ctx.globalAlpha = 0.12; ctx.fillRect(half + 4, fs * 1.9, half - 8, h - fs * 4); ctx.globalAlpha = 1;
+    const bx = half * 1.5, top = fs * 3, bot = h - fs * 3.2;
+    ctx.fillStyle = '#7a5a3a'; ctx.fillRect(bx - fs * 0.45, top, fs * 0.9, bot - top);
+    for (const f of [0.28, 0.66]) {
+      const y = top + (bot - top) * f;
+      const len = Math.min(q.len * unit, half * 0.4);
+      this.strand(ctx, bx + fs * 0.45, y, 0, q.b * rad, len * 0.85, 2.5, '#d9cdb0');          // root: curves down
+      const tip = this.strand(ctx, bx - fs * 0.45, y, Math.PI, q.c * rad, len, 3, '#cfc65a');  // shoot: curves up
+      ctx.fillStyle = '#cfc65a'; ctx.beginPath(); ctx.ellipse(tip.x, tip.y, fs * 0.36, fs * 0.2, 0.6, 0, Math.PI * 2); ctx.fill();
+    }
+    if (ov.labels) {
+      label(ctx, 'shoot', bx - Math.min(q.len * unit, half * 0.4) - fs * 0.6, top + (bot - top) * 0.46, C.ink, { fs: fs * 0.75 });
+      label(ctx, 'root', bx + Math.min(q.len * unit, half * 0.4) + fs * 0.6, top + (bot - top) * 0.46, C.ink, { fs: fs * 0.75 });
+      label(ctx, `shoot angle to light: ${fx(q.a, 0)}°`, half / 2, h - fs * 2.2, C.ink, { fs: fs * 0.8, weight: 750 });
+      label(ctx, `root down ${fx(q.b, 0)}° · shoot up ${fx(q.c, 0)}°`, half * 1.5, h - fs * 2.2, C.ink, { fs: fs * 0.8, weight: 750 });
+    }
+    arrow(ctx, w - fs, fs * 2.6, w - fs, fs * 5, C.ink, { width: 3 });
+    label(ctx, 'gravity', w - fs * 1.6, fs * 3.4, C.ink, { align: 'right', fs: fs * 0.72 });
+    if (ov.eq) label(ctx, ov.auxin ? 'Purple: auxin gathers on the shaded side, which grows faster' : 'Shoots grow towards light · roots grow down with gravity', w / 2, h - fs * 0.7, C.ink, { fs: fs * 0.82 });
+  },
+  drawGraph(cv, id, C) {
+    const rows = App.rows[this.id] || [];
+    const sets = [['a', 'A: shoot towards light', C.a, PLANT.photo], ['b', 'B: root down', C.b, PLANT.root], ['c', 'B: shoot up', C.vel, PLANT.shoot]];
+    const o = { xLabel: 'Time (days)', yLabel: 'Angle turned (°)', xMax: 5.2, yMax: 100, series: [], points: [], notes: [] };
+    for (const [k, name, color, m] of sets) {
+      rows.forEach(r => o.points.push({ x: r.day, y: r[k], color }));
+      if (new Set(rows.map(r => r.day)).size >= 3) {
+        const pts = []; for (let d = 0; d <= 5; d += 0.1) pts.push([d, k === 'a' && !rows.some(r => r.a > 0) ? 0 : Bio.bend(d, m)]);
+        o.series.push({ pts, color, width: 2.5, fit: true });
+      }
+      o.notes.push({ text: name, color });
+    }
+    if (!rows.length) o.message = 'Grow the seedlings and record';
+    plot(cv, o);
+  },
+  readouts() {
+    const q = this.at(this.s.day);
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Day', unit: '', vals: [fx(q.day, 1)] },
+      { label: 'A: shoot to light', unit: '°', vals: [fx(q.a, 0)] },
+      { label: 'B: root down', unit: '°', vals: [fx(q.b, 0)] },
+      { label: 'B: shoot up', unit: '°', vals: [fx(q.c, 0)] },
+      { label: 'A: shoot length', unit: 'mm', vals: [fx(q.len, 0)] },
+    ] };
+  },
+  record() {
+    const q = this.at(Math.round(this.s.day * 10) / 10);
+    if ((App.rows[this.id] || []).some(r => r.day === q.day && r.light === q.light)) return 'This reading is already in the table';
+    return [q];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   RP9: FIELD INVESTIGATIONS, QUADRATS AND TRANSECT
+   --------------------------------------------------------------------- */
+const FIELD = { w: 20, h: 15, transect: [0, 5, 10, 15, 20, 25, 30] };
+const daisies = n => n + (n === 1 ? ' daisy' : ' daisies');
+
+// Repeatable random numbers, so the field stays the same until "New field" is pressed.
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+Object.assign(Bio, {
+  // One 1 m² quadrat: n daisies, each covering a 2 × 2 patch of the 100 small squares.
+  quadrat(n, rnd) {
+    const covered = new Set(), plants = [];
+    for (let i = 0; i < n; i++) {
+      const x = Math.floor(rnd() * 9), y = Math.floor(rnd() * 9);
+      plants.push([x, y]);
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) covered.add((y + dy) * 10 + x + dx);
+    }
+    return { n, plants, covered, cover: covered.size };
+  },
+  makeField(seed) {
+    const rnd = seeded(seed), cells = [];
+    for (let y = 0; y < FIELD.h; y++) for (let x = 0; x < FIELD.w; x++) {
+      const mean = 1 + 8 * (x / (FIELD.w - 1)) ** 1.5;       // daisies are crowded towards one end
+      cells.push(Bio.quadrat(Math.max(0, Math.round(mean + (rnd() - 0.5) * 5)), rnd));
+    }
+    return { seed, cells, total: cells.reduce((a, c) => a + c.n, 0) };
+  },
+  // estimated population = total area ÷ area sampled × number counted
+  population(totalArea, areaSampled, counted) { return totalArea / areaSampled * counted; },
+  transectLight(m) { return Math.round((2000 + 18000 * (1 - Math.exp(-m / 9))) / 100) * 100; },
+  transectCount(m) { return Math.round(1 + 11 * (1 - Math.exp(-m / 12))); },
+});
+
+register({
+  id: 'field',
+  topic: 'Ecology',
+  title: 'Field investigations: quadrats and transects',
+  equationShort: 'N = mean × area',
+  status: 'ready',
+  order: 9,
+  rp: rpText(9),
+  rpName: 'Field investigations',
+  noRun: true,
+
+  defaults: { view: 'quad', x: 9, y: 7, m: 0 },
+  seed: 7,   // which field: kept here, not in the settings, so it survives Predict and reopening
+  views: [{ key: 'view', label: 'Method', items: [['quad', 'Random quadrats'], ['transect', 'Transect']],
+    note: e => e.p.view === 'quad'
+      ? 'Field 20 m × 15 m = 300 m². Quadrat 1 m². Use <b>random coordinates</b>: choosing the spot yourself is biased.'
+      : 'A 30 m tape from the base of a tree (shade) into open ground (light). A 1 m² quadrat every 5 m.' }],
+  controls: [
+    { type: 'slider', key: 'x', label: 'Move quadrat: x', unit: 'm', min: 0, max: 19, step: 1, dp: 0, showIf: e => e.p.view === 'quad' },
+    { type: 'slider', key: 'y', label: 'Move quadrat: y', unit: 'm', min: 0, max: 14, step: 1, dp: 0, showIf: e => e.p.view === 'quad' },
+    { type: 'buttons', label: 'Fair sampling', showIf: e => e.p.view === 'quad', items: [
+      { label: '🎲 Random coordinates', onClick: e => e.randomPlace() },
+      { label: 'Record 10 random', onClick: e => e.sample(10) },
+      { label: 'New field', onClick: e => e.newField() },
+    ] },
+    { type: 'slider', key: 'm', label: 'Distance from the tree', unit: 'm', min: 0, max: 30, step: 5, dp: 0, showIf: e => e.p.view === 'transect' },
+    { type: 'button', label: 'Record the whole transect', showIf: e => e.p.view === 'transect', onClick: e => e.recordTransect() },
+  ],
+  overlays: [
+    { key: 'zoom', label: 'Close-up', on: true },
+    { key: 'true', label: 'True count', on: false },
+    { key: 'eq', label: 'Calculation', on: true },
+  ],
+  graphs: [
+    { id: 'est', label: 'Estimate against number of quadrats', showIf: e => e.p.view === 'quad' },
+    { id: 'dist', label: 'Daisies against distance', showIf: e => e.p.view === 'transect' },
+    { id: 'light', label: 'Daisies against light', showIf: e => e.p.view === 'transect' },
+  ],
+
+  keyIdea: 'To estimate a population, count the plants in quadrats placed at <b>random coordinates</b>, find the mean per m², and multiply by the total area. <b>More quadrats</b> give a more reliable estimate. A <b>transect</b> is a line of quadrats used to see how distribution changes with a factor such as light.',
+  mistake: '“Random sampling means choosing where to sample.” No: if you choose, you may pick crowded or easy places. Use <b>random numbers</b> for the coordinates. “A small sample always gives an accurate result.” No: two or three quadrats can be far out. Take many and use the mean.',
+  assumptions: [
+    'The field and daisy numbers are made up. Daisies are more crowded towards one end, so position matters.',
+    'Each daisy covers 4 of the 100 small squares, and plants can overlap. Percentage cover is the number of small squares with daisy in them.',
+    'Population is estimated from the number of plants. Percentage cover alone does not give a number of plants.',
+    'On the transect, only light changes. In a real habitat water, soil and trampling may change too.',
+  ],
+  equations: [
+    { sym: 'mean = total ⁄ quadrats', words: 'mean number of daisies in each 1 m² quadrat', units: 'daisies per m²' },
+    { sym: 'N = mean × area', words: 'estimated population = total area ÷ area sampled × number counted', units: 'area in m² · N = number of daisies' },
+    { sym: '% cover', words: 'number of the 100 small squares that contain daisy', units: '%' },
+  ],
+  eqBar: ['N = mean × total area', '% cover = squares with daisy ⁄ 100'],
+  predict: [
+    { q: 'You may put the quadrat wherever you like. Will your estimate be fair?', a: 'Probably not. People tend to pick crowded or interesting patches. Use random coordinates.', setup: p => Object.assign(p, { view: 'quad', x: 19, y: 7 }) },
+    { q: 'Will 2 random quadrats give as good an estimate as 20?', a: 'Usually not. A small sample can be far from the true count by chance.', setup: p => Object.assign(p, { view: 'quad' }) },
+    { q: 'Walking from the shade of a tree into the open, what happens to the number of daisies?', a: 'In this model it increases: daisies grow better where there is more light.', setup: p => Object.assign(p, { view: 'transect', m: 0 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'how', label: 'Sampling' },
+      { key: 'at', label: 'Position' },
+      { key: 'lux', label: 'Light', unit: 'lux', fmt: v => v === null ? '—' : String(v) },
+      { key: 'n', label: 'Daisies in 1 m²', fmt: v => String(v) },
+      { key: 'cover', label: 'Cover', unit: '%', fmt: v => fx(v, 0) },
+    ],
+    hint: 'Count whole plants. Position is (x, y) in metres, or the distance along the transect.',
+  },
+
+  reset() {
+    if (!this.field || this.field.seed !== this.seed) this.field = Bio.makeField(this.seed);
+    this.s = { t: 0, random: false };
+  },
+  step() {},
+  finished() { return false; },
+  clock() { return ''; },
+  cell(x, y) { return this.field.cells[y * FIELD.w + x]; },
+  tq(m) { const rnd = seeded(1000 + m); return Bio.quadrat(Bio.transectCount(m), rnd); },
+  onParam(key) { if (key === 'x' || key === 'y') this.s.random = false; },
+  randomPlace() {
+    setParam(this, 'x', Math.floor(Math.random() * FIELD.w));
+    setParam(this, 'y', Math.floor(Math.random() * FIELD.h));
+    this.s.random = true;
+  },
+  row(random) {
+    const q = this.cell(this.p.x, this.p.y);
+    return { mode: 'quad', how: random ? 'random' : 'chosen', at: `(${this.p.x}, ${this.p.y})`, lux: null, n: q.n, cover: q.cover };
+  },
+  sample(k) {
+    const used = new Set((App.rows[this.id] || []).filter(r => r.how === 'random').map(r => r.at));
+    let added = 0;
+    while (added < k && used.size < FIELD.w * FIELD.h) {
+      this.randomPlace();
+      const r = this.row(true);
+      if (used.has(r.at)) continue;
+      used.add(r.at); App.rows[this.id].push(r); added++;
+    }
+    renderTable(); toast(`Recorded ${added} random quadrats`);
+  },
+  newField() {
+    this.seed += 1; this.field = Bio.makeField(this.seed);
+    App.rows[this.id] = (App.rows[this.id] || []).filter(r => r.mode !== 'quad');
+    renderTable(); toast('New field: quadrat readings cleared');
+  },
+  trow(m) { return { mode: 'transect', how: 'transect', at: `${m} m`, m, lux: Bio.transectLight(m), n: this.tq(m).n, cover: this.tq(m).cover }; },
+  recordTransect() {
+    const have = new Set((App.rows[this.id] || []).filter(r => r.mode === 'transect').map(r => r.m));
+    const rows = FIELD.transect.filter(m => !have.has(m)).map(m => this.trow(m));
+    App.rows[this.id].push(...rows); renderTable();
+    toast(rows.length ? `Recorded ${rows.length} quadrats` : 'The transect is already in the table');
+  },
+  // Mean and population estimate from the recorded quadrats of one kind.
+  summary(how) {
+    const list = (App.rows[this.id] || []).filter(r => r.mode === 'quad' && r.how === how), n = list.length;
+    const counted = list.reduce((a, r) => a + r.n, 0);
+    return { n, mean: n ? counted / n : NaN, cover: n ? list.reduce((a, r) => a + r.cover, 0) / n : NaN,
+      est: n ? Bio.population(FIELD.w * FIELD.h, n, counted) : NaN, list };
+  },
+  showTrue() { return this.ov.true || !!App.revealed[this.id + ':est']; },
+
+  drawCloseUp(ctx, q, x, y, size, C) {
+    const c = size / 10;
+    ctx.fillStyle = '#7fb352'; ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = '#d6e9b8'; for (const k of q.covered) ctx.fillRect(x + (k % 10) * c, y + Math.floor(k / 10) * c, c, c);
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1;
+    for (let i = 0; i <= 10; i++) { line(ctx, x + i * c, y, x + i * c, y + size); line(ctx, x, y + i * c, x + size, y + i * c); }
+    for (const [px, py] of q.plants) {
+      const cx = x + (px + 1) * c, cy = y + (py + 1) * c;
+      ctx.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * c * 0.4, cy + Math.sin(a) * c * 0.4, c * 0.24, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#f5b800'; ctx.beginPath(); ctx.arc(cx, cy, c * 0.28, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = C.force; ctx.lineWidth = 3; ctx.strokeRect(x, y, size, size);
+  },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, ov = this.ov, fs = App.fs;
+    const zoom = ov.zoom ? Math.max(40, Math.min(w * 0.3, h - fs * 6)) : 0;
+    const areaW = w - (zoom ? zoom + fs * 2 : fs);
+    if (p.view === 'quad') {
+      const c = Math.max(2, Math.min((areaW - fs * 2) / FIELD.w, (h - fs * 5) / FIELD.h));
+      const x0 = fs * 1.8, y0 = fs * 1.9, gw = c * FIELD.w, gh = c * FIELD.h;
+      ctx.fillStyle = '#7fb352'; ctx.fillRect(x0, y0, gw, gh);
+      ctx.fillStyle = '#fff';
+      for (let y = 0; y < FIELD.h; y++) for (let x = 0; x < FIELD.w; x++) {
+        // y = 0 is at the bottom, as on a graph
+        const cy = y0 + gh - (y + 1) * c;
+        for (const [px, py] of this.cell(x, y).plants) { ctx.beginPath(); ctx.arc(x0 + x * c + (px + 1) * c / 10, cy + (py + 1) * c / 10, Math.max(1, c * 0.09), 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1;
+      for (let x = 0; x <= FIELD.w; x++) line(ctx, x0 + x * c, y0, x0 + x * c, y0 + gh);
+      for (let y = 0; y <= FIELD.h; y++) line(ctx, x0, y0 + y * c, x0 + gw, y0 + y * c);
+      ctx.fillStyle = C.ink; ctx.font = `${fs * 0.65}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (let x = 0; x < FIELD.w; x += 5) ctx.fillText(String(x), x0 + (x + 0.5) * c, y0 + gh + 3);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let y = 0; y < FIELD.h; y += 5) ctx.fillText(String(y), x0 - 4, y0 + gh - (y + 0.5) * c);
+      for (const r of (App.rows[this.id] || [])) {
+        if (r.mode !== 'quad') continue;
+        const [rx, ry] = r.at.slice(1, -1).split(',').map(Number);
+        ctx.strokeStyle = r.how === 'random' ? '#0a3d91' : '#d45a00'; ctx.lineWidth = 2; ctx.strokeRect(x0 + rx * c + 1, y0 + gh - (ry + 1) * c + 1, c - 2, c - 2);
+      }
+      const qx = x0 + p.x * c, qy = y0 + gh - (p.y + 1) * c;
+      ctx.strokeStyle = '#c8102e'; ctx.lineWidth = 3.5; ctx.strokeRect(qx, qy, c, c);
+      addHandle(ctx, { id: 'quadrat', x: qx + c / 2, y: qy + c / 2, onDrag: (px, py) => {
+        setParam(this, 'x', Math.floor((px - x0) / c)); setParam(this, 'y', Math.floor((y0 + gh - py) / c)); this.s.random = false;
+      } });
+      label(ctx, `20 m × 15 m field · quadrat at x = ${p.x}, y = ${p.y} (${this.s.random ? 'random' : 'chosen by you'})`, x0 + gw / 2, fs * 0.9, C.ink, { weight: 800, fs: fs * 0.82 });
+      const q = this.cell(p.x, p.y);
+      if (ov.zoom) {
+        const zx = w - zoom - fs * 0.6;
+        this.drawCloseUp(ctx, q, zx, fs * 2.6, zoom, C);
+        label(ctx, 'This 1 m² quadrat', zx + zoom / 2, fs * 1.8, C.ink, { fs: fs * 0.75 });
+        label(ctx, `${daisies(q.n)} · ${q.cover} % cover`, zx + zoom / 2, fs * 3.5 + zoom, C.ink, { fs: fs * 0.82, weight: 800 });
+      }
+      if (ov.eq) {
+        const s = this.summary('random');
+        label(ctx, s.n ? `${s.n} random: mean ${fx(s.mean, 1)} per m² × 300 m² = ${fx(s.est, 0)} daisies${this.showTrue() ? ` (true count ${this.field.total})` : ''}`
+          : 'estimated population = mean per m² × 300 m²', w / 2, h - fs * 0.7, C.ink, { fs: fs * 0.82, weight: 750 });
+      }
+      return;
+    }
+    // transect: tree on the left, quadrats every 5 m
+    const x0 = fs * 4, len = areaW - x0 - fs, ground = h * 0.55, qs = Math.max(8, Math.min(len / 9, h * 0.2));
+    const grad = ctx.createLinearGradient(x0, 0, x0 + len, 0);
+    grad.addColorStop(0, '#3f6b2c'); grad.addColorStop(1, '#9ccc5f');
+    ctx.fillStyle = grad; ctx.fillRect(x0 - qs / 2, ground - qs * 0.8, len + qs, qs * 1.6);
+    ctx.fillStyle = '#6b4a2b'; ctx.fillRect(fs * 1.4, ground - h * 0.22, fs * 0.9, h * 0.22 + qs * 0.5);
+    ctx.fillStyle = '#25592b'; ctx.beginPath(); ctx.arc(fs * 1.9, ground - h * 0.27, Math.min(h * 0.14, fs * 3), 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f5b800'; ctx.lineWidth = 3; line(ctx, x0, ground + qs * 0.8, x0 + len, ground + qs * 0.8);
+    FIELD.transect.forEach(m => {
+      const x = x0 + len * m / 30, here = m === p.m, q = this.tq(m);
+      this.drawCloseUp(ctx, q, x - qs / 2, ground - qs / 2, qs, { force: here ? '#c8102e' : '#333' });
+      label(ctx, `${m} m`, x, ground + qs * 0.8 + fs * 0.9, C.ink, { fs: fs * 0.72, weight: here ? 800 : 600 });
+    });
+    addHandle(ctx, { id: 'tq', x: x0 + len * p.m / 30, y: ground, r: qs / 2, onDrag: px => setParam(this, 'm', (px - x0) / len * 30) });
+    label(ctx, 'shade (by the tree)', x0, ground - qs - fs * 0.6, C.ink, { align: 'left', fs: fs * 0.75 });
+    label(ctx, 'open ground: more light', x0 + len, ground - qs - fs * 0.6, C.ink, { align: 'right', fs: fs * 0.75 });
+    const q = this.tq(p.m);
+    label(ctx, `At ${p.m} m: ${Bio.transectLight(p.m)} lux · ${daisies(q.n)} in the quadrat`, areaW / 2, fs * 0.9, C.ink, { weight: 800, fs: fs * 0.88 });
+    if (ov.zoom) {
+      const zx = w - zoom - fs * 0.6;
+      this.drawCloseUp(ctx, q, zx, fs * 2.6, zoom, C);
+      label(ctx, `${daisies(q.n)} · ${q.cover} % cover`, zx + zoom / 2, fs * 3.5 + zoom, C.ink, { fs: fs * 0.82, weight: 800 });
+    }
+    if (ov.eq) label(ctx, 'A transect is placed on purpose, along the change you are studying', w / 2, h - fs * 0.7, C.ink, { fs: fs * 0.82 });
+  },
+  drawGraph(cv, id, C) {
+    const rows = App.rows[this.id] || [];
+    if (id === 'est') {
+      const sets = [['random', C.a], ['chosen', C.b]];
+      const o = { xLabel: 'Number of quadrats used', yLabel: 'Estimated daisy population', xMax: 10, yMax: 3000, points: [], lines: [], notes: [] };
+      let max = this.field.total;
+      for (const [how, color] of sets) {
+        let sum = 0;
+        this.summary(how).list.forEach((r, i) => {
+          sum += r.n;
+          const est = Bio.population(FIELD.w * FIELD.h, i + 1, sum);
+          max = Math.max(max, est); o.xMax = Math.max(o.xMax, i + 2);
+          o.points.push({ x: i + 1, y: est, color });
+        });
+      }
+      o.yMax = niceCeil(max * 1.15);
+      if (rows.some(r => r.how === 'chosen')) o.notes.push({ text: 'Blue: random · orange: chosen by you', color: C.ink });
+      App.revealKind = 'true count';
+      if (revealed()) o.lines.push({ x1: 0, y1: this.field.total, x2: o.xMax, y2: this.field.total, color: C.force, width: 2.5, label: `true count ${this.field.total}` });
+      if (!o.points.length) o.message = 'Record quadrats to see the estimate';
+      plot(cv, o);
+      App.revealKind = 'true count';
+      return;
+    }
+    const t = rows.filter(r => r.mode === 'transect'), byLight = id === 'light';
+    const o = { xLabel: byLight ? 'Light intensity (lux)' : 'Distance from the tree (m)', yLabel: 'Daisies in 1 m²', xMax: byLight ? 22000 : 32, yMax: 14,
+      points: t.map(r => ({ x: byLight ? r.lux : r.m, y: r.n, color: C.a })), series: [], notes: [] };
+    if (t.length >= 4) {
+      o.series.push({ pts: [...t].sort((a, b) => a.m - b.m).map(r => [byLight ? r.lux : r.m, r.n]), color: C.a, width: 2, fit: true });
+      o.notes.push({ text: 'More light → more daisies', color: C.ink, fit: true });
+    }
+    if (!t.length) o.message = 'Record quadrats along the transect';
+    plot(cv, o);
+  },
+  readouts() {
+    if (this.p.view === 'transect') {
+      const q = this.tq(this.p.m);
+      return { cols: [{ name: '', cls: 'A' }], rows: [
+        { label: 'Distance', unit: 'm', vals: [fx(this.p.m, 0)] },
+        { label: 'Light', unit: 'lux', vals: [String(Bio.transectLight(this.p.m))] },
+        { label: 'Daisies in 1 m²', unit: '', vals: [String(q.n)] },
+        { label: 'Percentage cover', unit: '%', vals: [fx(q.cover, 0)] },
+      ] };
+    }
+    const q = this.cell(this.p.x, this.p.y), s = this.summary('random');
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'This quadrat', unit: 'daisies', vals: [String(q.n)] },
+      { label: 'This quadrat cover', unit: '%', vals: [fx(q.cover, 0)] },
+      { label: 'Random quadrats', unit: '', vals: [String(s.n)] },
+      { label: 'Mean per quadrat', unit: 'daisies', vals: [s.n ? fx(s.mean, 1) : '—'] },
+      { label: 'Mean cover', unit: '%', vals: [s.n ? fx(s.cover, 1) : '—'] },
+      { label: 'Estimate, 300 m²', unit: '', vals: [s.n ? fx(s.est, 0) : '—'] },
+      { label: 'True count', unit: '', vals: [this.showTrue() ? String(this.field.total) : 'hidden'] },
+    ] };
+  },
+  record() {
+    if (this.p.view === 'transect') {
+      if ((App.rows[this.id] || []).some(r => r.mode === 'transect' && r.m === this.p.m)) return 'This quadrat is already in the table';
+      return [this.trow(this.p.m)];
+    }
+    const r = this.row(this.s.random);
+    if ((App.rows[this.id] || []).some(q => q.at === r.at && q.how === r.how)) return 'This quadrat is already in the table';
+    return [r];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   RP10: DECAY, LIPASE AND MILK  (Biology only)
+   --------------------------------------------------------------------- */
+const MILK = { q10: 2, half: 48, width: 3, t37: 120, maxTime: 1800, timeScale: 60, pH0: 10, pHend: 8.3, pHmin: 7, set: [10, 20, 30, 40, 50, 60] };
+
+Object.assign(Bio, {
+  // Relative rate of lipase: faster when warmer (doubling each 10 °C) but denatured when hot.
+  lipaseRate(T) { return Math.pow(MILK.q10, (T - 37) / 10) / (1 + Math.exp((T - MILK.half) / MILK.width)); },
+  lipaseTime(T) { return MILK.t37 * Bio.lipaseRate(37) / Bio.lipaseRate(T); },
+  lipaseOptimum() { let best = 0, T0 = 0; for (let T = 0; T <= 70; T += 0.1) if (Bio.lipaseRate(T) > best) { best = Bio.lipaseRate(T); T0 = T; } return T0; },
+  // pH of the mixture. progress = 1 is the moment the pink colour disappears.
+  milkPH(progress) {
+    return progress <= 1 ? MILK.pH0 - (MILK.pH0 - MILK.pHend) * progress
+      : MILK.pHend - (MILK.pHend - MILK.pHmin) * (1 - Math.exp(1 - progress));
+  },
+});
+
+register({
+  id: 'decay',
+  topic: 'Ecology',
+  title: 'Decay: lipase and milk',
+  equationShort: 'rate = 1 ÷ time',
+  status: 'ready',
+  order: 10,
+  rp: rpText(10),
+  rpName: 'Decay (temperature and the decay of milk)',
+  bioOnly: true,
+
+  defaults: { temp: 20, realistic: false },
+  controls: [
+    { type: 'slider', key: 'temp', label: 'Water bath temperature of your tube', unit: '°C', min: 0, max: 70, step: 1, dp: 0, reset: true },
+  ],
+  runLabels: ['▶ Add lipase and start timing', '⏸ Pause'],
+  ideal: {
+    idealLabel: 'Ideal: exact timing',
+    realLabel: 'Realistic: judged by eye',
+    resetOnChange: true,
+    note: e => (e.p.realistic
+      ? '<b>Realistic:</b> judging when the pink has gone varies, so repeat each temperature and take a mean.'
+      : '<b>Ideal:</b> the moment the pink disappears is timed exactly.') + ' The milk stays white. Shown 60× faster.',
+  },
+  overlays: [
+    { key: 'set', label: 'Set of tubes', on: true },
+    { key: 'values', label: 'Values', on: true },
+    { key: 'eq', label: 'Explanation', on: true },
+  ],
+  graphs: [{ id: 'rate', label: 'Rate against temperature' }],
+
+  keyIdea: 'Lipase breaks down the fat in milk into <b>fatty acids and glycerol</b>. The fatty acids lower the pH, so the pink <b>phenolphthalein</b> loses its colour. Warmer means faster, up to an <b>optimum temperature</b>; above it the enzyme denatures. Cold slows decay but does not stop it, which is why milk keeps longer in a fridge.',
+  mistake: '“Enzymes stop working at 0 °C.” No: they work <b>very slowly</b>, and are not denatured, so they speed up again when warmed. “A higher temperature always speeds up a reaction.” No: above the optimum the enzyme <b>denatures</b> and the rate falls.',
+  assumptions: [
+    'A model of lipase with an optimum near 44 °C. Real lipases differ.',
+    'The tube starts alkaline (pH 10, sodium carbonate added). The pink colour is taken to disappear at pH 8.3.',
+    'Water stays liquid in the model at 0 °C (an ice bath). Denaturing happens at once.',
+    'AQA’s handbook method uses cresol red (purple to yellow). Phenolphthalein (pink to colourless) is a common alternative.',
+  ],
+  equations: [
+    { sym: 'rate = 1 ⁄ time', words: 'rate of reaction = 1 ÷ time for the pink colour to disappear', units: 'time in seconds (s) · rate in 1/s' },
+    { sym: 'fat → acids + glycerol', words: 'lipase breaks down fats into fatty acids and glycerol, so the pH falls', units: 'pH has no unit' },
+  ],
+  eqBar: ['rate = 1 ⁄ time', 'fat → fatty acids + glycerol'],
+  predict: [
+    { q: 'At 0 °C, will the pH change at all?', a: 'Yes, but very slowly. The enzyme is not stopped or denatured by cold.', setup: p => Object.assign(p, { temp: 0, realistic: false }) },
+    { q: 'Will the pink disappear faster at 60 °C than at 40 °C?', a: 'No. At 60 °C much of the lipase is denatured, so it takes far longer.', setup: p => Object.assign(p, { temp: 60, realistic: false }) },
+    { q: 'Why does the pH fall?', a: 'Lipase breaks fat into fatty acids (and glycerol). The acids lower the pH.', setup: p => Object.assign(p, { temp: 40, realistic: false }) },
+  ],
+  table: {
+    columns: [
+      { key: 'T', label: 'Temperature', unit: '°C', fmt: v => fx(v, 0) },
+      { key: 'time', label: 'Time for pink to go', unit: 's', fmt: v => v === null ? `more than ${MILK.maxTime}` : fx(v, 0) },
+      { key: 'rate', label: 'Rate = 1 ÷ time', unit: '1/s', fmt: v => v === 0 ? '0' : sf(v, 2) },
+    ],
+    hint: 'Time in whole seconds (s). Rate = 1 ÷ time, to 2 significant figures (1/s).',
+  },
+
+  tube(T) {
+    const need = Bio.lipaseTime(T) * (this.p.realistic ? 1 + (Math.random() * 0.2 - 0.1) : 1);
+    return { T, need, done: null };
+  },
+  reset() { this.s = { t: 0, you: this.tube(this.p.temp), set: MILK.set.map(T => this.tube(T)) }; },
+  tubes() { return [this.s.you, ...this.s.set]; },
+  step(dt) {
+    const s = this.s;
+    s.t = Math.min(MILK.maxTime, s.t + dt * MILK.timeScale);
+    for (const q of this.tubes()) if (q.done === null && s.t >= q.need - 1e-9) q.done = q.need;
+  },
+  finished() { return this.s.t >= MILK.maxTime || this.tubes().every(q => q.done !== null); },
+  clock() { return `t = ${fx(this.s.t, 0)} s`; },
+  pH(q) { return Bio.milkPH(this.s.t / q.need); },
+  colour(q) { return mix('#f6f4ee', '#e0408f', Math.sqrt(clamp((this.pH(q) - MILK.pHend) / (MILK.pH0 - MILK.pHend), 0, 1))); },
+  result(q) { return q.done !== null ? `${fx(q.done, 0)} s` : this.s.t >= MILK.maxTime ? 'still pink' : 'pink'; },
+
+  drawDiagram(ctx, w, h, C) {
+    const s = this.s, ov = this.ov, fs = App.fs, y = s.you;
+    const topH = ov.set ? h * 0.56 : h - fs * 2.5;
+    const bx = fs, bw = w * 0.3, bt = topH * 0.36, bh = topH * 0.56;
+    ctx.fillStyle = mix('#3b82f6', '#ef4444', clamp(y.T / 70, 0, 1)); ctx.globalAlpha = 0.22; ctx.fillRect(bx, bt, bw, bh); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(bx, bt, bw, bh);
+    drawTube(ctx, bx + bw / 2, fs * 2, Math.min(fs * 2.8, bw * 0.3), bt + bh - fs * 2.6, this.colour(y), C);
+    label(ctx, `Your tube: ${fx(y.T, 0)} °C`, bx + bw / 2, fs * 0.9, C.ink, { weight: 800, fs: fs * 0.88 });
+    label(ctx, this.result(y), bx + bw / 2, bt + bh + fs * 0.8, C.ink, { fs: fs * 0.85, weight: 750 });
+    // pH meter
+    const mx = w * 0.42, mw = Math.min(fs * 9, w * 0.3), mh = Math.min(fs * 5, topH * 0.55), my = topH * 0.28;
+    ctx.fillStyle = C.panel; roundRect(ctx, mx, my, mw, mh, 8); ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.stroke();
+    label(ctx, 'pH meter', mx + mw / 2, my + mh * 0.22, C.muted, { fs: fs * 0.75, bg: false });
+    label(ctx, `pH ${fx(this.pH(y), 2)}`, mx + mw / 2, my + mh * 0.65, C.ink, { fs: Math.min(fs * 1.8, mh * 0.4), weight: 800, bg: false });
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx, my + mh * 0.5); ctx.quadraticCurveTo(bx + bw * 0.9, my - fs, bx + bw / 2 + fs * 0.5, bt); ctx.stroke();
+    const tx = mx + mw + fs * 0.8;
+    ['milk + lipase', '+ sodium carbonate', '+ phenolphthalein'].forEach((t, i) => label(ctx, t, tx, my + fs * (0.6 + i * 1.4), C.muted, { align: 'left', fs: fs * 0.75 }));
+    if (ov.set) {
+      const n = s.set.length, slot = (w - fs) / n, tw = Math.min(fs * 1.7, slot * 0.4), ty = topH + fs * 1.4, th = Math.max(12, h - ty - fs * 3.2);
+      s.set.forEach((q, i) => {
+        const x = fs / 2 + slot * (i + 0.5);
+        label(ctx, `${q.T} °C`, x, ty - fs * 0.7, C.ink, { fs: fs * 0.78, weight: 750 });
+        drawTube(ctx, x, ty, tw, th, this.colour(q), C);
+        if (ov.values) label(ctx, this.result(q), x, ty + th + fs * 0.8, C.ink, { fs: fs * 0.72 });
+      });
+    }
+    if (ov.eq) label(ctx, y.done !== null ? `rate = 1 ÷ time = 1 ÷ ${fx(y.done, 0)} s = ${sf(Bio.rate(y.done), 2)} per second` : 'Pink = still alkaline · white = pH has fallen (milk was white all along)', w / 2, h - fs * 0.7, C.ink, { fs: fs * 0.82 });
+  },
+  drawGraph(cv, id, C) {
+    const rows = App.rows[this.id] || [];
+    const top = Math.max(1 / Bio.lipaseTime(Bio.lipaseOptimum()), ...rows.map(r => r.rate));
+    const o = { xLabel: 'Temperature (°C)', yLabel: 'Rate = 1 ÷ time (1/s)', xMax: 72, yMax: niceCeil(top * 1.15), series: [], points: rows.map(r => ({ x: r.T, y: r.rate, color: C.a })), lines: [], notes: [] };
+    if (new Set(rows.map(r => r.T)).size >= 4) {
+      const m = T => 1 / Bio.lipaseTime(T);
+      const k = rows.reduce((a, r) => a + r.rate * m(r.T), 0) / rows.reduce((a, r) => a + m(r.T) ** 2, 0);
+      const pts = []; for (let T = 0; T <= 70; T += 0.5) pts.push([T, k * m(T)]);
+      const opt = Bio.lipaseOptimum();
+      o.series.push({ pts, color: C.a, width: 2.5, fit: true });
+      o.lines.push({ x1: opt, y1: 0, x2: opt, y2: k * m(opt), color: C.muted, dash: [5, 5], fit: true });
+      o.notes.push({ text: `optimum ≈ ${fx(opt, 0)} °C`, color: C.ink, fit: true }, { text: 'Above it: enzyme denatures', color: C.ink, fit: true });
+    }
+    if (!rows.length) o.message = 'Run the tubes, then press Record';
+    plot(cv, o);
+  },
+  readouts() {
+    const q = this.s.you;
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Temperature', unit: '°C', vals: [fx(q.T, 0)] },
+      { label: 'pH now', unit: '', vals: [fx(this.pH(q), 2)] },
+      { label: 'Time for pink to go', unit: 's', vals: [q.done !== null ? fx(q.done, 0) : '—'] },
+      { label: 'Rate = 1 ÷ time', unit: '1/s', vals: [q.done !== null ? sf(1 / q.done, 2) : '—'] },
+    ] };
+  },
+  record() {
+    const over = this.s.t >= MILK.maxTime;
+    const done = this.tubes().filter(q => q.done !== null || over);
+    if (!done.length) return 'Wait until the pink has gone from at least one tube';
+    const seen = new Set((App.rows[this.id] || []).map(r => [r.T, r.time].join('|')));
+    const out = [];
+    for (const q of done) {
+      const id = [q.T, q.done].join('|');
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({ T: q.T, time: q.done, rate: q.done === null ? 0 : 1 / q.done });
+    }
+    return out.length ? out : 'These readings are already in the table';
+  },
+});
+
 /* =====================================================================
    3b. WORKSHEET TEXT  (same parts as in the physics app)
    ===================================================================== */
@@ -1398,6 +2916,326 @@ const WORKSHEETS = {
       uncertainty: 'Bubbles are different sizes and can be missed when counting.', anomalous: 'A count very different from the other repeats. Leave it out of the mean and repeat.',
       improvement: 'Collect the gas in a measuring tube to measure its volume in cm³, use an LED lamp, and keep the temperature steady with a water bath.' },
   },
+  micro: {
+    aim: 'Use a light microscope to observe, draw and label plant and animal cells, and work out magnification.',
+    safety: 'Handle slides and cover slips carefully. Iodine and methylene blue stain skin and can irritate: wear eye protection. Follow your teacher’s rules for cheek cells and put used items in disinfectant. Never point the mirror at the Sun.',
+    method: [
+      'Peel a thin layer of onion epidermis and lay it flat in a drop of water on a slide. Add a drop of iodine solution.',
+      'Lower a cover slip slowly with a mounted needle so that no air bubbles are trapped.',
+      'Put the slide on the stage and start with the lowest power objective lens. Focus with the coarse, then the fine, focusing wheel.',
+      'Change to a higher power objective and refocus with the fine wheel only.',
+      'Draw a few cells with a sharp pencil, with clear single lines and labels. Write the magnification: eyepiece × objective.',
+      'Add a scale: measure the length of a cell in your drawing and compare it with its actual size.',
+    ],
+    variables: {
+      independent: ['magnification (the objective lens used)', '× (no unit)'],
+      dependent: ['size of the image of the cell', 'mm'],
+      control: [['the same slide and type of cell', '—'], ['eyepiece lens', '×'], ['the part of the cell measured (its length)', '—']],
+    },
+    formula: {
+      lines: [['magnification = size of ___ ÷ size of ___ object', 'magnification = size of image ÷ size of real object'], ['1 mm = ___ µm', '1 mm = 1000 µm']],
+      symbols: [['M', 'magnification', 'no unit'], ['I', 'image size', 'mm or µm'], ['A', 'actual size', 'the same unit as I']],
+    },
+    assumptions: ['The cell measured is typical of the others.', 'The cell lies flat on the slide.', 'The drawing is in proportion.'],
+    results: { cols: ['Cell', 'Image size (mm)', 'Image size (µm)', 'Actual size (µm)', 'Magnification'], rows: 6 },
+    graph: { x: 'Magnification (×)', y: 'Image size (mm)', hint: 'Plot image size against magnification for one type of cell and draw a straight line through the origin.',
+      expect: 'A straight line through the origin: image size is proportional to magnification. For a 250 µm onion cell: 10 mm at ×40, 25 mm at ×100, 100 mm at ×400.' },
+    predict: { q: 'When you change from ×100 to ×400, what happens to the actual size of the cell?', a: 'It stays the same. Only the image is bigger.' },
+    graphQs: [
+      { q: 'Describe the relationship between magnification and image size.', a: 'Image size is directly proportional to magnification.' },
+      { q: 'Use your graph to find the image size at ×200.', a: 'Read up from 200: 50 mm for a 250 µm cell.' },
+      { q: 'What does the gradient of the line tell you?', a: 'The actual size of the cell (here 0.25 mm = 250 µm).' },
+    ],
+    worked: { q: 'A drawing of a cell is 30 mm long. The real cell is 75 µm long. Calculate the magnification.', steps: ['Change the image size into µm: 30 mm = 30 × 1000 = 30 000 µm', 'magnification = image size ÷ actual size', 'Substitute: 30 000 ÷ 75'],
+      blank: 'magnification = ___', answer: '×400' },
+    mistakeQ: {
+      options: ['Magnification is the same thing as image size.', 'You can divide a size in mm by a size in µm without converting.', 'A higher magnification makes the real cell bigger.', 'Magnification says how many times bigger the image is than the real object.'],
+      answer: 3, why: 'Magnification is a ratio with no unit. Both sizes must be in the same unit, and the real cell does not change.' },
+    evaluation: {
+      uncertainty: 'Measuring the image with a ruler is only accurate to about 1 mm, and the ends of a cell can be hard to see.',
+      anomalous: 'A cell much longer or shorter than the others. Measure several cells and use a mean.',
+      improvement: 'Use an eyepiece graticule calibrated with a stage micrometer, and measure several cells.' },
+  },
+  antiseptic: {
+    aim: 'Investigate the effect of antiseptic concentration on bacterial growth by measuring zones of inhibition.',
+    safety: 'Use aseptic technique and wash your hands before and after. Tape the lid with two small pieces of tape, not all the way round, and incubate at no more than 25 °C. Never open dishes in the classroom after incubation. Dispose of them through your teacher.',
+    method: [
+      'Wash your hands and wipe the bench with disinfectant.',
+      'Mark the base of a nutrient agar plate, already spread with bacteria, into sections. Label each with a concentration.',
+      'Soak filter paper discs in different concentrations of one antiseptic, with sterile water for the control. Shake off excess liquid.',
+      'Lift the lid just enough, place each disc with sterile forceps, then close and tape the lid.',
+      'Incubate at 25 °C for 48 hours.',
+      'Without opening the dish, measure each clear zone twice at 90° and calculate the mean diameter and the area.',
+    ],
+    variables: {
+      independent: ['concentration of antiseptic', '%'],
+      dependent: ['diameter of the clear zone', 'mm'],
+      control: [['type of bacteria', '—'], ['size of disc and volume of liquid on it', 'mm'], ['temperature and time of incubation', '°C, hours'], ['type of antiseptic', '—']],
+    },
+    formula: {
+      lines: [['area of zone = π × ___²', 'area of zone = π × radius²'], ['radius = diameter ÷ ___', 'radius = diameter ÷ 2']],
+      symbols: [['A', 'area of the clear zone', 'mm²'], ['r', 'radius of the clear zone', 'mm']],
+    },
+    assumptions: ['The bacteria were spread evenly.', 'Each disc held the same volume of liquid.', 'The antiseptic spread evenly through the agar.'],
+    results: { cols: ['Concentration (%)', 'Diameter 1 (mm)', 'Diameter 2 (mm)', 'Mean diameter (mm)', 'Area (mm²)'], rows: 6 },
+    graph: { x: 'Antiseptic concentration (%)', y: 'Mean clear zone diameter (mm)', hint: 'Plot the mean diameter against concentration and draw a curve of best fit through the discs with antiseptic.',
+      expect: 'No zone for water; then the diameter rises with concentration and levels off. App model: about 13.5 mm at 25 %, 18 mm at 50 %, 22 mm at 100 %.' },
+    predict: { q: 'Will doubling the concentration double the diameter of the clear zone?', a: 'No. The zone gets bigger, but by much less than double.' },
+    graphQs: [
+      { q: 'Describe the pattern in your graph.', a: 'The zone diameter increases with concentration, by less and less each time.' },
+      { q: 'Use your graph to estimate the zone diameter at 75 %.', a: 'Read up from 75 %: about 20.5 mm in the app model.' },
+      { q: 'Why is a disc soaked in sterile water included?', a: 'It is a control: it shows the disc itself does not stop the bacteria growing.' },
+    ],
+    worked: { q: 'A clear zone has a diameter of 14 mm. Calculate its area.', steps: ['radius = 14 ÷ 2 = 7 mm', 'area = π r²', 'Substitute: π × 7²'],
+      blank: 'area = ___', answer: 'about 154 mm²' },
+    mistakeQ: {
+      options: ['A clear zone proves the antiseptic killed the bacteria.', 'A bigger zone always means a stronger antiseptic.', 'A clear zone shows where bacteria did not grow; they may have been stopped rather than killed.', 'Doubling the concentration always doubles the zone diameter.'],
+      answer: 2, why: 'The zone shows no visible growth. Its size also depends on how well the substance spreads through the agar.' },
+    evaluation: {
+      uncertainty: 'Zones are not perfectly round and their edges can be hard to judge.',
+      anomalous: 'A zone very different from the pattern, perhaps from uneven spreading of bacteria or a disc with too much liquid. Repeat it.',
+      improvement: 'Repeat with several plates and take a mean; use a pipette to put the same volume on every disc.' },
+  },
+  food: {
+    aim: 'Use qualitative reagents to test foods for sugars, starch, protein and lipid.',
+    safety: 'Wear eye protection. Biuret solutions contain copper sulfate and sodium hydroxide: wash off spills at once. Ethanol is highly flammable: no flames nearby. Take care with the hot water bath.',
+    method: [
+      'Sugar: add a few drops of Benedict’s solution to the sample and put the tube in a water bath at 80 °C or more for about 5 minutes.',
+      'Starch: add a few drops of iodine solution. Do not heat.',
+      'Protein: add 1 cm³ of Biuret solution A and 1 cm³ of Biuret solution B, and shake gently.',
+      'Lipid: add a few drops of distilled water, then a few drops of ethanol, and shake gently. Do not heat.',
+      'Record what you see in each tube.',
+    ],
+    variables: {
+      independent: ['the food sample (and reagent) tested', '—'],
+      dependent: ['colour or appearance after the test', '—'],
+      control: [['volume of food sample', 'cm³'], ['volume of reagent', 'drops or cm³'], ['water bath temperature and time (Benedict’s)', '°C, minutes']],
+    },
+    formula: {
+      lines: [['Benedict’s solution tests for ___ and must be heated.', 'sugar (glucose)'], ['Iodine turns ___ if starch is present.', 'blue-black'], ['Biuret reagent turns ___ if protein is present.', 'purple (lilac)'], ['Ethanol and water give a ___ white emulsion if lipid is present.', 'cloudy']],
+    },
+    assumptions: ['Clean tubes and pipettes are used for each test.', 'The reagents are fresh.', 'Colours are judged against the reagent on its own.'],
+    results: { cols: ['Food', 'Benedict’s (heated)', 'Iodine', 'Biuret', 'Ethanol emulsion'], rows: 6 },
+    graph: { title: 'Observation area', x: '', y: '', hint: 'Draw and label what you see in one positive test of each kind.',
+      expect: 'Glucose + Benedict’s (heated): brick red. Starch + iodine: blue-black. Protein + Biuret: purple. Lipid + ethanol and water: cloudy white emulsion. All other combinations: no change.',
+      svg: () => {
+        const names = ['Benedict’s', 'Iodine', 'Biuret', 'Ethanol'];
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 182 80" width="182mm" height="80mm" font-family="Arial, Helvetica, sans-serif">' +
+          names.map((n, i) => { const x = 23 + i * 45; return `<path d="M${x - 8} 8 V52 a8 8 0 0 0 16 0 V8 M${x - 10} 8 H${x + 10}" fill="none" stroke="#000" stroke-width="0.6"/>` +
+            `<text x="${x}" y="68" font-size="4" font-weight="700" text-anchor="middle">${n}</text><line x1="${x - 18}" y1="77" x2="${x + 18}" y2="77" stroke="#000" stroke-width="0.3"/>`; }).join('') + '</svg>';
+      } },
+    predict: { q: 'What will you see if you add Benedict’s solution to glucose but do not heat it?', a: 'No change: it stays blue. Benedict’s needs heating.' },
+    graphQs: [
+      { q: 'Using your results table, which test or tests need heating?', a: 'Only Benedict’s.' },
+      { q: 'A food gives blue-black with iodine and purple with Biuret. What does it contain?', a: 'Starch and protein.' },
+      { q: 'A food stays blue with heated Benedict’s. Can you say it has no starch?', a: 'No. Benedict’s does not test for starch; use iodine.' },
+    ],
+    worked: { q: 'A food gives: Benedict’s (heated) orange, iodine orange-brown, Biuret blue, ethanol clear. Which food groups does it contain?', steps: ['Orange with heated Benedict’s is a positive result: sugar is present', 'Orange-brown iodine is unchanged: no starch', 'Blue Biuret is unchanged: no protein', 'A clear ethanol test is negative: no lipid'],
+      blank: 'The food contains ___', answer: 'sugar only' },
+    mistakeQ: {
+      options: ['Benedict’s solution is the test for starch.', 'A positive ethanol test turns the liquid red.', 'Iodine must be heated to detect starch.', 'A positive ethanol test gives a cloudy white emulsion.'],
+      answer: 3, why: 'Benedict’s tests for sugar (heated), iodine for starch (not heated), and the lipid test gives cloudiness rather than a colour change.' },
+    evaluation: {
+      uncertainty: 'Judging colours by eye is subjective, especially a weak positive result.',
+      anomalous: 'A result that does not match the same food tested again, perhaps from a dirty tube. Repeat with clean apparatus.',
+      improvement: 'Test water as a negative control and a known sample as a positive control, using the same volumes each time.' },
+  },
+  amylase: {
+    aim: 'Investigate the effect of pH on the rate of reaction of amylase enzyme.',
+    safety: 'Wear eye protection. Iodine solution stains and can irritate. Amylase can cause allergies: avoid skin contact and never use your own saliva unless your teacher says so.',
+    method: [
+      'Set a water bath to 35 °C. Put test tubes of starch solution, amylase solution and buffer solutions in it to warm.',
+      'Put one drop of iodine solution in each well of a spotting tile.',
+      'Mix 4 cm³ of starch with 2 cm³ of one buffer, add 2 cm³ of amylase, start the stop clock and stir.',
+      'Every 10 seconds, put one drop of the mixture into the next well of iodine, then rinse the glass rod.',
+      'Record the time when the iodine first stays orange-brown.',
+      'Repeat with the other pH buffers. Calculate rate = 1 ÷ time.',
+    ],
+    variables: {
+      independent: ['pH of the buffer solution', '—'],
+      dependent: ['time for the starch to be digested (used to find the rate)', 's, then 1/s'],
+      control: [['temperature', '°C'], ['volume and concentration of amylase', 'cm³, %'], ['volume and concentration of starch', 'cm³, %']],
+    },
+    formula: {
+      lines: [['rate of reaction = ___ ÷ ___ taken', 'rate of reaction = 1 ÷ time taken'], ['The pH at which the enzyme works fastest is called the ___ pH.', 'optimum']],
+      symbols: [['rate', 'rate of reaction', '1/s'], ['time', 'time for the starch to be digested', 'second (s)']],
+    },
+    assumptions: ['The buffers keep each mixture at the stated pH.', 'The temperature is the same in every tube.', 'The end point is judged by the same person each time.'],
+    results: { cols: ['pH', 'Time, run 1 (s)', 'Time, run 2 (s)', 'Mean time (s)', 'Rate = 1 ÷ time (1/s)'], rows: 7 },
+    graph: { x: 'pH', y: 'Rate (1/s)', hint: 'Plot rate against pH and draw a smooth curve of best fit.',
+      expect: 'A peak with the rate falling on both sides. App model: optimum pH 7 (60 s); about 77 s at pH 6 and 8, and 163 s at pH 5 and 9.' },
+    predict: { q: 'Will amylase work at the same rate at pH 4 and pH 7?', a: 'No. It works much faster near pH 7.' },
+    graphQs: [
+      { q: 'Use your graph to estimate the optimum pH.', a: 'Read the pH at the peak: about 7 in the app model.' },
+      { q: 'Describe what happens to the rate as the pH rises from 5 to 9.', a: 'It rises to the optimum, then falls.' },
+      { q: 'Explain why the rate is low in very acidic or alkaline conditions.', a: 'The shape of the active site changes (denaturation), so starch no longer fits well.' },
+    ],
+    worked: { q: 'The starch was digested in 50 s. Calculate the rate of reaction.', steps: ['Write down the equation: rate = 1 ÷ time', 'Substitute the value: rate = 1 ÷ 50'],
+      blank: 'Calculate the rate and give the unit: rate = ___', answer: 'rate = 0.02 per second (1/s)' },
+    mistakeQ: {
+      options: ['An enzyme works at the same rate at every pH.', 'Every enzyme has an optimum pH of 7.', 'An enzyme is fastest at its optimum pH and slower on both sides.', 'A lower pH always makes an enzyme faster.'],
+      answer: 2, why: 'Each enzyme has its own optimum pH. Away from it the active site changes shape.' },
+    evaluation: {
+      uncertainty: 'Sampling every 10 s means the end point could be up to 10 s earlier than recorded, and the colour change is judged by eye.',
+      anomalous: 'A time that does not fit the pattern, perhaps from a dirty glass rod or a tube that was not warm enough. Repeat it.',
+      improvement: 'Repeat each pH and take a mean, use more pH values near the optimum, or use a colorimeter to judge the end point.' },
+  },
+  reaction: {
+    aim: 'Plan and carry out an investigation into the effect of a factor on human reaction time.',
+    safety: 'Keep the ruler away from faces. If testing caffeine or other drinks, follow your teacher’s rules: do not consume anything in a laboratory.',
+    method: [
+      'Choose one factor to change, for example practice or which hand is used.',
+      'Sit with your forearm on the table and your hand over the edge.',
+      'Your partner holds a ruler upright with the 0 cm mark level with your thumb and first finger.',
+      'Without warning, your partner lets go. Catch it and record the mark level with the top of your thumb.',
+      'Repeat at least 10 times, then repeat with the factor changed.',
+      'Convert each distance with t = √(2d ÷ g), d in metres and g = 9.8 m/s². Calculate the means.',
+    ],
+    variables: {
+      independent: ['the factor tested (for example practice or hand used)', '—'],
+      dependent: ['catch distance (used to find the reaction time)', 'cm, then s'],
+      control: [['the same person catching', '—'], ['starting position of the ruler and hand', 'cm'], ['the same ruler', '—'], ['no warning of the drop', '—']],
+    },
+    formula: {
+      lines: [['t = √(2 × ___ ÷ g)', 't = √(2 × d ÷ g)'], ['mean = total of the times ÷ ___ of attempts', 'mean = total of the times ÷ number of attempts']],
+      symbols: [['t', 'reaction time', 'second (s)'], ['d', 'distance the ruler falls', 'metre (m)'], ['g', 'acceleration due to gravity, 9.8', 'm/s²']],
+    },
+    assumptions: ['The ruler falls freely.', 'The person does not guess when it will be dropped.', 'Tiredness does not change much during the test.'],
+    results: { cols: ['Attempt', 'Distance, condition 1 (cm)', 'Time, condition 1 (s)', 'Distance, condition 2 (cm)', 'Time, condition 2 (s)'], rows: 11 },
+    graph: { x: 'Attempt number', y: 'Reaction time (s)', hint: 'Plot each attempt, using a different symbol for each condition. Draw a horizontal line at each mean.',
+      expect: 'Points scatter around each mean: reaction time varies between attempts. App model means: about 0.20 s on first goes and 0.175 s after practice.' },
+    predict: { q: 'Will you catch the ruler at the same mark every time?', a: 'No. Reaction time varies between attempts.' },
+    graphQs: [
+      { q: 'What is the range of your reaction times in one condition?', a: 'Largest time minus smallest time, from the student’s results.' },
+      { q: 'Which condition had the shorter mean reaction time?', a: 'From the student’s results; in the app model the practised condition is shorter.' },
+      { q: 'Why is it better to compare means than single attempts?', a: 'Single attempts vary a lot, so one of them may not be typical.' },
+    ],
+    worked: { q: 'A ruler is caught after falling 20 cm. Calculate the reaction time (g = 9.8 m/s²).', steps: ['Change cm to m: 20 cm = 0.20 m', 't = √(2d ÷ g)', 'Substitute: t = √(2 × 0.20 ÷ 9.8)'],
+      blank: 't = ___', answer: '0.20 s (0.202 s)' },
+    mistakeQ: {
+      options: ['Your reaction time is the same every time.', 'One attempt is enough to find your reaction time.', 'Reaction time varies, so several attempts and a mean are needed.', 'Twice the catch distance means twice the reaction time.'],
+      answer: 2, why: 'Repeats show the spread, and the mean is more reliable. Time depends on the square root of the distance.' },
+    evaluation: {
+      uncertainty: 'It is hard to read exactly which mark is level with the thumb, and the person may guess when the drop will happen.',
+      anomalous: 'A very short or very long catch, perhaps from guessing or looking away. Leave it out of the mean and repeat.',
+      improvement: 'Use more attempts and several people, vary the delay before dropping, or use a computer reaction timer.' },
+  },
+  tropism: {
+    aim: 'Investigate the effect of light or gravity on the growth of newly germinated seedlings.',
+    safety: 'Wash your hands after handling seeds and soil or cotton wool. Do not eat the seeds: some are treated with chemicals. Keep water away from lamps.',
+    method: [
+      'Put ten mustard seeds on damp cotton wool in each of several Petri dishes and leave them somewhere warm to germinate.',
+      'Leave the same number of seedlings in each dish and measure their heights.',
+      'Light: put one dish with light from one side, one with light all round and one in the dark.',
+      'Gravity: turn one dish of seedlings on its side and keep it in the dark.',
+      'Water each dish equally. Measure heights and angles every day for at least five days.',
+    ],
+    variables: {
+      independent: ['direction of light, or direction of gravity on the seedling', '—'],
+      dependent: ['angle the shoot or root turns, and height of seedling', '°, mm'],
+      control: [['volume of water', 'cm³'], ['temperature', '°C'], ['type and number of seeds', '—']],
+    },
+    formula: {
+      lines: [['Shoots grow towards ___ (positive phototropism).', 'light'], ['Roots grow ___, in the direction of gravity (positive gravitropism).', 'downwards'], ['mean height = total of the heights ÷ ___ of seedlings', 'number']],
+    },
+    assumptions: ['All the seeds started germinating at about the same time.', 'Only the factor being tested differs between dishes.', 'The seedlings measured are typical.'],
+    results: { cols: ['Day', 'Mean height, light from side (mm)', 'Shoot angle (°)', 'Root angle, turned dish (°)', 'Mean height, dark (mm)'], rows: 6 },
+    graph: { x: 'Time (days)', y: 'Angle turned (°)', hint: 'Plot the angle turned against time for the shoot and for the root, and draw curves of best fit.',
+      expect: 'The angles rise quickly at first and then level off. App model after 5 days: shoot about 53° towards the light; turned root about 89° downwards.' },
+    predict: { q: 'A seedling is turned on its side. Which way will the root grow?', a: 'It curves downwards, with gravity. The shoot curves upwards.' },
+    graphQs: [
+      { q: 'Describe how the shoot angle changes with time.', a: 'It increases quickly at first, then more slowly.' },
+      { q: 'Use your graph to estimate the root angle after 2 days.', a: 'Read up from day 2: about 73° in the app model.' },
+      { q: 'Explain why a shoot bends towards light.', a: 'More auxin collects on the shaded side, so those cells grow longer and the shoot bends towards the light.' },
+    ],
+    worked: { q: 'Five seedlings have heights of 12, 14, 13, 15 and 11 mm. Calculate the mean height.', steps: ['Add the heights: 12 + 14 + 13 + 15 + 11 = 65 mm', 'mean = total ÷ number of seedlings', 'Substitute: 65 ÷ 5'],
+      blank: 'mean height = ___', answer: '13 mm' },
+    mistakeQ: {
+      options: ['Roots grow upwards towards the light.', 'Shoots grow towards the dark.', 'Roots grow downwards and shoots grow towards light.', 'Gravity has no effect on seedlings.'],
+      answer: 2, why: 'Shoots show positive phototropism; roots show positive gravitropism.' },
+    evaluation: {
+      uncertainty: 'Curved shoots and roots are hard to measure, and moving the dish can disturb them.',
+      anomalous: 'A seedling that has not grown or is damaged. Note it and leave it out of the mean.',
+      improvement: 'Use more seedlings in each dish, photograph them each day against a grid, and use a box with one slit for the light.' },
+  },
+  field: {
+    aim: 'Measure the population size of a plant species, and use a transect to investigate the effect of light on where it grows.',
+    safety: 'Follow your school’s risk assessment for outdoor work. Wash your hands afterwards, watch for litter, nettles and uneven ground, and stay with your group.',
+    method: [
+      'Lay two tape measures at right angles along the edges of the area.',
+      'Use random numbers for the coordinates and place a quadrat at that point.',
+      'Count the daisies in the quadrat. Repeat for at least 10 quadrats.',
+      'Estimated population = total area ÷ area sampled × number counted.',
+      'Transect: run a tape from the base of a tree into open ground. Every 5 m, place a quadrat, count the daisies and measure the light intensity.',
+    ],
+    variables: {
+      independent: ['transect: distance from the tree (light intensity)', 'm, lux'],
+      dependent: ['number of daisies in each quadrat', 'plants per m²'],
+      control: [['size of quadrat', 'm²'], ['method of counting plants on the edge', '—'], ['time of day and weather', '—']],
+    },
+    formula: {
+      lines: [['estimated population = ___ area ÷ area sampled × number counted', 'estimated population = total area ÷ area sampled × number counted'], ['mean per quadrat = total counted ÷ number of ___', 'quadrats']],
+      symbols: [['N', 'estimated population', 'number of plants'], ['A', 'total area', 'm²']],
+    },
+    assumptions: ['The quadrats sampled are typical of the whole area.', 'Every plant in a quadrat is counted once.', 'No plants appear or disappear while sampling.'],
+    results: { cols: ['Quadrat or distance', 'Coordinates (x, y)', 'Number of daisies', 'Cover (%)', 'Light (lux)'], rows: 12 },
+    graph: { x: 'Distance from the tree (m)', y: 'Daisies in 1 m²', hint: 'Plot your transect results and join or fit them to show the trend.',
+      expect: 'The number of daisies rises from the shade into the light. App model: 1 at 0 m rising to about 11 at 30 m.' },
+    predict: { q: 'Will you get the same estimate from 2 quadrats as from 20?', a: 'Probably not. A larger random sample usually gives a more reliable estimate.' },
+    graphQs: [
+      { q: 'Describe how the number of daisies changes along the transect.', a: 'It increases with distance from the tree, then levels off.' },
+      { q: 'Use your graph to estimate the number of daisies at 12 m.', a: 'About 7 to 8 in the app model.' },
+      { q: 'Suggest one reason for the pattern.', a: 'More light further from the tree, so more photosynthesis. (Water or soil could also differ.)' },
+    ],
+    worked: { q: 'Ten quadrats of 1 m² contain 45 daisies in total. The field is 300 m². Estimate the population.', steps: ['area sampled = 10 × 1 m² = 10 m²', 'population = total area ÷ area sampled × number counted', 'Substitute: 300 ÷ 10 × 45'],
+      blank: 'estimated population = ___', answer: '1350 daisies' },
+    mistakeQ: {
+      options: ['Random sampling means choosing good places to put the quadrat.', 'Two quadrats always give an accurate estimate.', 'Using random coordinates avoids bias in where quadrats are placed.', 'Percentage cover tells you the exact number of plants.'],
+      answer: 2, why: 'Random numbers stop the sampler choosing the spot. More quadrats make the estimate more reliable.' },
+    evaluation: {
+      uncertainty: 'Plants on the edge of the quadrat or hidden in long grass may be counted differently.',
+      anomalous: 'A quadrat with far more or far fewer plants than the rest, perhaps on a path. Keep it if it was placed at random, and take more samples.',
+      improvement: 'Take more random quadrats, agree a rule for edge plants, and repeat the transect on both sides of the tree.' },
+  },
+  decay: {
+    aim: 'Investigate the effect of temperature on the rate of decay of fresh milk by measuring pH change.',
+    safety: 'Wear eye protection. Sodium carbonate and phenolphthalein can irritate, and phenolphthalein is usually supplied in ethanol (flammable). Lipase can cause allergies. Take care with hot water.',
+    method: [
+      'Put 5 cm³ of milk in a boiling tube with five drops of phenolphthalein and 7 cm³ of sodium carbonate solution. It turns pink.',
+      'Put 5 cm³ of lipase solution in a second tube. Stand both tubes in a water bath until they reach the test temperature.',
+      'Transfer 1 cm³ of lipase into the milk, start the stop clock and stir.',
+      'Record the time for the pink colour to disappear (the milk stays white).',
+      'Repeat at other temperatures, then calculate rate = 1 ÷ time.',
+    ],
+    variables: {
+      independent: ['temperature', '°C'],
+      dependent: ['time for the pink colour to disappear (used to find the rate)', 's, then 1/s'],
+      control: [['volume of milk', 'cm³'], ['volume and concentration of lipase', 'cm³, %'], ['volume of sodium carbonate solution', 'cm³'], ['amount of indicator', 'drops']],
+    },
+    formula: {
+      lines: [['rate of reaction = ___ ÷ ___ taken', 'rate of reaction = 1 ÷ time taken'], ['Lipase breaks down fat into fatty ___ and glycerol, so the pH falls.', 'acids']],
+      symbols: [['rate', 'rate of reaction', '1/s'], ['time', 'time for the pink colour to disappear', 'second (s)']],
+    },
+    assumptions: ['The mixture is at the temperature of the water bath.', 'Every tube starts at the same pH.', 'The end point is judged by the same person each time.'],
+    results: { cols: ['Temperature (°C)', 'Time, run 1 (s)', 'Time, run 2 (s)', 'Mean time (s)', 'Rate = 1 ÷ time (1/s)'], rows: 7 },
+    graph: { x: 'Temperature (°C)', y: 'Rate (1/s)', hint: 'Plot rate against temperature and draw a smooth curve of best fit.',
+      expect: 'The rate rises with temperature to an optimum (about 44 °C in the app model), then falls steeply. Near 0 °C it is small but not zero.' },
+    predict: { q: 'Will the pH change at all at 0 °C?', a: 'Yes, very slowly: the enzyme still works.' },
+    graphQs: [
+      { q: 'Use your graph to estimate the optimum temperature.', a: 'The temperature at the peak: about 44 °C in the app model.' },
+      { q: 'Describe the rate between 10 °C and 30 °C.', a: 'It increases as the temperature increases.' },
+      { q: 'Explain the shape of the graph above the optimum.', a: 'The lipase denatures: its active site changes shape, so the fat no longer fits.' },
+    ],
+    worked: { q: 'The pink colour disappeared after 160 s. Calculate the rate of reaction.', steps: ['Write down the equation: rate = 1 ÷ time', 'Substitute the value: rate = 1 ÷ 160'],
+      blank: 'Calculate the rate and give the unit: rate = ___', answer: 'rate = 0.00625 per second (1/s)' },
+    mistakeQ: {
+      options: ['Enzymes stop working completely at 0 °C.', 'A higher temperature always speeds up an enzyme-controlled reaction.', 'The milk turns from white to clear.', 'Above the optimum temperature the enzyme denatures and the rate falls.'],
+      answer: 3, why: 'Cold only slows enzymes. Above the optimum the active site changes shape. The milk stays white: only the pink indicator colour disappears.' },
+    evaluation: {
+      uncertainty: 'It is hard to judge the moment the last pink disappears, and the temperature may drift.',
+      anomalous: 'A time that does not fit the pattern, perhaps because the tubes had not reached the water bath temperature. Repeat it.',
+      improvement: 'Use a pH probe and data logger, keep the tubes in the water bath, and repeat each temperature to calculate a mean.' },
+  },
 };
 
 /* =====================================================================
@@ -1461,7 +3299,7 @@ function updateRevealBtn() {
   if (!b) return;
   const kind = App.revealKind, on = revealed();
   b.hidden = !kind;
-  const text = !kind ? '' : (on ? 'Hide ' : 'Show ') + (kind === 'bars' ? 'bars' : 'line of best fit');
+  const text = !kind ? '' : (on ? 'Hide ' : 'Show ') + (kind === 'bars' ? 'bars' : kind === 'line' ? 'line of best fit' : kind);
   if (b.textContent !== text) b.textContent = text;
   b.setAttribute('aria-pressed', String(on));
 }
@@ -1499,7 +3337,7 @@ document.addEventListener('fullscreenchange', () => {
 // .lbl text is hidden on laptop-width screens to keep the header on one line
 const themeLabel = dark => dark ? '☀<span class="lbl"> Light</span>' : '☾<span class="lbl"> Dark</span>';
 function badgeHTML(e) {
-  return `<span class="badge">${esc(e.rp)}</span><span class="badge none" title="${esc(TIER_TEXT)}">Tier [to confirm]</span>`;
+  return `<span class="labels"><span><span class="badge">${esc(e.rp)}</span>${e.bioOnly ? '<span class="badge bio">Biology only</span>' : ''}</span><span class="badge none">${esc(TIER_TEXT)}</span></span>`;
 }
 function equationsHTML(e) {
   return `<div class="eqlist">${e.equations.map(q => `<div class="eq"><div class="eq-sym">${esc(q.sym)}</div><div class="eq-words">${esc(q.words)}</div><div class="eq-units">${esc(q.units)}</div></div>`).join('')}</div>`;
@@ -1531,21 +3369,22 @@ function toggleSide(id) {
 function renderHome() {
   App.cur = null; App.running = false;
   // number the tiles in the order they appear on screen (topic by topic)
-  const order = TOPICS.flatMap(t => App.exps.filter(e => e.topic === t));
+  const inTopic = t => App.exps.filter(e => e.topic === t).sort((a, b) => a.order - b.order);
+  const order = TOPICS.flatMap(inTopic);
   const num = id => order.findIndex(e => e.id === id) + 1;
   $('#app').innerHTML = `
     <header class="bar"><a class="btn home-link" href="index.html">← All subjects</a><h1>GCSE Biology Demos <small>AQA 8461</small></h1><span class="spacer"></span>${toolsHTML()}</header>
     <main class="home">
       <p class="intro">Choose an experiment. Keyboard: <b>Space</b> start / pause · <b>S</b> step · <b>R</b> reset · <b>P</b> predict · <b>Esc</b> close pop-up or leave full screen.</p>
       ${TOPICS.map(t => {
-        const list = App.exps.filter(e => e.topic === t);
+        const list = inTopic(t);
         if (!list.length) return '';
         return `<section class="topic"><h2>${esc(t)}</h2><div class="tiles">${list.map(e => `
           <button class="tile ${e.status}" data-open="${e.id}">
             <span class="tile-num">Experiment ${num(e.id)}</span>
             <span class="tile-title">${esc(e.title)}</span>
             <span class="tile-eq">${esc(e.equationShort)}</span>
-            <span class="tile-foot"><span class="status ${e.status}">${e.status === 'ready' ? 'Ready' : 'Coming soon'}</span><span class="small">${esc(e.rp)}</span></span>
+            <span class="tile-foot"><span class="status ${e.status}">${e.status === 'ready' ? 'Ready' : 'Coming soon'}</span><span class="small">${esc(e.rp)}</span>${e.bioOnly ? '<span class="status planned">Biology only</span>' : ''}</span>
           </button>`).join('')}</div></section>`;
       }).join('')}
     </main>`;
@@ -1595,15 +3434,15 @@ function openExp(id) {
         </div>
         <div class="mode-note" id="modeNote"></div>
         <div class="canvas-wrap diagram-wrap" id="diagramWrap"><canvas id="diagram" aria-label="Diagram of the experiment"></canvas></div>
-        <div class="runbar">
+        <div class="runbar">${e.noRun ? '' : `
           <button class="btn primary big" data-act="run" id="runBtn">▶ Start</button>
-          <button class="btn" data-act="step" title="Move on ${SETTINGS.stepSize} s">⏭ Step</button>
-          <button class="btn" data-act="reset">↺ Reset</button>
+          <button class="btn" data-act="step" title="Move on one step">⏭ Step</button>`}
+          <button class="btn" data-act="reset">↺ Reset</button>${e.noRun ? '' : `
           <label>Speed <select id="speed">
             <option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option>
-            <option value="2">2×</option><option value="5">5×</option></select></label>
+            <option value="2">2×</option><option value="5">5×</option></select></label>`}
           <button class="btn focus-only" data-act="record" title="Add a row to the results table (seen when you exit full screen)">＋ Record</button>
-          <span class="clock" id="clock">t = 0.00 s</span>
+          <span class="clock" id="clock"></span>
         </div>
         <div class="controls" id="controls"></div>
         <div class="chips" id="overlays"></div>
@@ -1624,7 +3463,7 @@ function openExp(id) {
         <section class="card side-panel" id="side-vars" hidden>${sideHead('vars', 'Variables and units')}${equationsHTML(e)}</section>
         <section class="card key side-panel" id="side-key" hidden>${sideHead('key', 'Key idea')}<p>${e.keyIdea}</p></section>
         <section class="card mistake side-panel" id="side-mistake" hidden>${sideHead('mistake', 'Common mistake')}<p>${e.mistake}</p></section>
-        <section class="card side-panel" id="side-assume" hidden>${sideHead('assume', 'Assumptions in this model')}<ul>${e.assumptions.map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>
+        <section class="card side-panel" id="side-assume" hidden>${sideHead('assume', 'Assumptions in this model')}<ul>${[MODEL_TEXT + '.', ...e.assumptions].map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>
         <section class="card data side-panel" id="side-table" hidden>${sideHead('table', 'Results table')}
           <div class="btnrow">
             <button class="btn primary" data-act="record">＋ Record reading</button>
@@ -1639,8 +3478,10 @@ function openExp(id) {
       </div>
     </main>`;
 
-  $('#speed').value = String(App.speed);
-  $('#speed').addEventListener('change', ev => { App.speed = +ev.target.value; });
+  if (!e.noRun) {
+    $('#speed').value = String(App.speed);
+    $('#speed').addEventListener('change', ev => { App.speed = +ev.target.value; });
+  }
   bindCanvas($('#diagram'));
   buildControls(); buildOverlays(); updateModes(); renderGraphTabs(); renderTable(); updateReadouts(); updateRunButton();
 }
@@ -1663,11 +3504,14 @@ function buildControls() {
       div.querySelectorAll('.pm').forEach(b => b.addEventListener('click', () => { setParam(e, c.key, e.p[c.key] + c.step * +b.dataset.d); paramChanged(c); }));
     } else if (c.type === 'select') {
       div.innerHTML = `<div class="ctl-head"><label for="se-${c.key}">${esc(lab)}</label></div>
-        <select id="se-${c.key}">${c.options.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>`;
+        <select id="se-${c.key}">${(typeof c.options === 'function' ? c.options(e) : c.options).map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>`;
       const sel = div.querySelector('select');
       sel.value = e.p[c.key];
       // rebuild afterwards: other controls may appear or disappear with this choice
-      sel.addEventListener('change', () => { e.p[c.key] = sel.value; paramChanged(c); buildControls(); });
+      sel.addEventListener('change', () => { e.p[c.key] = sel.value; paramChanged(c); buildControls(); updateModes(); });
+    } else if (c.type === 'custom') {
+      if (c.wide) div.classList.add('wide');
+      c.render(div, e);
     } else if (c.type === 'button') {
       div.innerHTML = `<button class="btn">${esc(lab)}</button>`;
       div.querySelector('button').addEventListener('click', () => { c.onClick(e); paramChanged(c); buildControls(); });
@@ -1694,7 +3538,7 @@ function syncControls() {
       const inp = $('#sl-' + c.key), out = $('#out-' + c.key);
       if (!inp) continue;
       if (+inp.value !== e.p[c.key]) inp.value = e.p[c.key];
-      out.textContent = `${fx(e.p[c.key], c.dp)} ${c.unit}`;
+      out.textContent = c.fmt ? c.fmt(e.p[c.key], e) : `${fx(e.p[c.key], c.dp)} ${c.unit}`;
     } else if (c.type === 'select') {
       const sel = $('#se-' + c.key);
       if (sel) sel.value = e.p[c.key];
@@ -1710,7 +3554,7 @@ function paramChanged(c) {
 function buildOverlays() {
   const e = App.cur;
   $('#overlays').innerHTML = '<span class="lbl">Show:</span>' + e.overlays.map(o =>
-    `<button class="btn" data-ov="${o.key}" aria-pressed="${e.ov[o.key]}">${esc(o.label)}</button>`).join('');
+    `<button class="btn" data-ov="${o.key}" aria-pressed="${e.ov[o.key]}">${esc(o.label)}</button>`).join('') + `<span class="model-note">${esc(MODEL_TEXT)}</span>`;
 }
 function updateModes() {
   const e = App.cur, p = e.p;
@@ -1757,6 +3601,7 @@ function updateReadouts() {
     }).join('')}${row.vals.length > 1 ? '</div>' : ''}</div>`).join('');
   // an experiment can show its own clock text (e.g. "time = 3 half-lives")
   $('#clock').textContent = e.clock ? e.clock() : `t = ${fx(e.s.t, 2)} s`;
+  if (e.afterReadouts) e.afterReadouts();
 }
 // How far one press of Step moves time on (an experiment can set its own stepSize).
 function stepOnce() {
@@ -1894,7 +3739,7 @@ const WS_GAP = 4.5;                                 // mm between sections
 // '___' in worksheet text becomes a gap to write in.
 const blanks = s => esc(s).replace(/_{3,}/g, '<span class="blank"></span>');
 function rpLine(e) {
-  return `Required practical activity: <span class="ws-ph">${esc(RP_TEXT)}</span> · ${esc(e.rpName)} · <span class="ws-ph">${esc(TIER_TEXT)}</span>`;
+  return `<b>${esc(e.rp)}</b>${e.bioOnly ? ' · <b>Biology only</b>' : ''} · ${esc(e.rpName)} · <span class="ws-ph">${esc(TIER_TEXT)}</span>`;
 }
 
 // Blank graph paper: 2 mm squares with a bold line every 10 mm, labelled axes.
@@ -1934,6 +3779,7 @@ function wsSections(e, sel, key) {
     ? `<p>${esc(w.predict.q)}</p>${ans(w.predict.a)}`
     : `<p>${esc(w.predict.q)}</p><p><b>My prediction:</b></p>${lines(2)}<p style="margin-top:2mm"><b>Because:</b></p>${lines(2)}`);
   if (!key) sec('Method', `<ol>${w.method.map(m => `<li>${esc(m)}</li>`).join('')}</ol>`);
+  if (!key && w.safety) sec('Safety', `<div class="ws-box"><p>${esc(w.safety)}</p></div>`);
   if (!key) sec('Assumptions', `<ul>${w.assumptions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`);
 
   const v = w.variables, nc = v.control.length;
@@ -1954,7 +3800,7 @@ function wsSections(e, sel, key) {
     const cols = w.results.cols;
     sec('Results', `<table class="ws-t results"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
       `<tr>${'<td></td>'.repeat(cols.length)}</tr>`.repeat(w.results.rows || 7)}</tbody></table>`);
-    sec('Graph', `<p>${esc(w.graph.hint || 'Choose a scale for each axis, plot your results and draw a line of best fit.')}</p><div class="ws-graph">${wsGraphSVG(w.graph)}</div>`);
+    sec(w.graph.title || 'Graph', `<p>${esc(w.graph.hint || 'Choose a scale for each axis, plot your results and draw a line of best fit.')}</p><div class="ws-graph">${w.graph.svg ? w.graph.svg() : wsGraphSVG(w.graph)}</div>`);
   }
   if (sel.graphQs) sec('Reading the graph', key ? qs(w.graphQs, x => ans(x.a)) : qs(w.graphQs, x => lines(x.lines || 2)));
   if (sel.worked) {
@@ -2180,8 +4026,8 @@ document.addEventListener('keydown', ev => {
   if (tag === 'SELECT' || (tag === 'INPUT' && ev.key !== ' ')) return;
   if (ev.key === ' ' && (tag === 'BUTTON' || tag === 'SELECT')) return;   // let Space press the focused button
   const k = ev.key.toLowerCase();
-  if (k === ' ') { ev.preventDefault(); setRunning(!App.running); }
-  else if (k === 's') stepOnce();
+  if (k === ' ' && !e.noRun) { ev.preventDefault(); setRunning(!App.running); }
+  else if (k === 's' && !e.noRun) stepOnce();
   else if (k === 'r') resetExp();
   else if (k === 'p') openPredict();
 });
@@ -2282,6 +4128,93 @@ function runSelfTest() {
     check('Lights off: no bubbles', Bio.bubbleRate(20, false), 0, 0, '');
   }
   withEx('photo', { d: 30 }, e => { while (!e.finished()) e.step(0.05); check('1 minute count at 30 cm', e.record()[0].n, Math.round(Bio.bubbleRate(30)), 0, 'bubbles'); });
+
+  lines.push('--- Microscopy: magnification = image size / actual size ---');
+  check('1 mm in µm', Bio.mmToUm(1), 1000, 0, 'µm');
+  check('2500 µm in mm', Bio.umToMm(2500), 2.5, 1e-12, 'mm');
+  check('25 mm image of a 250 µm cell', Bio.magnification(25, 250), 100, 1e-9, '×');
+  check('30 mm image of a 75 µm cell (worksheet)', Bio.magnification(30, 75), 400, 1e-9, '×');
+  for (const cell of ['onion', 'cheek']) for (const lens of [1, 2, 3]) withEx('micro', { cell, lens }, e => {
+    const q = e.now();
+    check(`${cell} lens ${lens}: image ÷ actual = lens setting`, q.imageUm / q.actual, MICRO.mags[lens - 1], 1e-9, '×');
+  });
+
+  lines.push('--- Antiseptic: zone diameter and area ---');
+  check('Water control: no zone', Bio.zoneDiameter(0), 0, 0, 'mm');
+  yes('Zone grows with concentration', Bio.zoneDiameter(50) > Bio.zoneDiameter(25) && Bio.zoneDiameter(100) > Bio.zoneDiameter(50));
+  yes('Doubling concentration less than doubles diameter', Bio.zoneDiameter(100) < 2 * Bio.zoneDiameter(50));
+  check('Area of a 14 mm zone (worksheet)', Bio.circleArea(14), 153.94, 0.01, 'mm²');
+  withEx('antiseptic', { c: 50 }, e => { while (!e.finished()) e.step(0.05); const r = e.record()[0]; check('Recorded area = π (d/2)²', r.area, Math.PI * (r.d / 2) ** 2, 1e-9, 'mm²'); });
+
+  lines.push('--- Food tests ---');
+  for (const [food] of FOODS) for (const reagent of Object.keys(REAGENTS)) {
+    const want = REAGENTS[reagent].for === food;
+    yes(`${food} + ${reagent} (heated if Benedict’s): ${want ? 'positive' : 'negative'}`, Bio.foodTest(food, reagent, reagent === 'benedict').positive === want);
+  }
+  yes('Benedict’s unheated is negative with glucose', !Bio.foodTest('glucose', 'benedict', false).positive);
+  yes('Iodine works unheated', Bio.foodTest('starch', 'iodine', false).positive);
+
+  lines.push('--- Amylase and pH: rate = 1 / time ---');
+  check('Time at pH 7', Bio.phTime(7), 60, 1e-9, 's');
+  check('Same rate either side (pH 5 and 9)', Bio.phRate(5), Bio.phRate(9), 1e-12, '');
+  yes('Optimum: pH 7 faster than 6 and 8, which beat 5 and 9', Bio.phRate(7) > Bio.phRate(6) && Bio.phRate(6) > Bio.phRate(5) && Bio.phRate(7) > Bio.phRate(8) && Bio.phRate(8) > Bio.phRate(9));
+  withEx('amylase', { pH: 6.5 }, e => { while (!e.finished()) e.step(0.05); e.record().forEach(r => check(`pH ${r.pH}: rate = 1 ÷ time`, r.rate, r.time === null ? 0 : 1 / r.time, 1e-12, '1/s')); });
+
+  lines.push('--- Reaction time: t = √(2d / g) ---');
+  check('15 cm', Bio.reactionTime(15), 0.1750, 5e-4, 's');
+  check('20 cm', Bio.reactionTime(20), 0.2020, 5e-4, 's');
+  check('30 cm', Bio.reactionTime(30), 0.2474, 5e-4, 's');
+  withEx('reaction', {}, e => {
+    e.beforeRun(); while (!e.finished()) e.step(0.05);
+    check('Recorded time matches the catch distance', e.s.drop.T, Math.sqrt(2 * e.s.drop.d / 100 / 9.8), 1e-12, 's');
+    const ds = Array.from({ length: 200 }, () => e.catchDistance());
+    yes('Catch distances vary between attempts', new Set(ds).size > 5);
+  });
+
+  lines.push('--- Plant responses ---');
+  check('No bending on day 0', Bio.bend(0, PLANT.photo), 0, 0, '°');
+  yes('Bending increases with days', Bio.bend(2, PLANT.root) > Bio.bend(1, PLANT.root));
+  withEx('tropism', { light: 'dark' }, e => check('Dark: shoot does not bend', e.at(5).a, 0, 0, '°'));
+
+  lines.push('--- Field: percentage cover and population estimate ---');
+  check('10 quadrats with 45 daisies in 300 m²', Bio.population(300, 10, 45), 1350, 1e-9, '');
+  check('One daisy covers 4 of 100 squares', Bio.quadrat(1, () => 0.5).cover, 4, 0, '%');
+  check('No daisies: 0 % cover', Bio.quadrat(0, () => 0.5).cover, 0, 0, '%');
+  check('Two daisies on the same spot still cover 4 %', Bio.quadrat(2, () => 0.2).cover, 4, 0, '%');
+  withEx('field', {}, e => {
+    const f = e.field, saved = App.rows.field;
+    check('Every cover value matches the covered squares', f.cells.filter(c => c.cover !== c.covered.size || c.n !== c.plants.length).length, 0, 0, '');
+    check('True count = sum over all 300 quadrats', f.total, f.cells.reduce((a, c) => a + c.n, 0), 0, '');
+    App.rows.field = f.cells.map(c => ({ mode: 'quad', how: 'random', n: c.n, cover: c.cover }));
+    check('Sampling every quadrat gives the true count', e.summary('random').est, f.total, 1e-6, '');
+    App.rows.field = App.rows.field.slice(0, 4);
+    const four = f.cells.slice(0, 4).reduce((a, c) => a + c.n, 0);
+    check('Estimate from 4 quadrats = mean × 300', e.summary('random').est, four / 4 * 300, 1e-9, '');
+    App.rows.field = saved;
+  });
+  withEx('field', {}, e => {
+    const seed = e.seed, field = e.field;
+    e.seed += 1; e.reset();
+    const total = e.field.total, cells = e.field.cells;
+    e.p = JSON.parse(JSON.stringify(e.defaults)); e.reset();   // what Predict and reopening do
+    yes('A new field stays after the settings are reset', e.field.cells === cells && e.field.total === total);
+    e.seed = seed; e.field = field;
+  });
+  yes('Transect: more daisies in the open than in shade', Bio.transectCount(30) > Bio.transectCount(0) && Bio.transectLight(30) > Bio.transectLight(0));
+
+  lines.push('--- Decay: lipase and milk ---');
+  check('Time at 37 °C', Bio.lipaseTime(37), 120, 1e-9, 's');
+  check('Optimum temperature of the model', Bio.lipaseOptimum(), 44, 1, '°C');
+  yes('At 0 °C it still finishes within the run (not stopped)', Bio.lipaseTime(0) < MILK.maxTime);
+  yes('Rate at 60 °C is lower than at 40 °C', 1 / Bio.lipaseTime(60) < 1 / Bio.lipaseTime(40));
+  check('pH at the end point', Bio.milkPH(1), 8.3, 1e-9, '');
+  yes('pH keeps falling', Bio.milkPH(0) > Bio.milkPH(0.5) && Bio.milkPH(0.5) > Bio.milkPH(1) && Bio.milkPH(1) > Bio.milkPH(2));
+  withEx('decay', { temp: 30 }, e => { while (!e.finished()) e.step(0.05); e.record().forEach(r => check(`${r.T} °C: rate = 1 ÷ time`, r.rate, r.time === null ? 0 : 1 / r.time, 1e-12, '1/s')); });
+
+  lines.push('--- Labels ---');
+  check('Experiments', EXPERIMENTS.length, 11, 0, '');
+  yes('Required practicals 1 to 10, once each', EXPERIMENTS.map(e => e.rp).filter(r => r !== DEMO_TEXT).sort((a, b) => parseInt(a.slice(19)) - parseInt(b.slice(19))).join() === [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(rpText).join());
+  yes('Biology only on 2, 8 and 10', EXPERIMENTS.filter(e => e.bioOnly).map(e => e.rp).sort().join() === [rpText(10), rpText(2), rpText(8)].join());
 
   lines.push('--- Worksheets ---');
   const need = ['aim', 'method', 'variables', 'formula', 'assumptions', 'results', 'graph', 'predict', 'graphQs', 'worked', 'mistakeQ', 'evaluation'];

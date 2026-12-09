@@ -86,6 +86,13 @@ button, select, input { font: inherit; color: inherit; }
 .badge { font-size: .9rem; font-weight: 700; padding: .3em .7em; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
 .badge.model { background: var(--mis-line); color: #fff; }
 .badge.none { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); }
+.badge.chem { background: var(--mis-line); color: #fff; }
+/* one thin strip under the header: who the practical is for, tier, model note and the safety box */
+.metastrip { flex: none; display: flex; align-items: center; gap: .3rem .6rem; flex-wrap: wrap; padding: .2rem .8rem; background: var(--bg);
+             border-bottom: 1px solid var(--line); font-size: .8rem; line-height: 1.25; }
+.metastrip .badge { font-size: .78rem; padding: .15em .6em; }
+.metastrip .note { color: var(--muted); }
+.safebox { border: 2px solid var(--mis-line); background: var(--mis-bg); border-radius: .4rem; padding: .05rem .5rem; font-weight: 650; }
 
 /* ---------- buttons ---------- */
 .btn { min-height: 2.6rem; padding: .45em .95em; border-radius: .5rem; border: 2px solid var(--line);
@@ -325,6 +332,8 @@ table.results td:first-child, table.results th:first-child { text-align: center;
 .ws-head h1 { font-size: 19pt; margin: 1mm 0 1mm; line-height: 1.15; }
 .ws-meta { font-size: 10pt; margin-bottom: 3mm; }
 .ws-ph { font-weight: 700; border: .3mm dashed #000; padding: 0 1mm; }
+.ws-tag { font-size: 8.5pt; font-weight: 700; border: .3mm solid #000; border-radius: 1mm; padding: 0 1.2mm; margin-left: 1.5mm; white-space: nowrap; vertical-align: middle; }
+.ws-note { font-size: 9pt; font-style: italic; margin: 0 0 2mm; }
 .ws-boxes { display: grid; grid-template-columns: 2.2fr 1fr 1fr; gap: 4mm; }
 .ws-boxes div { border: .35mm solid #000; height: 10mm; padding: 1mm 2mm; font-size: 9.5pt; font-weight: 700; }
 .ws-keybanner { border: .7mm solid #000; padding: 2mm 3mm; font-size: 13pt; font-weight: 800; text-align: center; letter-spacing: .03em; }
@@ -412,7 +421,8 @@ const SETTINGS = {
 };
 
 // Topics shown on the home screen, in this order.
-const TOPICS = ['Rates of reaction', 'Chemical changes', 'Energy changes'];
+// (in AQA specification order: practicals appear in RP order within each topic)
+const TOPICS = ['Chemical changes', 'Energy changes', 'Rates of reaction', 'Chemical analysis', 'Using resources'];
 const ROOM_TEMP = 20;   // °C: room temperature for the thermal experiments
 
 /* =====================================================================
@@ -708,9 +718,14 @@ function plot(cv, o, area) {
    equations are kept small so the self-test (section 5) can check them.
    ===================================================================== */
 const Chem = {};
-const RP_TEXT = 'RP [number to confirm against AQA 8462]';
-const TIER_TEXT = 'Tier [Higher / Foundation: to confirm]';
-const MODEL_NOTE = 'Simplified model: not measured data';
+const TIER_TEXT = 'Tier: to confirm against AQA 8462';
+const SCOPE_BOTH = 'Combined Science and Chemistry';
+const SCOPE_CHEM = 'Chemistry only';
+const MODEL_NOTE = 'Simplified model: not measured data';                    // short note drawn on every diagram
+const MODEL_NOTE_LONG = 'Values are made up to show the method. They are not measured data.';   // shown on every experiment and worksheet
+const HT = 'Higher tier';                                                    // label for mole calculations, 24 dm³/mol, tangents, half-equations and ionic equations
+const EXT = 'Extension, not in the required practical';                      // label for the sodium hydroxide test
+const SAFETY_SHORT = 'Teachers must follow the school’s risk assessment and CLEAPSS guidance.';
 
 /* =====================================================================
    3. EXPERIMENTS  (one register({ ... }) block each; see the physics app
@@ -718,6 +733,9 @@ const MODEL_NOTE = 'Simplified model: not measured data';
    ===================================================================== */
 const EXPERIMENTS = [];
 function register(def) { EXPERIMENTS.push(def); }
+
+// RP5 has two methods. Each is its own experiment page; this drop-down moves between them (onParam sets the address).
+const RATES_METHOD = { type: 'select', key: 'method', label: 'Method (RP5)', options: [['cross', 'Disappearing cross (colour change)'], ['syringe', 'Gas syringe (volume of gas)']] };
 
 // Mix two hex colours: 0 gives a, 1 gives b.
 function mix(a, b, f) {
@@ -754,18 +772,22 @@ Object.assign(Chem, {
 });
 
 register({
-  id: 'cross', topic: 'Rates of reaction', title: 'Rates: disappearing cross', equationShort: 'rate = 1 ÷ time',
-  status: 'ready', rp: RP_TEXT, rpName: 'Rates of reaction (turbidity)', rpType: 'rp',
-  defaults: { v: 40, temp: 20, realistic: true },
+  id: 'cross', topic: 'Rates of reaction', title: 'Rates of reaction: disappearing cross', equationShort: 'rate = 1 ÷ time',
+  status: 'ready', rp: 'RP5', rpNum: 5, scope: SCOPE_BOTH, rpName: 'Rates of reaction: colour change (disappearing cross) and gas volume',
+  tile: { title: 'Rates of reaction', eq: 'rate = 1 ÷ time · Δvolume ÷ time', note: 'Two methods: disappearing cross or gas syringe' },
+  methodOf: 'rates',
+  defaults: { v: 40, temp: 20, realistic: true, method: 'cross' },
   controls: [
-    { type: 'slider', key: 'v', label: 'Sodium thiosulfate (made up to 50 cm³ with water)', unit: 'cm³', min: 10, max: 50, step: 5, dp: 0, reset: true },
+    RATES_METHOD,
+    { type: 'slider', key: 'v', label: 'Sodium thiosulfate (to 50 cm³)', unit: 'cm³', min: 10, max: 50, step: 5, dp: 0, reset: true },
     { type: 'slider', key: 'temp', label: 'Temperature', unit: '°C', min: 20, max: 60, step: 5, dp: 0, reset: true },
-    { type: 'button', label: '↻ Repeat at the same settings', onClick: e => e.repeat() },
   ],
+  modeButtons: [['repeat', '↻ Repeat', 'Repeat at the same settings']],   // sits beside Predict so the controls fit on one row
+  onParam(key) { if (key === 'method') location.hash = this.p.method; },
   runLabels: ['▶ Add the acid and start timing', '⏸ Pause'],
   ideal: {
     idealLabel: 'Ideal: same every time', realLabel: 'Realistic: results vary', resetOnChange: true,
-    note: e => (e.p.realistic ? '<b>Realistic:</b> judging when the cross disappears varies, so repeats give a spread. Use the mean.' : '<b>Ideal:</b> every repeat gives the same time.') + ' Shown 5× faster. Simplified model, not measured data.',
+    note: e => (e.p.realistic ? '<b>Realistic:</b> judging when the cross disappears varies, so repeats give a spread. Use the mean.' : '<b>Ideal:</b> every repeat gives the same time.') + ' Shown 5× faster.',
   },
   overlays: [{ key: 'particles', label: 'Particles', on: true }, { key: 'values', label: 'Values', on: true }, { key: 'eq', label: 'Equation', on: true }],
   graphs: [{ id: 'rc', label: 'Rate against concentration' }],
@@ -877,32 +899,38 @@ Object.assign(Chem, {
 });
 
 register({
-  id: 'syringe', topic: 'Rates of reaction', title: 'Rates: gas syringe', equationShort: 'rate = Δvolume ÷ time',
-  status: 'ready', rp: RP_TEXT, rpName: 'Rates of reaction (volume of gas)', rpType: 'rp',
-  defaults: { m: 0.3, c: 1.0, temp: 20, realistic: false },
+  id: 'syringe', topic: 'Rates of reaction', title: 'Rates of reaction: gas syringe', equationShort: 'rate = Δvolume ÷ time',
+  status: 'ready', rp: 'RP5', rpNum: 5, scope: SCOPE_BOTH, rpName: 'Rates of reaction: colour change (disappearing cross) and gas volume',
+  hidden: true,   // reached from RP5 through the method drop-down, so the home screen shows one RP5 tile
+  methodOf: 'rates',
+  defaults: { m: 0.3, c: 1.0, temp: 20, realistic: false, method: 'syringe' },
   controls: [
+    RATES_METHOD,
     { type: 'slider', key: 'm', label: 'Mass of marble chips', unit: 'g', min: 0.1, max: 0.4, step: 0.05, dp: 2, reset: true },
     { type: 'slider', key: 'c', label: 'Hydrochloric acid (25 cm³)', unit: 'mol/dm³', min: 0.1, max: 2, step: 0.1, dp: 1, reset: true },
     { type: 'slider', key: 'temp', label: 'Temperature', unit: '°C', min: 20, max: 60, step: 5, dp: 0, reset: true },
     { type: 'button', label: 'Clear earlier curves', onClick: e => { e.prev = []; } },
   ],
+  onParam(key) { if (key === 'method') location.hash = this.p.method; },
   runLabels: ['▶ Add the chips and start', '⏸ Pause'],
   ideal: {
     idealLabel: 'Ideal: all gas collected', realLabel: 'Realistic: real syringe', resetOnChange: true,
     note: e => (e.p.realistic ? '<b>Realistic:</b> readings are to the nearest 1 cm³ and a little gas escapes before the bung is in.' : '<b>Ideal:</b> all the gas is collected.') + ' Shown 10× faster. Simplified model, not measured data.',
   },
-  overlays: [{ key: 'initial', label: 'Initial rate', on: true }, { key: 'values', label: 'Values', on: true }, { key: 'eq', label: 'Explanation', on: true }],
+  overlays: [{ key: 'initial', label: 'Initial rate tangent (Higher tier)', on: true }, { key: 'values', label: 'Values', on: true }, { key: 'eq', label: 'Explanation', on: true }],
   graphs: [{ id: 'vt', label: 'Volume of gas against time' }],
-  keyIdea: 'The gradient of the volume–time graph is the rate. It is steepest at the start, when the acid is most concentrated. As acid particles are used up <b>gradually</b>, collisions become less frequent and the curve flattens. It stops when one reactant (the limiting reactant) has all gone.',
+  keyIdea: 'The mean rate is the change in volume ÷ time. <b>Higher tier:</b> the gradient of a tangent to the volume–time graph gives the rate at that moment. The curve is steepest at the start, when the acid is most concentrated. As acid particles are used up <b>gradually</b>, collisions become less frequent and the curve flattens. It stops when one reactant (the limiting reactant) has all gone.',
   mistake: '“The reaction slows because the acid is suddenly used up.” No: acid particles are used up <b>gradually</b> all the way through, so the concentration and rate fall smoothly. Also, more concentrated acid does not give more gas if the marble is the limiting reactant: only faster.',
   assumptions: [
     'Simplified model: not measured data and not AQA results.',
     'The rate falls smoothly (exponentially). The chip size is the same each time; more mass means more surface.',
-    '25 cm³ of acid. Gas volume uses 24 dm³ per mole at room temperature (tier: to confirm), even when the flask is warmer.',
+    `25 cm³ of acid. Gas volume uses 24 dm³ per mole at room temperature (${HT}), even when the flask is warmer.`,
+    `Initial rate from the tangent at the start of the curve is ${HT}. The mean rate (change in volume ÷ time) is core.`,
     'Total gas depends on whichever reactant runs out first: see “Limiting reactant”.',
   ],
   equations: [
     { sym: 'rate = Δvolume ⁄ time', words: 'rate of reaction = change in volume of gas ÷ time taken', units: 'cm³ ÷ s = cm³/s' },
+    { sym: 'rate at a time = gradient of tangent', words: 'draw a tangent to the curve and find its gradient', units: `${HT} · cm³/s` },
     { sym: 'CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + CO₂(g)', words: 'marble chips + hydrochloric acid', units: '' },
   ],
   eqBar: ['rate = Δvolume ⁄ time'],
@@ -920,7 +948,7 @@ register({
       { key: 't', label: 'Time', unit: 's', fmt: v => fx(v, 0) },
       { key: 'V', label: 'Volume of gas', unit: 'cm³', fmt: v => fx(v, 1) },
       { key: 'avg', label: 'Mean rate so far', unit: 'cm³/s', fmt: v => sf(v, 2) },
-      { key: 'init', label: 'Initial rate', unit: 'cm³/s', fmt: v => sf(v, 2) },
+      { key: 'init', label: 'Initial rate (tangent, Higher tier)', unit: 'cm³/s', fmt: v => sf(v, 2) },
     ],
     hint: 'Volume to the nearest cm³ on a real syringe. Rate = change in volume ÷ time, to 2 significant figures (cm³/s). Pause to record at different times.',
   },
@@ -941,7 +969,7 @@ register({
   clock() { return `t = ${fx(this.s.t, 0)} s`; },
   drawDiagram(ctx, w, h, C) {
     const p = this.p, s = this.s, ov = this.ov, fs = App.fs, V = this.volume(s.t);
-    const base = h - fs * 5.2, fx0 = w * 0.18, fw = Math.min(w * 0.24, fs * 9), top = base - Math.min(h * 0.5, fs * 11);
+    const base = h - fs * 5.2, fx0 = w * 0.18, fw = Math.min(w * 0.24, fs * 9), top = Math.max(base - Math.min(h * 0.5, fs * 11), fs * 4.4);
     // conical flask
     ctx.fillStyle = '#9ed0f5'; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(fx0 - fw * 0.36, base - (base - top) * 0.3); ctx.lineTo(fx0 + fw * 0.36, base - (base - top) * 0.3); ctx.lineTo(fx0 + fw / 2, base); ctx.lineTo(fx0 - fw / 2, base); ctx.fill(); ctx.globalAlpha = 1;
     ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(fx0 - fs * 0.7, top); ctx.lineTo(fx0 - fs * 0.7, top + fs * 2); ctx.lineTo(fx0 - fw / 2, base); ctx.lineTo(fx0 + fw / 2, base); ctx.lineTo(fx0 + fs * 0.7, top + fs * 2); ctx.lineTo(fx0 + fs * 0.7, top); ctx.stroke();
@@ -958,7 +986,7 @@ register({
     ctx.fillStyle = C.muted; ctx.fillRect(plunger, sy - fs * 0.9, fs * 0.5, fs * 1.8); ctx.fillRect(plunger, sy - fs * 0.2, sw * 0.5, fs * 0.4);
     ctx.fillStyle = C.ink; ctx.font = `${fs * 0.7}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     for (let v = 0; v <= 100; v += 20) { const x = sx + v / 100 * sw; line(ctx, x, sy + fs, x, sy + fs * 1.35); ctx.fillText(String(v), x, sy + fs * 1.45); }
-    label(ctx, 'gas syringe (cm³)', sx + sw / 2, sy - fs * 1.8, C.ink, { fs: fs * 0.85, weight: 750 });
+    label(ctx, 'gas syringe (cm³)', sx, sy - fs * 1.8, C.ink, { align: 'left', fs: fs * 0.85, weight: 750 });
     label(ctx, `HCl (aq) ${fx(p.c, 1)} mol/dm³ + marble chips CaCO₃ (s)`, fx0 - fw / 2, base + fs, C.ink, { align: 'left', fs: fs * 0.82 });
     if (ov.values) {
       label(ctx, `CO₂ (g) collected: ${fx(V, p.realistic ? 0 : 1)} cm³`, sx + sw / 2, sy + fs * 3.4, C.ink, { fs: fs * 1.05, weight: 800 });
@@ -966,7 +994,7 @@ register({
     }
     if (ov.eq) {
       label(ctx, s.t === 0 ? 'The gradient of the graph is the rate' : this.finished() ? `Finished: the ${Chem.limiting(p.m, p.c)} ran out, so the curve is flat` : 'Gradient falls: acid is used up gradually, so collisions get less frequent', w / 2, h - fs * 2.2, C.ink, { fs: fs * 0.85, weight: 750 });
-      label(ctx, `rate now (gradient) = ${sf(Chem.gradientAt(s.t, p.m, p.c, p.temp) * this.factor(), 2)} cm³/s`, w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.85 });
+      label(ctx, `rate now (gradient of tangent, ${HT}) = ${sf(Chem.gradientAt(s.t, p.m, p.c, p.temp) * this.factor(), 2)} cm³/s`, w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.85 });
     }
     modelNote(ctx, w, C);
   },
@@ -982,7 +1010,7 @@ register({
     if (this.ov.initial && s.t > 0) {
       const g = Chem.initialRate(p.m, p.c, p.temp) * f, x2 = Math.min(xMax, yMax / g);
       o.lines.push({ x1: 0, y1: 0, x2, y2: g * x2, color: C.force, width: 2.5, dash: [8, 5] });
-      o.notes.push({ text: `initial rate = steepest gradient = ${sf(g, 2)} cm³/s [tier: to confirm]`, color: C.force });
+      o.notes.push({ text: `tangent: initial rate = ${sf(g, 2)} cm³/s [${HT}]`, color: C.force });
     }
     if (s.t === 0 && !prev.length) o.message = 'Start the reaction: a point is plotted every 10 s';
     plot(cv, o);
@@ -993,7 +1021,7 @@ register({
       { label: 'Time', unit: 's', vals: [fx(this.s.t, 0)] },
       { label: 'Volume of gas', unit: 'cm³', vals: [fx(V, 1)] },
       { label: 'Mean rate so far', unit: 'cm³/s', vals: [this.s.t > 0 ? sf(V / this.s.t, 2) : '—'] },
-      { label: 'Initial rate', unit: 'cm³/s', vals: [sf(Chem.initialRate(p.m, p.c, p.temp) * this.factor(), 2)] },
+      { label: 'Initial rate (tangent, Higher tier)', unit: 'cm³/s', vals: [sf(Chem.initialRate(p.m, p.c, p.temp) * this.factor(), 2)] },
       { label: 'Limiting reactant', unit: '', vals: [Chem.limiting(p.m, p.c)] },
     ] };
   },
@@ -1014,8 +1042,7 @@ const O2_EQ = '4OH⁻(aq) → O₂(g) + 2H₂O(l) + 4e⁻';
 const H2_EQ = '2H⁺(aq) + 2e⁻ → H₂(g)';
 const ELECTROLYTES = {
   cuso4: { name: 'Copper sulfate solution', pos: ['Cu²⁺', 'H⁺'], neg: ['SO₄²⁻', 'OH⁻'], cath: 'copper', an: 'oxygen', cathEq: 'Cu²⁺(aq) + 2e⁻ → Cu(s)', anEq: O2_EQ, colour: '#4a9fe0' },
-  naclc: { name: 'Sodium chloride (concentrated)', pos: ['Na⁺', 'H⁺'], neg: ['Cl⁻', 'OH⁻'], cath: 'hydrogen', an: 'chlorine', cathEq: H2_EQ, anEq: '2Cl⁻(aq) → Cl₂(g) + 2e⁻', colour: '#bcd9ee' },
-  nacld: { name: 'Sodium chloride (dilute)', pos: ['Na⁺', 'H⁺'], neg: ['Cl⁻', 'OH⁻'], cath: 'hydrogen', an: 'oxygen', cathEq: H2_EQ, anEq: O2_EQ, colour: '#d5e8f5', note: 'Dilute: mostly oxygen, with some chlorine. A simple rule says “halide present → halogen”: concentration matters.' },
+  naclc: { name: 'Sodium chloride solution', pos: ['Na⁺', 'H⁺'], neg: ['Cl⁻', 'OH⁻'], cath: 'hydrogen', an: 'chlorine', cathEq: H2_EQ, anEq: '2Cl⁻(aq) → Cl₂(g) + 2e⁻', colour: '#bcd9ee' },
   h2so4: { name: 'Dilute sulfuric acid', pos: ['H⁺'], neg: ['SO₄²⁻', 'OH⁻'], cath: 'hydrogen', an: 'oxygen', cathEq: H2_EQ, anEq: O2_EQ, colour: '#d5e8f5' },
 };
 const TESTS = { copper: 'pink-brown solid coats the electrode', hydrogen: 'burning splint: squeaky pop', oxygen: 'relights a glowing splint', chlorine: 'bleaches damp litmus paper' };
@@ -1030,33 +1057,33 @@ Object.assign(Chem, {
 });
 
 register({
-  id: 'electrolysis', topic: 'Chemical changes', title: 'Electrolysis of solutions', equationShort: 'ions → electrodes',
-  status: 'ready', rp: RP_TEXT, rpName: 'Electrolysis of aqueous solutions', rpType: 'rp',
+  id: 'electrolysis', topic: 'Chemical changes', title: 'Electrolysis of aqueous solutions', equationShort: 'ions → electrodes',
+  status: 'ready', rp: 'RP3', rpNum: 3, scope: SCOPE_BOTH, rpName: 'Electrolysis of aqueous solutions',
   defaults: { el: 'cuso4', V: 6 },
   controls: [
     { type: 'select', key: 'el', label: 'Electrolyte', options: Object.keys(ELECTROLYTES).map(k => [k, ELECTROLYTES[k].name]), reset: true },
     { type: 'slider', key: 'V', label: 'Supply p.d.', unit: 'V', min: 3, max: 9, step: 0.5, dp: 1, reset: true },
   ],
   runLabels: ['▶ Switch on', '⏸ Switch off'],
-  overlays: [{ key: 'ions', label: 'Ions', on: true }, { key: 'electrons', label: 'Electrons in wires', on: true }, { key: 'half', label: 'Half-equations', on: true }, { key: 'tests', label: 'Tests', on: true }],
+  overlays: [{ key: 'ions', label: 'Ions', on: true }, { key: 'electrons', label: 'Electrons in wires', on: true }, { key: 'half', label: 'Half-equations (Higher tier)', on: true }, { key: 'tests', label: 'Tests', on: true }],
   graphs: [{ id: 'am', label: 'Product at the cathode against time' }],
-  keyIdea: 'In electrolysis, positive ions move to the negative electrode (cathode) and negative ions to the positive electrode (anode). <b>Positive ions gain electrons at the cathode, and negative ions lose electrons at the anode.</b> In solutions, water also provides H⁺ and OH⁻ ions, which can be discharged instead.',
-  mistake: '“Electricity flows through the solution like it does through a wire.” No: in the wires <b>electrons</b> move; in the solution <b>ions</b> move. “The product depends only on the metal.” No: it depends on all the ions present (including H⁺ and OH⁻ from water), how reactive the metal is, and the concentration.',
+  keyIdea: 'In electrolysis, positive ions move to the negative electrode (cathode) and negative ions to the positive electrode (anode). <b>Positive ions gain electrons at the negative electrode, and negative ions lose electrons at the positive electrode.</b> Water also provides H⁺ and OH⁻ ions. At the negative electrode, <b>hydrogen</b> is produced if the metal is more reactive than hydrogen. At the positive electrode, <b>oxygen</b> is produced unless the solution contains halide ions, in which case the <b>halogen</b> is produced.',
+  mistake: '“Electricity flows through the solution like it does through a wire.” No: in the wires <b>electrons</b> move; in the solution <b>ions</b> move. “A metal is always made at the negative electrode.” No: <b>hydrogen</b> is produced if the metal is more reactive than hydrogen. “Oxygen is always made at the positive electrode.” No: oxygen is made <b>unless the solution contains halide ions</b>; then the halogen is produced.',
   assumptions: [
-    'Simplified model: not measured data and not AQA results.',
-    'Inert carbon electrodes. The oxygen made at a real carbon anode slowly burns it away, which is ignored.',
+    'Simplified model: graphs and timings are not measured data and not AQA results.',
+    'Inert carbon electrodes. The oxygen made at a real carbon positive electrode slowly burns it away, which is ignored.',
     'Current = (p.d. − 1.8 V) ÷ 12 Ω, and stays constant.',
-    'Dilute sodium chloride is shown giving oxygen; really it gives a mixture with some chlorine.',
     'Ions are drawn much larger and fewer than in reality. Amounts of product are not GCSE content.',
+    `Half-equations are ${HT}. The volume of hydrogen uses 24 dm³ per mole of gas (${HT}).`,
   ],
   equations: [
-    { sym: 'cathode (−): reduction', words: 'positive ions gain electrons', units: 'half-equations are shown on the diagram' },
+    { sym: 'cathode (−): reduction', words: 'positive ions gain electrons', units: `half-equations (${HT}) are shown on the diagram` },
     { sym: 'anode (+): oxidation', words: 'negative ions lose electrons', units: '' },
   ],
   eqBar: ['cathode (−): ions gain e⁻', 'anode (+): ions lose e⁻'],
   predict: [
     { q: 'What forms at each electrode when copper sulfate solution is electrolysed with carbon electrodes?', a: 'Copper at the cathode (copper is less reactive than hydrogen) and oxygen at the anode (from OH⁻ ions, as there is no halide).', setup: p => Object.assign(p, { el: 'cuso4' }) },
-    { q: 'For concentrated sodium chloride solution, why is sodium not made?', a: 'Sodium is more reactive than hydrogen, so hydrogen forms at the cathode. Chlorine forms at the anode.', setup: p => Object.assign(p, { el: 'naclc' }) },
+    { q: 'For sodium chloride solution, why is sodium not made?', a: 'Sodium is more reactive than hydrogen, so hydrogen forms at the cathode. Chlorine forms at the anode.', setup: p => Object.assign(p, { el: 'naclc' }) },
     { q: 'What do you get from dilute sulfuric acid?', a: 'Hydrogen at the cathode and oxygen at the anode, in a 2 : 1 ratio by volume.', setup: p => Object.assign(p, { el: 'h2so4' }) },
     { q: 'Which way do chloride ions move, and what do they do there?', a: 'To the positive anode, where each loses an electron; pairs of chlorine atoms form Cl₂ molecules.', setup: p => Object.assign(p, { el: 'naclc' }) },
   ],
@@ -1064,7 +1091,7 @@ register({
     columns: [
       { key: 'el', label: 'Electrolyte' }, { key: 't', label: 'Time', unit: 's', fmt: v => fx(v, 0) },
       { key: 'I', label: 'Current', unit: 'A', fmt: v => fx(v, 2) },
-      { key: 'cath', label: 'At cathode (−)' }, { key: 'an', label: 'At anode (+)' },
+      { key: 'cath', label: 'At negative electrode (cathode)' }, { key: 'an', label: 'At positive electrode (anode)' },
       { key: 'amt', label: 'Cathode amount' },
     ],
     hint: 'Record what you see at each electrode and how you tested it. Current to 2 d.p. (A).',
@@ -1119,19 +1146,19 @@ register({
       for (let k = 0; k < 7; k++) { const f = (k / 7 + s.anim * 0.45) % 1; ctx.beginPath(); ctx.arc(x + (k % 2 ? 1 : -1) * ew * 0.8, ey + eh - f * (ey + eh - by - bh * 0.18), fs * 0.2, 0, Math.PI * 2); ctx.stroke(); }
     }
     const y1 = by + bh + fs * 1.0;
-    for (const [x, title, product, eq] of [[w * 0.27, 'Cathode (−)', E.cath, E.cathEq], [w * 0.73, 'Anode (+)', E.an, E.anEq]]) {
-      label(ctx, `${title}: ${product}`, x, y1, C.ink, { fs: fs * 0.95, weight: 800 });
-      if (ov.half) label(ctx, `${eq}  [tier: to confirm]`, x, y1 + fs * 1.45, C.force, { fs: fs * 0.7, weight: 750 });
+    for (const [x, title, product, eq] of [[w * 0.27, 'Negative electrode (cathode)', E.cath, E.cathEq], [w * 0.73, 'Positive electrode (anode)', E.an, E.anEq]]) {
+      label(ctx, `${title}: ${product}`, x, y1, C.ink, { fs: fs * 0.82, weight: 800 });
+      if (ov.half) label(ctx, `${eq}  [${HT}]`, x, y1 + fs * 1.45, C.force, { fs: fs * 0.7, weight: 750 });
       if (ov.tests) label(ctx, TESTS[product], x, y1 + fs * 2.8, C.muted, { fs: fs * 0.72 });
     }
-    label(ctx, E.note ? 'Dilute NaCl: mostly oxygen, some chlorine (concentration matters)' : 'In the solution, ions move; electrons do not', w / 2, h - fs * 0.8, E.note ? C.force : C.ink, { fs: fs * 0.8, weight: 750 });
+    label(ctx, 'In the solution, ions move; electrons do not', w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.8, weight: 750 });
     label(ctx, `${E.name} (aq)`, fs * 0.4, fs * 2.4, C.ink, { align: 'left', fs: fs * 0.72 });
     modelNote(ctx, w, C);
   },
   drawGraph(cv, id, C) {
     const p = this.p, s = this.s, I = this.I(), copper = ELECTROLYTES[p.el].cath === 'copper';
     const pts = []; for (let t = 0; t <= s.t + 1e-9; t += ELEC.sample) pts.push({ x: t, y: Chem.cathodeAmount(p.el, I, t), color: C.a });
-    const o = { xLabel: 'Time (s)', yLabel: copper ? 'Mass of copper (mg)' : 'Volume of hydrogen (cm³)', xMax: ELEC.maxTime, yMax: niceCeil(Chem.cathodeAmount(p.el, I, ELEC.maxTime) * 1.15), points: pts, lines: [], notes: [] };
+    const o = { xLabel: 'Time (s)', yLabel: copper ? 'Mass of copper (mg)' : `Volume of hydrogen (cm³) · ${HT}`, xMax: ELEC.maxTime, yMax: niceCeil(Chem.cathodeAmount(p.el, I, ELEC.maxTime) * 1.15), points: pts, lines: [], notes: [] };
     if (s.t >= ELEC.sample) { o.lines.push({ x1: 0, y1: 0, x2: s.t, y2: Chem.cathodeAmount(p.el, I, s.t), color: C.a, width: 2.5, fit: true }); o.notes.push({ text: 'Constant current: product builds up steadily', color: C.ink, fit: true }); }
     if (!s.t) o.message = 'Switch on: a point is plotted every minute';
     plot(cv, o);
@@ -1140,9 +1167,9 @@ register({
     const p = this.p, E = ELECTROLYTES[p.el], I = this.I();
     return { cols: [{ name: '', cls: 'A' }], rows: [
       { label: 'Current', unit: 'A', vals: [fx(I, 2)] },
-      { label: 'Cathode (−)', unit: '', vals: [E.cath] },
-      { label: 'Anode (+)', unit: '', vals: [E.an] },
-      { label: E.cath === 'copper' ? 'Copper deposited' : 'Hydrogen made', unit: E.cath === 'copper' ? 'mg' : 'cm³', vals: [fx(Chem.cathodeAmount(p.el, I, this.s.t), 1)] },
+      { label: 'Negative electrode (cathode)', unit: '', vals: [E.cath] },
+      { label: 'Positive electrode (anode)', unit: '', vals: [E.an] },
+      { label: E.cath === 'copper' ? 'Copper deposited' : `Hydrogen made (24 dm³/mol: ${HT})`, unit: E.cath === 'copper' ? 'mg' : 'cm³', vals: [fx(Chem.cathodeAmount(p.el, I, this.s.t), 1)] },
     ] };
   },
   record() {
@@ -1177,7 +1204,7 @@ Object.assign(Chem, {
 
 register({
   id: 'temp', topic: 'Energy changes', title: 'Temperature changes', equationShort: 'q = m c Δθ',
-  status: 'ready', rp: RP_TEXT, rpName: 'Temperature changes', rpType: 'rp',
+  status: 'ready', rp: 'RP4', rpNum: 4, scope: SCOPE_BOTH, rpName: 'Temperature changes in reacting solutions',
   defaults: { r: 'neut', cn: 1.0, mg: 0.1, nh: 4, nb: 3, realistic: false },
   controls: [
     { type: 'select', key: 'r', label: 'Reaction', options: Object.keys(REACTIONS).map(k => [k, REACTIONS[k].name]), reset: true },
@@ -1200,6 +1227,7 @@ register({
     'The mixture has a mass of 50 g (1 cm³ = 1 g) and specific heat capacity 4.2 J/g °C. The cup and solids are ignored.',
     'Typical textbook energy values are used. The magnesium reaction has excess acid; citric acid is in excess.',
     'Dissolving ammonium nitrate is a physical change, not a chemical reaction.',
+    'The thermometer reading and the energy q = m c Δθ are approximate: the cup, the solids and energy exchanged with the room are ignored.',
   ],
   equations: [
     { sym: 'q = m c Δθ', words: 'energy transferred = mass × specific heat capacity × temperature change', units: 'q in J · m in g · c = 4.2 J/g °C · Δθ in °C (approximate)' },
@@ -1292,10 +1320,1167 @@ register({
 });
 
 /* =====================================================================
+   DRAWING HELPERS USED BY THE NEW PRACTICALS (RP1, RP2, RP6, RP7, RP8)
+   ===================================================================== */
+const onAccent = () => document.documentElement.dataset.theme === 'dark' ? '#04101f' : '#ffffff';
+// Text that wraps inside maxW. Returns the number of lines used.
+function wrapText(ctx, text, x, y, maxW, color, fs, o = {}) {
+  ctx.save(); ctx.font = `${o.weight || 650} ${fs}px ${FONT}`;
+  const lines = []; let cur = '';
+  for (const wd of text.split(' ')) { const t = cur ? cur + ' ' + wd : wd; if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = wd; } else cur = t; }
+  if (cur) lines.push(cur);
+  ctx.restore();
+  lines.forEach((ln, i) => label(ctx, ln, x, y + i * fs * 1.45, color, Object.assign({ align: 'left', fs }, o)));
+  return lines.length;
+}
+// A row of numbered stage boxes; the active stage is filled.
+function stageChips(ctx, names, active, x, y, w, C) {
+  const fs = App.fs, gap = fs * 0.4, bw = (w - gap * (names.length - 1)) / names.length;
+  names.forEach((n, i) => {
+    const bx = x + i * (bw + gap), on = i === active;
+    ctx.fillStyle = on ? C.accent : i < active ? C.panel2 : C.bg; roundRect(ctx, bx, y - fs * 0.85, bw, fs * 1.7, fs * 0.4); ctx.fill();
+    ctx.strokeStyle = on ? C.accent : C.line; ctx.lineWidth = 2; ctx.stroke();
+    label(ctx, `${i + 1} ${n}`, bx + bw / 2, y, on ? onAccent() : C.ink, { fs: fs * 0.85, weight: 800, bg: false });
+  });
+}
+// An electric heater (hotplate): cx = centre, y = top of the plate.
+function hotplate(ctx, cx, y, bw, fs, on) {
+  ctx.fillStyle = '#3b4048'; ctx.fillRect(cx - bw / 2, y + fs * 0.3, bw, fs * 0.6);
+  ctx.fillStyle = on ? '#e5532d' : '#6b727c'; ctx.fillRect(cx - bw / 2, y, bw, fs * 0.3);
+  if (on) { ctx.fillStyle = 'rgba(229,83,45,.25)'; ctx.fillRect(cx - bw / 2, y - fs * 0.5, bw, fs * 0.5); }
+}
+// A Bunsen burner: cx = centre, y = top of the tube. The flame is drawn above it.
+function bunsen(ctx, cx, y, fs, flame, t) {
+  ctx.fillStyle = '#5b6470'; ctx.fillRect(cx - fs * 1.2, y + fs * 2.2, fs * 2.4, fs * 0.5); ctx.fillRect(cx - fs * 0.3, y, fs * 0.6, fs * 2.2);
+  if (!flame) return;
+  const fl = fs * (2.6 + 0.15 * Math.sin(t * 17));
+  const g = ctx.createLinearGradient(0, y, 0, y - fl);
+  g.addColorStop(0, 'rgba(60,110,255,.95)'); g.addColorStop(1, flame.outer || 'rgba(120,170,255,.55)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - fs * 0.45, y); ctx.quadraticCurveTo(cx - fs * 0.7, y - fl * 0.55, cx, y - fl);
+  ctx.quadraticCurveTo(cx + fs * 0.7, y - fl * 0.55, cx + fs * 0.45, y); ctx.closePath(); ctx.fill();
+}
+// A test tube: (x, y) = top centre. level 0 to 1. ppt = colour of any solid (or null).
+function testTube(ctx, x, y, tw, th, liquid, level, ppt, C, pptAmt = 1, alpha = 0.75) {
+  const L = x - tw / 2, bot = y + th, r = tw / 2;
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L, bot - r); ctx.arc(x, bot - r, r, Math.PI, 0, true); ctx.lineTo(L + tw, y); ctx.clip();
+  if (liquid) { ctx.globalAlpha = alpha; ctx.fillStyle = liquid; ctx.fillRect(L, y + th * (1 - level), tw, th * level); ctx.globalAlpha = 1; }
+  if (ppt && pptAmt > 0) {   // a cloudy layer that settles towards the bottom
+    ctx.globalAlpha = Math.min(0.9, pptAmt * 0.9); ctx.fillStyle = ppt; ctx.fillRect(L, y + th * (1 - level) + th * level * 0.15, tw, th * level * 0.85); ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L, bot - r); ctx.arc(x, bot - r, r, Math.PI, 0, true); ctx.lineTo(L + tw, y); ctx.stroke();
+}
+
+/* ---------------------------------------------------------------------
+   RP1: MAKING SALTS
+   Copper(II) oxide (excess) + dilute sulfuric acid → copper(II) sulfate solution,
+   filter, evaporate some water, cool so crystals form.
+   --------------------------------------------------------------------- */
+const SALT = { vol0: 40, tHeat: 6, tFilter: 4, rate: 100 / 14, tCool: 10, cryStart: 45, good: 65, poor: 85, speed: 1.5, tau: 3.5 };
+const SALT_STAGES = ['Heat', 'Filter', 'Evaporate', 'Crystallise'];
+const SALT_TEXT = [
+  'Warm dilute sulfuric acid and add copper(II) oxide until no more dissolves. Some black solid is left over: it is in excess, so all the acid has reacted.',
+  'Filter the mixture. The excess copper(II) oxide stays on the filter paper. The filtrate is copper sulfate solution only, so the salt will be pure.',
+  'Heat the filtrate in an evaporating basin to boil off some of the water. Stop heating when crystals start to form on a glass rod. Never evaporate to dryness.',
+  'Leave the hot solution to cool. Crystals form as it cools, not while it is hot. Filter them off and dry them between filter papers.',
+];
+
+Object.assign(Chem, {
+  saltEvapTime(lost) { return lost / SALT.rate; },
+  saltTotal(lost) { return SALT.tHeat + SALT.tFilter + Chem.saltEvapTime(lost) + SALT.tCool; },
+  saltStage(t, lost) { const a = SALT.tHeat, b = a + SALT.tFilter, c = b + Chem.saltEvapTime(lost); return t < a ? 0 : t < b ? 1 : t < c ? 2 : 3; },
+  saltLost(t, lost) { return clamp((t - SALT.tHeat - SALT.tFilter) * SALT.rate, 0, lost); },          // % of the water boiled off so far
+  saltVolume(t, lost) { return SALT.vol0 * (1 - Chem.saltLost(t, lost) / 100); },                        // cm³ of solution
+  saltTemp(t, lost) {
+    const a = SALT.tHeat, b = a + SALT.tFilter, c = b + Chem.saltEvapTime(lost);
+    if (t < a) return 20 + 50 * t / a;                       // warming the acid
+    if (t < b) return 70 - 5 * (t - a) / SALT.tFilter;       // filtering: cools a little
+    const Tend = 65 + 35 * Math.min(1, (c - b) / 2);
+    if (t < c) return 65 + 35 * Math.min(1, (t - b) / 2);    // heating the filtrate to boiling
+    return 20 + (Tend - 20) * Math.exp(-(t - c) / SALT.tau); // cooling
+  },
+  // Relative amount of crystals possible (0 to 1) for the water boiled off.
+  saltYield(lost) { return lost < SALT.cryStart ? 0 : Math.min(1, (lost - SALT.cryStart) / (SALT.good - SALT.cryStart)); },
+  // Crystals formed so far: none while hot (above 70 °C), then growing as the solution cools.
+  saltCrystals(t, lost) { return Chem.saltStage(t, lost) < 3 ? 0 : Chem.saltYield(lost) * clamp((70 - Chem.saltTemp(t, lost)) / 45, 0, 1); },
+  saltQuality(lost) {
+    return lost < SALT.cryStart ? 'None: not concentrated enough' : lost < SALT.poor ? 'Good crystals' : lost < 100 ? 'Small, poor crystals (heated too long)' : 'White powder: evaporated to dryness';
+  },
+});
+
+register({
+  id: 'salts', topic: 'Chemical changes', title: 'Making salts', equationShort: 'CuO + H₂SO₄ → CuSO₄ + H₂O',
+  status: 'ready', rp: 'RP1', rpNum: 1, scope: SCOPE_BOTH, rpName: 'Preparing a pure, dry sample of a soluble salt (copper sulfate)',
+  defaults: { lost: 60 },
+  controls: [
+    { type: 'slider', key: 'lost', label: 'Heating time: water boiled off before heating stops', unit: '%', min: 20, max: 100, step: 5, dp: 0, reset: true },
+  ],
+  runLabels: ['▶ Start the four stages', '⏸ Pause'],
+  overlays: [{ key: 'zone', label: 'When to stop heating', on: true }, { key: 'values', label: 'Values', on: true }, { key: 'eq', label: 'Equation', on: true }],
+  graphs: [{ id: 'vol', label: 'Volume of solution against time' }, { id: 'temp', label: 'Temperature against time' }],
+  keyIdea: 'An insoluble base (copper(II) oxide) is added to a warm acid <b>in excess</b>, so all the acid reacts. The leftover solid is <b>filtered off</b>, so the filtrate is only the salt solution. Some water is evaporated, then the hot solution is left to <b>cool</b>: crystals form as it cools. Stop heating before the solution is dry.',
+  mistake: '“The excess solid is removed by evaporating it.” No: copper(II) oxide does not evaporate. It is <b>filtered off</b> before any heating to evaporate. “The crystals form while the solution is still hot.” No: they form as the saturated solution <b>cools</b>. Heating to dryness spoils the crystals.',
+  assumptions: [
+    'Simplified model: graphs and timings are not measured data and not AQA results. Times are in model units.',
+    'The acid is dilute sulfuric acid, and the copper sulfate solution is made in stage 1. 40 cm³ of filtrate is evaporated.',
+    'Crystals are only possible once about 45% of the water has boiled off, and they only form below about 70 °C in this model.',
+    'The amount of crystals is a relative amount, not a mass. Evaporating to dryness gives white anhydrous copper sulfate powder.',
+  ],
+  equations: [
+    { sym: 'CuO(s) + H₂SO₄(aq) → CuSO₄(aq) + H₂O(l)', words: 'copper(II) oxide + sulfuric acid → copper(II) sulfate + water', units: 'the oxide is in excess; the leftover solid is filtered off' },
+    { sym: 'CuSO₄(aq) → CuSO₄·5H₂O(s)', words: 'blue crystals form from the cooled solution', units: 'strongly heating the crystals drives off the water: white powder' },
+  ],
+  eqBar: ['CuO + H₂SO₄ → CuSO₄ + H₂O'],
+  predict: [
+    { q: 'Why do we filter the mixture before we evaporate any water?', a: 'To remove the excess copper(II) oxide. The solid does not evaporate: if it stayed in, the crystals would not be pure.', setup: p => Object.assign(p, { lost: 60 }) },
+    { q: 'We keep heating until the basin is completely dry. What goes wrong?', a: 'The salt spits, and the blue crystals lose their water and become white powder. Stop heating when crystals start to form.', setup: p => Object.assign(p, { lost: 100 }) },
+    { q: 'We stop heating when only 20% of the water has gone. What do we see when the solution cools?', a: 'Few or no crystals: the solution is not concentrated enough to be saturated when cold.', setup: p => Object.assign(p, { lost: 20 }) },
+    { q: 'Do the crystals form while the solution is still hot?', a: 'No. They form as the solution cools, because the salt is less soluble in cold water.', setup: p => Object.assign(p, { lost: 60 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'lost', label: 'Water boiled off', unit: '%', fmt: v => fx(v, 0) },
+      { key: 'vol', label: 'Volume left', unit: 'cm³', fmt: v => fx(v, 0) },
+      { key: 'T', label: 'Final temperature', unit: '°C', fmt: v => fx(v, 0) },
+      { key: 'amt', label: 'Crystals (relative)', unit: '%', fmt: v => fx(v, 0) },
+      { key: 'quality', label: 'Observation' },
+    ],
+    hint: 'Run all four stages, then record. Crystals are a relative amount: 100% is the most this model can give.',
+  },
+  reset() { this.s = { t: 0 }; },
+  step(dt) { this.s.t = Math.min(Chem.saltTotal(this.p.lost), this.s.t + dt * SALT.speed); },
+  finished() { return this.s.t >= Chem.saltTotal(this.p.lost) - 1e-9; },
+  clock() { const st = Chem.saltStage(this.s.t, this.p.lost); return this.s.t <= 0 ? 'stage 1 of 4' : `stage ${st + 1} of 4: ${SALT_STAGES[st].toLowerCase()}`; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, ph = App.last / 1000;
+    const st = Chem.saltStage(s.t, p.lost), lost = Chem.saltLost(s.t, p.lost), T = Chem.saltTemp(s.t, p.lost), V = Chem.saltVolume(s.t, p.lost);
+    const q = Chem.saltCrystals(s.t, p.lost), running = App.running && !this.finished();
+    stageChips(ctx, SALT_STAGES, st, fs * 0.5, fs * 2.7, w - fs, C);
+    const top = fs * 4.6, base = h - fs * 4.6, cx = w * 0.27, bwid = Math.min(w * 0.3, fs * 10), plateY = base - fs * 0.9;
+    if (st === 0) {
+      const f = clamp(s.t / SALT.tHeat, 0, 1), bh = plateY - top - fs * 0.6, by = plateY - bh;
+      hotplate(ctx, cx, plateY, bwid * 1.4, fs, s.t > 0);
+      beaker(ctx, cx - bwid / 2, by, bwid, bh, mix('#dbe9f4', '#2f8fe6', f), C, 0.72, 0.85);
+      ctx.fillStyle = '#151515'; ctx.beginPath(); ctx.ellipse(cx, plateY, bwid * 0.42, bh * 0.07 * (1 - 0.4 * f) + 2, 0, Math.PI, 2 * Math.PI); ctx.fill();
+      label(ctx, 'excess CuO (black solid)', cx, plateY - bh * 0.17, C.ink, { fs: fs * 0.75 });
+      label(ctx, f < 0.05 ? 'dilute H₂SO₄ (aq)' : 'CuSO₄ (aq) forming', cx, by + bh * 0.4, C.ink, { fs: fs * 0.78, weight: 750 });
+      label(ctx, `${fx(T, 0)} °C`, cx, by - fs * 0.6, C.force, { fs: fs * 0.95, weight: 800 });
+    } else if (st === 1) {
+      const f1 = clamp((s.t - SALT.tHeat) / SALT.tFilter, 0, 1), fy = top + fs * 0.2, fw = bwid * 0.95, fh = (base - top) * 0.36;
+      const bh = (base - top) * 0.4, bBot = base - fs * 0.5, bTop = bBot - bh, half = u => (fw * (1 - u) + fs * 0.5 * u) / 2;
+      beaker(ctx, cx - bwid / 2, bTop, bwid, bh, '#2f8fe6', C, f1 * 0.6, 0.85);
+      ctx.fillStyle = '#e9eef3'; ctx.beginPath(); ctx.moveTo(cx - fw / 2, fy); ctx.lineTo(cx + fw / 2, fy); ctx.lineTo(cx + fs * 0.25, fy + fh); ctx.lineTo(cx - fs * 0.25, fy + fh); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(47,143,230,.55)'; ctx.beginPath(); ctx.moveTo(cx - half(.2) , fy + fh * .2); ctx.lineTo(cx + half(.2), fy + fh * .2); ctx.lineTo(cx + half(.55), fy + fh * .55); ctx.lineTo(cx - half(.55), fy + fh * .55); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#151515'; ctx.beginPath(); ctx.moveTo(cx - half(.55) * .92, fy + fh * .55); ctx.lineTo(cx + half(.55) * .92, fy + fh * .55); ctx.lineTo(cx + half(.95) * .92, fy + fh * .95); ctx.lineTo(cx - half(.95) * .92, fy + fh * .95); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx - fw / 2, fy); ctx.lineTo(cx - fs * 0.25, fy + fh); ctx.lineTo(cx + fs * 0.25, fy + fh); ctx.lineTo(cx + fw / 2, fy); ctx.stroke();
+      if (f1 > 0 && f1 < 1) { ctx.strokeStyle = '#2f8fe6'; ctx.lineWidth = 2.5; line(ctx, cx, fy + fh, cx, bTop + bh * (1 - f1 * 0.6)); }
+      label(ctx, 'excess CuO stays on the filter paper', cx + fw * 0.55, fy + fh * 0.8, C.ink, { align: 'left', fs: fs * 0.75 });
+      label(ctx, 'filtrate: CuSO₄ (aq) only', cx + bwid * 0.55, bTop + bh * 0.7, C.ink, { align: 'left', fs: fs * 0.78, weight: 750 });
+    } else {
+      const bw2 = bwid * 1.25, by2 = base - fs * 3.5, ry = fs * 2.4, level = V / SALT.vol0, hot = T > 70;
+      hotplate(ctx, cx, by2 + ry + fs * 0.3, bw2 * 1.15, fs, st === 2);
+      ctx.save(); ctx.beginPath(); ctx.ellipse(cx, by2, bw2 / 2, ry, 0, 0, Math.PI); ctx.closePath(); ctx.clip();
+      ctx.fillStyle = '#eef1f4'; ctx.fillRect(cx - bw2 / 2, by2, bw2, ry);
+      if (level > 0.02) { ctx.globalAlpha = 0.9; ctx.fillStyle = mix('#6fb4ee', '#1d5fb8', lost / 100); ctx.fillRect(cx - bw2 / 2, by2 + ry * (1 - level), bw2, ry * level + 1); ctx.globalAlpha = 1; }
+      const nC = Math.round(q * 40), good = p.lost < SALT.poor && p.lost < 100;
+      for (let i = 0; i < nC; i++) {
+        const a = i * 2.39996, r = 0.85 * Math.sqrt((i + 0.5) / 40), x = cx + Math.cos(a) * r * bw2 / 2 * 0.9, y = by2 + ry * (0.55 + 0.35 * Math.sin(a) * r), z = good ? fs * 0.38 : fs * 0.16;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(i); ctx.fillStyle = p.lost >= 100 ? '#f4f8fb' : '#2c7fd6'; ctx.strokeStyle = '#bfe0ff'; ctx.lineWidth = 1; ctx.fillRect(-z / 2, -z / 2, z, z); ctx.strokeRect(-z / 2, -z / 2, z, z); ctx.restore();
+      }
+      ctx.restore();
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - bw2 / 2, by2); ctx.lineTo(cx + bw2 / 2, by2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(cx, by2, bw2 / 2, ry, 0, 0, Math.PI); ctx.stroke();
+      if (st === 2 && running) {   // steam
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 2;
+        for (let i = 0; i < 4; i++) { const x = cx - bw2 * 0.3 + i * bw2 * 0.2, o = (ph * 0.8 + i * 0.27) % 1; ctx.globalAlpha = 1 - o; ctx.beginPath(); ctx.moveTo(x, by2 - fs * 0.2 - o * fs * 2); ctx.bezierCurveTo(x + fs * 0.5, by2 - fs * 0.7 - o * fs * 2, x - fs * 0.5, by2 - fs * 1.2 - o * fs * 2, x, by2 - fs * 1.7 - o * fs * 2); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+        if (lost >= SALT.poor) { ctx.fillStyle = '#2c7fd6'; for (let i = 0; i < 5; i++) { const o = (ph * 2 + i * 0.37) % 1; ctx.beginPath(); ctx.arc(cx + (i - 2) * bw2 * 0.12, by2 - o * fs * 2.2, fs * 0.14, 0, Math.PI * 2); ctx.fill(); } }
+      }
+      label(ctx, 'evaporating basin', cx, by2 + ry + fs * 2.1, C.ink, { fs: fs * 0.75 });
+      label(ctx, `${fx(T, 0)} °C`, cx, top + fs * 0.2, hot ? C.force : C.a, { fs: fs * 0.95, weight: 800 });
+      if (st === 3) label(ctx, hot ? 'still hot: no crystals yet' : q > 0.01 ? 'crystals forming as it cools' : 'cooled: no crystals (too little water boiled off)', cx, top + fs * 1.7, C.ink, { fs: fs * 0.8, weight: 750 });
+    }
+    // right-hand column: what this stage is, and when to stop heating
+    const x0 = w * 0.55, cw = w - x0 - fs * 0.6;
+    wrapText(ctx, SALT_TEXT[st], x0, top + fs * 0.4, cw, C.ink, fs * 0.8);
+    if (ov.zone) {
+      const gy = top + fs * 8, gh = fs * 1.2, X = v => x0 + cw * v / 100;
+      for (const [a, b, col] of [[0, SALT.cryStart, C.panel2], [SALT.cryStart, SALT.poor, '#3aa655'], [SALT.poor, 100, '#d0344a']]) { ctx.fillStyle = col; ctx.fillRect(X(a), gy, X(b) - X(a), gh); }
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(x0, gy, cw, gh);
+      label(ctx, 'too little', X(22), gy - fs * 0.8, C.muted, { fs: fs * 0.7 }); label(ctx, 'stop heating here', X(65), gy - fs * 0.8, C.vel, { fs: fs * 0.7, weight: 800 }); label(ctx, 'too dry', X(93), gy - fs * 0.8, C.force, { fs: fs * 0.7 });
+      ctx.fillStyle = C.ink; ctx.beginPath(); const mx = X(st >= 2 ? lost : p.lost); ctx.moveTo(mx, gy + gh + 1); ctx.lineTo(mx - fs * 0.45, gy + gh + fs * 0.9); ctx.lineTo(mx + fs * 0.45, gy + gh + fs * 0.9); ctx.fill();
+      label(ctx, `water boiled off: ${fx(st >= 2 ? lost : p.lost, 0)}%${st >= 2 ? '' : ' (setting)'}`, x0 + cw / 2, gy + gh + fs * 1.9, C.ink, { fs: fs * 0.78 });
+    }
+    const warn = (st === 2 && lost >= SALT.poor) || (st >= 2 && p.lost >= SALT.poor && this.finished());
+    if (warn) wrapText(ctx, p.lost >= 100 && this.finished() ? '⚠ Evaporated to dryness: the salt spits and the crystals are spoiled.' : '⚠ STOP HEATING: the solution must not be evaporated to dryness.', x0, top + fs * 13.2, cw, C.force, fs * 0.85, { weight: 800 });
+    else if (p.lost >= SALT.poor && st < 2) wrapText(ctx, '⚠ This setting heats past 85%: the solution would be nearly dry.', x0, top + fs * 13.2, cw, C.force, fs * 0.8, { weight: 800 });
+    if (ov.values) label(ctx, `water boiled off ${fx(lost, 0)}% · volume left ${fx(V, 0)} cm³ · ${this.finished() ? Chem.saltQuality(p.lost) : 'crystals ' + fx(q * 100, 0) + '%'}`, w / 2, h - fs * 2.2, C.ink, { fs: fs * 0.88 });
+    if (ov.eq) label(ctx, 'CuO(s) + H₂SO₄(aq) → CuSO₄(aq) + H₂O(l)', w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.9, weight: 750 });
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const p = this.p, s = this.s, pts = [], curve = [];
+    const f = id === 'vol' ? t => Chem.saltVolume(t, p.lost) : t => Chem.saltTemp(t, p.lost);
+    for (let t = 0; t <= s.t + 1e-9; t += 1) pts.push({ x: t, y: f(t), color: C.a });
+    for (let i = 0; i <= 160; i++) { const t = s.t * i / 160; curve.push([t, f(t)]); }
+    const o = { xLabel: 'Time (model minutes)', yLabel: id === 'vol' ? 'Volume of solution (cm³)' : 'Temperature (°C)', xMax: 34, yMax: id === 'vol' ? 45 : 110, points: pts, series: [], lines: [], notes: [] };
+    if (id === 'vol') o.lines.push({ x1: 0, y1: SALT.vol0 * (1 - SALT.cryStart / 100), x2: 34, y2: SALT.vol0 * (1 - SALT.cryStart / 100), color: C.force, dash: [8, 5], label: 'crystals possible below this volume' });
+    else o.lines.push({ x1: 0, y1: 70, x2: 34, y2: 70, color: C.force, dash: [8, 5], label: 'crystals form below about 70 °C' });
+    if (s.t > 1) { o.series.push({ pts: curve, color: C.a, width: 2.5, fit: true }); o.notes.push({ text: id === 'vol' ? 'Volume falls only while water is boiled off' : 'Heat, filter, boil, then cool', color: C.ink, fit: true }); }
+    else o.message = 'Start: a point is plotted every model minute';
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, s = this.s, st = Chem.saltStage(s.t, p.lost), done = this.finished();
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Stage', unit: '', vals: [s.t <= 0 ? 'not started' : SALT_STAGES[st].toLowerCase()] },
+      { label: 'Temperature', unit: '°C', vals: [fx(Chem.saltTemp(s.t, p.lost), 0)] },
+      { label: 'Water boiled off', unit: '%', vals: [fx(Chem.saltLost(s.t, p.lost), 0)] },
+      { label: 'Volume of solution', unit: 'cm³', vals: [fx(Chem.saltVolume(s.t, p.lost), 0)] },
+      { label: 'Crystals (relative)', unit: '%', vals: [fx(Chem.saltCrystals(s.t, p.lost) * 100, 0)] },
+      { label: 'Result', unit: '', vals: [done ? Chem.saltQuality(p.lost) : '—'] },
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Let all four stages finish first';
+    const p = this.p;
+    return [{ lost: Chem.saltLost(this.s.t, p.lost), vol: Chem.saltVolume(this.s.t, p.lost), T: Chem.saltTemp(this.s.t, p.lost), amt: Chem.saltCrystals(this.s.t, p.lost) * 100, quality: Chem.saltQuality(p.lost) }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   RP2: NEUTRALISATION BY TITRATION (Chemistry only)
+   Alkali (NaOH, 0.100 mol/dm³) from a burette into 25.0 cm³ of acid (HCl) in a flask.
+   --------------------------------------------------------------------- */
+const TITR = { cb: 0.100, Va: 25.0, drop: 0.05, burette: 50, starts: [0.0, 0.3, 0.1, 0.45], fastRate: 2.5, slowRate: 0.5, slowBefore: 2, concordant: 0.10 };
+const INDICATORS = {
+  mo: { name: 'Methyl orange', lo: 3.1, hi: 4.4, mid: 3.75, acid: '#e0262d', alk: '#f2d11e', acidName: 'red', alkName: 'yellow' },
+  pp: { name: 'Phenolphthalein', lo: 8.2, hi: 10, mid: 9.1, acid: '#eef3f6', alk: '#e0268f', acidName: 'colourless', alkName: 'pink' },
+};
+
+Object.assign(Chem, {
+  molNaOH(V) { return TITR.cb * V / 1000; },                                   // n = c × V (V in cm³ ÷ 1000)
+  concAcid(V) { return Chem.molNaOH(V) / (TITR.Va / 1000); },                  // c = n ÷ V, 1 : 1 ratio
+  veq(ca) { return ca * TITR.Va / TITR.cb; },                                 // cm³ of alkali when exactly neutral
+  pH(V, ca) {
+    const na = ca * TITR.Va / 1000, nb = TITR.cb * V / 1000, vt = (TITR.Va + V) / 1000;
+    if (Math.abs(na - nb) < 1e-12) return 7;
+    return na > nb ? -Math.log10((na - nb) / vt) : 14 + Math.log10((nb - na) / vt);
+  },
+  // Volume added when the indicator is half way through its colour change.
+  endVol(ca, ind) {
+    let lo = 0, hi = 60;
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (Chem.pH(m, ca) < INDICATORS[ind].mid) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  },
+  indColour(pH, ind) { return mix(ind.acid, ind.alk, clamp((pH - ind.lo) / (ind.hi - ind.lo), 0, 1)); },
+  // Accurate titres within 0.10 cm³ of each other (the biggest such group of two or more). The rough titre is never used.
+  concordant(rows) {
+    const a = rows.filter(r => r.kind === 'accurate').sort((x, y) => x.titre - y.titre);
+    let best = [];
+    for (let i = 0; i < a.length; i++) {
+      const g = [a[i]];
+      for (let j = i + 1; j < a.length && a[j].titre - a[i].titre <= TITR.concordant + 1e-9; j++) g.push(a[j]);
+      if (g.length > best.length) best = g;
+    }
+    return best.length >= 2 ? best : [];
+  },
+  meanTitre(rows) { const g = Chem.concordant(rows); return g.length ? g.reduce((t, r) => t + r.titre, 0) / g.length : null; },
+  calcLines(titre) {
+    const n = Chem.molNaOH(titre), c = Chem.concAcid(titre);
+    return [`n(NaOH) = c × V = ${fx(TITR.cb, 3)} × ${fx(titre, 2)} ÷ 1000 = ${sf(n, 4)} mol`, `HCl : NaOH is 1 : 1, so n(HCl) = ${sf(n, 4)} mol`, `c(HCl) = n ÷ V = ${sf(n, 4)} ÷ ${fx(TITR.Va / 1000, 4)} = ${sf(c, 3)} mol/dm³`];
+  },
+});
+
+register({
+  id: 'titration', topic: 'Chemical changes', title: 'Neutralisation by titration', equationShort: 'c = n ÷ V (Higher tier)',
+  status: 'ready', rp: 'RP2', rpNum: 2, scope: SCOPE_CHEM, rpName: 'Titration of a strong acid with a strong alkali using an indicator',
+  defaults: { ca: 0.11, ind: 'mo', flow: 'fast', realistic: false },
+  controls: [
+    { type: 'select', key: 'flow', label: 'Titration', options: [['fast', 'Rough (run in quickly)'], ['slow', 'Accurate (drop-wise)']], reset: true },
+    { type: 'select', key: 'ind', label: 'Indicator', options: [['mo', 'Methyl orange'], ['pp', 'Phenolphthalein']], reset: true },
+    { type: 'slider', key: 'ca', label: 'Acid concentration (to find)', unit: 'mol/dm³', min: 0.05, max: 0.16, step: 0.01, dp: 2, reset: true },
+  ],
+  runLabels: ['▶ Open the tap', '⏸ Close the tap'],
+  ideal: {
+    idealLabel: 'Ideal: stops at the colour change', realLabel: 'Realistic: tap closes a little late', resetOnChange: true,
+    note: e => (e.p.realistic ? '<b>Realistic:</b> the tap closes a little after the colour change, so repeats differ slightly.' : '<b>Ideal:</b> the tap closes at the first colour change (rough titration: 0.6 cm³ late).') + ' Simplified model, not measured data.',
+  },
+  overlays: [{ key: 'pipette', label: 'Pipette', on: true }, { key: 'note', label: 'End point note', on: true }, { key: 'calc', label: 'Calculation (Higher tier)', on: true }],
+  graphs: [{ id: 'ph', label: 'pH against volume of alkali added' }, { id: 'titres', label: 'Titres by trial' }],
+  keyIdea: 'A <b>pipette</b> measures an exact volume of acid (25.0 cm³) into a flask. Alkali from a <b>burette</b> is added until the <b>indicator changes colour</b>: the end point. The volume used is the end reading minus the start reading. Do a rough titration first, then accurate ones until two or three titres are within 0.10 cm³ (concordant), and use their mean. <b>Higher tier:</b> then use c = n ÷ V to find the concentration.',
+  mistake: '“The titre is the volume of liquid in the flask.” No: the flask holds the 25.0 cm³ of acid from the <b>pipette</b>; the titre is the volume of <b>alkali</b> added from the burette. “Use the rough titre in the average.” No: it is only a guide to where the end point is, so it is <b>not</b> used in the mean. Also, the end point is where the <b>indicator changes colour</b>, not exactly neutral (pH 7).',
+  assumptions: [
+    'Simplified model: graphs and timings are not measured data and not AQA results.',
+    'Strong acid (HCl) and strong alkali (NaOH, 0.100 mol/dm³) react 1 : 1. 25.0 cm³ of acid is in the flask; the volume of indicator is ignored.',
+    'The burette is read to 0.05 cm³. Titres are concordant if they are within 0.10 cm³ of each other.',
+    'The indicator changes colour when the pH reaches the middle of its range. pH values come from the strong acid–strong alkali calculation.',
+    'The concentration is calculated from n ÷ V with V in dm³ (cm³ ÷ 1000). Mole calculations are ' + HT + '.',
+  ],
+  equations: [
+    { sym: 'n = c × V', words: 'amount in moles = concentration × volume', units: HT + ' · n in mol · c in mol/dm³ · V in dm³ (cm³ ÷ 1000)' },
+    { sym: 'c = n ÷ V', words: 'concentration = amount in moles ÷ volume', units: HT + ' · c in mol/dm³ · V in dm³' },
+    { sym: 'HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)', words: '1 mole of acid reacts with 1 mole of alkali', units: '' },
+  ],
+  eqBar: ['c = n ÷ V (Higher tier)', 'HCl + NaOH → NaCl + H₂O'],
+  predict: [
+    { q: 'The indicator has just changed colour. Is the solution exactly neutral?', a: 'Not exactly. The end point is where the indicator changes colour (methyl orange changes near pH 4, not 7). For a strong acid and strong alkali the volume difference is tiny, so we use the end point.', setup: p => Object.assign(p, { ind: 'mo', flow: 'slow' }) },
+    { q: 'The burette reads 0.30 cm³ at the start and 27.75 cm³ at the end. What volume of alkali was used?', a: '27.75 − 0.30 = 27.45 cm³ (end reading − start reading).', setup: p => Object.assign(p, { flow: 'slow' }) },
+    { q: 'The rough titre is 28.1 cm³. Accurate titres are 27.40, 27.45 and 27.45 cm³. What is the mean titre?', a: 'Leave out the rough titre. The accurate titres are concordant (within 0.10 cm³): mean = (27.40 + 27.45 + 27.45) ÷ 3 = 27.43 cm³.', setup: p => Object.assign(p, { flow: 'slow' }) },
+    { q: 'Does the titre tell us the volume of acid in the flask?', a: 'No. The pipette measures 25.0 cm³ of acid. The titre is the volume of alkali from the burette needed to neutralise it.', setup: p => Object.assign(p, { flow: 'fast' }) },
+  ],
+  table: {
+    columns: [
+      { key: 'kind', label: 'Titration', fmt: v => v === 'rough' ? 'Rough' : 'Accurate' },
+      { key: 'start', label: 'Start reading', unit: 'cm³', fmt: v => fx(v, 2) },
+      { key: 'end', label: 'End reading', unit: 'cm³', fmt: v => fx(v, 2) },
+      { key: 'titre', label: 'Titre', unit: 'cm³', fmt: v => fx(v, 2) },
+      { key: 'kind', label: 'Used in the mean?', fmt: (v, row) => v === 'rough' ? 'No (rough)' : Chem.concordant(App.rows.titration).includes(row) ? 'Yes (concordant)' : 'No (not concordant)' },
+    ],
+    hint: 'Burette readings to 2 d.p. (0.05 cm³). Titre = end reading − start reading. Only accurate titres within 0.10 cm³ of each other go in the mean.',
+  },
+  reset() {
+    const p = this.p, n = (App.rows.titration || []).length, fast = p.flow === 'fast', end = Chem.endVol(p.ca, p.ind);
+    const over = fast ? (p.realistic ? 0.3 + Math.random() * 0.9 : 0.6) : (p.realistic ? Math.floor(Math.random() * 3) * TITR.drop : 0);
+    const stop = fast ? end + over : Math.ceil(end / TITR.drop - 1e-9) * TITR.drop + over;
+    this.s = { t: 0, added: 0, start: TITR.starts[n % TITR.starts.length], end, stopAt: Math.round(stop / TITR.drop) * TITR.drop };
+  },
+  rate() {
+    const rough = (App.rows.titration || []).find(r => r.kind === 'rough');
+    if (this.p.flow === 'fast') return TITR.fastRate;
+    return rough && this.s.added < rough.titre - TITR.slowBefore ? TITR.fastRate : TITR.slowRate;   // run in quickly, then drop-wise
+  },
+  step(dt) { const s = this.s; s.t += dt; s.added = Math.min(s.stopAt, s.added + this.rate() * dt); },
+  finished() { return this.s.added >= this.s.stopAt - 1e-9; },
+  clock() { return `burette reading ${fx(this.s.start + this.s.added, 2)} cm³`; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, ind = INDICATORS[p.ind], ph = App.last / 1000;
+    const pH = Chem.pH(s.added, p.ca), col = Chem.indColour(pH, ind), reached = s.added >= s.end - 1e-9, done = this.finished();
+    const cx = w * 0.19, flaskH = fs * 4.8, flaskBase = h - fs * 1.9, flaskTop = flaskBase - flaskH, tapY = flaskTop - fs * 1.7, bTop = fs * 2.4, bLen = tapY - bTop, bw = fs * 1.3;
+    const Y = v => bTop + clamp(v, 0, TITR.burette) / TITR.burette * bLen, reading = s.start + s.added;
+    // burette: the liquid is below the meniscus
+    ctx.fillStyle = 'rgba(160,200,235,.6)'; ctx.fillRect(cx - bw / 2, Y(reading), bw, tapY - Y(reading));
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.strokeRect(cx - bw / 2, bTop, bw, bLen);
+    ctx.lineWidth = 1.5; ctx.fillStyle = C.ink; ctx.font = `${fs * 0.7}px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let v = 0; v <= 50; v += 5) { line(ctx, cx - bw / 2 - fs * (v % 10 ? 0.25 : 0.45), Y(v), cx - bw / 2, Y(v)); if (v % 10 === 0) ctx.fillText(String(v), cx - bw / 2 - fs * 0.55, Y(v)); }
+    ctx.fillStyle = C.force; ctx.beginPath(); ctx.moveTo(cx + bw / 2 + 2, Y(reading)); ctx.lineTo(cx + bw / 2 + fs * 0.9, Y(reading) - fs * 0.4); ctx.lineTo(cx + bw / 2 + fs * 0.9, Y(reading) + fs * 0.4); ctx.fill();
+    ctx.fillStyle = C.ink; ctx.fillRect(cx - fs * 0.9, tapY, fs * 1.8, fs * 0.45); ctx.fillStyle = done ? C.muted : C.vel; ctx.fillRect(cx + fs * 0.5, tapY - fs * 0.25, fs * 0.8, fs * 0.2);
+    line(ctx, cx, tapY + fs * 0.45, cx, tapY + fs * 0.9);
+    if (App.running && !done) { const o = (ph * 2.5) % 1; ctx.fillStyle = '#6aa7d8'; ctx.beginPath(); ctx.arc(cx, tapY + fs * 1.0 + o * (flaskTop - tapY - fs * 0.6), fs * 0.2, 0, Math.PI * 2); ctx.fill(); }
+    // conical flask: acid + indicator
+    const fp = () => { ctx.beginPath(); ctx.moveTo(cx - fs * 0.7, flaskTop); ctx.lineTo(cx - fs * 0.7, flaskTop + fs * 1.3); ctx.lineTo(cx - fs * 2.7, flaskBase); ctx.lineTo(cx + fs * 2.7, flaskBase); ctx.lineTo(cx + fs * 0.7, flaskTop + fs * 1.3); ctx.lineTo(cx + fs * 0.7, flaskTop); };
+    ctx.save(); fp(); ctx.clip(); ctx.fillStyle = 'rgba(200,220,235,.7)'; ctx.fillRect(cx - fs * 3, flaskBase - flaskH * 0.45, fs * 6, flaskH);
+    ctx.globalAlpha = 0.85; ctx.fillStyle = col; ctx.fillRect(cx - fs * 3, flaskBase - flaskH * 0.45, fs * 6, flaskH); ctx.restore();
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; fp(); ctx.stroke();
+    label(ctx, 'burette: NaOH 0.100 mol/dm³', cx, fs * 1.2, C.ink, { fs: fs * 0.75, weight: 750 });
+    label(ctx, 'flask: 25.0 cm³ HCl + indicator', cx, h - fs * 0.8, C.ink, { fs: fs * 0.72 });
+    if (ov.pipette) {   // the pipette measured the acid into the flask
+      const px = cx + fs * 5.6, top = bTop + fs * 2.2, tip = flaskTop - fs * 0.3, mid = (top + tip) / 2;
+      ctx.fillStyle = 'rgba(160,200,235,.6)'; ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(px, mid, fs * 0.75, fs * 1.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillRect(px - fs * 0.2, top, fs * 0.4, tip - top); ctx.strokeRect(px - fs * 0.2, top, fs * 0.4, tip - top);
+      line(ctx, px - fs * 0.5, top + fs * 0.9, px + fs * 0.5, top + fs * 0.9);
+      label(ctx, 'pipette', px, top - fs * 0.7, C.ink, { fs: fs * 0.75, weight: 750 }); label(ctx, '25.0 cm³', px + fs * 0.9, mid, C.ink, { align: 'left', fs: fs * 0.72 });
+      arrow(ctx, px - fs * 0.5, tip, cx + fs * 0.9, flaskTop + fs * 0.5, C.muted, { width: 2 });
+    }
+    // right-hand side: readings, end point and the calculation
+    const x0 = w * 0.47, cw = w - x0 - fs * 0.6, fz = fs * 0.78;
+    let y = fs * 2;
+    const text = (t, color, weight) => { y += wrapText(ctx, t, x0, y, cw, color, fz, { weight: weight || 650 }) * fz * 1.4 + fz * 0.45; };
+    text(`Start ${fx(s.start, 2)} · End ${fx(reading, 2)} cm³${done ? '' : ' (tap open)'}`, C.ink, 700);
+    text(done ? `Volume used (titre) = end − start = ${fx(s.added, 2)} cm³` : `Volume used so far = ${fx(s.added, 2)} cm³`, C.ink, 800);
+    if (ov.note) text(reached ? `End point: the ${ind.name.toLowerCase()} has just changed colour (pH ≈ ${fx(pH, 1)}). The solution is not exactly neutral (pH 7).` : `Add alkali until the ${ind.name.toLowerCase()} changes colour (${ind.acidName} → ${ind.alkName}).`, reached ? C.force : C.muted, 750);
+    if (ov.calc) {
+      const mean = Chem.meanTitre(App.rows.titration || []), t = mean !== null ? mean : done && p.flow === 'slow' ? s.added : 24.6;
+      text(mean !== null ? `Your result: mean of concordant titres = ${fx(mean, 2)} cm³` : done && p.flow === 'slow' ? `Your result (this titre, ${fx(s.added, 2)} cm³)` : 'Worked example (titre 24.60 cm³)', C.accent, 800);
+      text('Mole calculations: ' + HT, C.force, 800);
+      for (const l of Chem.calcLines(t)) text(l, C.ink, 650);
+    }
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const p = this.p, s = this.s, ind = INDICATORS[p.ind], rows = App.rows.titration || [];
+    if (id === 'titres') {
+      const conc = Chem.concordant(rows), mean = Chem.meanTitre(rows), n = rows.length;
+      const o = { xLabel: 'Titration', yLabel: 'Titre (cm³)', xMin: 0, xMax: Math.max(4, n + 1), yMax: niceCeil(Math.max(30, ...rows.map(r => r.titre)) * 1.15), bars: [], lines: [], notes: [], xTicks: rows.map((r, i) => [i + 1, r.kind === 'rough' ? 'rough' : String(i)]) };
+      rows.forEach((r, i) => o.bars.push({ x: i + 1, y: r.titre, width: 0.6, color: r.kind === 'rough' ? C.muted : conc.includes(r) ? C.vel : C.a, label: fx(r.titre, 2) }));
+      if (mean !== null) { o.lines.push({ x1: 0, y1: mean, x2: o.xMax, y2: mean, color: C.force, dash: [8, 5], fit: true, label: `mean of concordant: ${fx(mean, 2)}` }); o.notes.push({ text: 'Rough titre is not in the mean', color: C.ink, fit: true }); }
+      if (!n) o.message = 'Record each titration to compare the titres';
+      plot(cv, o); return;
+    }
+    const eq = Chem.veq(p.ca), vols = new Set();
+    for (let v = 0; v <= s.added + 1e-9; v += 2.5) vols.add(+v.toFixed(2));
+    for (let v = Math.max(0, eq - 2.5); v <= Math.min(s.added, eq + 2.5) + 1e-9; v += 0.5) vols.add(+v.toFixed(2));
+    const pts = [...vols].filter(v => v <= s.added + 1e-9).map(v => ({ x: v, y: Chem.pH(v, p.ca), color: C.a }));
+    if (s.added > 0) pts.push({ x: s.added, y: Chem.pH(s.added, p.ca), color: C.force, dot: true });
+    const curve = []; for (let v = 0; v <= s.added + 1e-9; v += 0.1) curve.push([v, Chem.pH(v, p.ca)]);
+    const o = { xLabel: 'Volume of alkali added (cm³)', yLabel: 'pH of the mixture', xMax: 50, yMax: 14, points: pts, series: [], lines: [
+      { x1: 0, y1: 7, x2: 50, y2: 7, color: C.muted, dash: [4, 4], label: 'pH 7 (neutral)' },
+      { x1: 0, y1: ind.lo, x2: 50, y2: ind.lo, color: C.force, dash: [8, 5] }, { x1: 0, y1: ind.hi, x2: 50, y2: ind.hi, color: C.force, dash: [8, 5], label: `${ind.name} changes colour here` }], notes: [] };
+    if (s.added >= s.end) o.lines.push({ x1: s.end, y1: 0, x2: s.end, y2: 12.5, color: C.vel, width: 2, label: 'end point' });
+    if (curve.length > 2) { o.series.push({ pts: curve, color: C.a, width: 2.5, fit: true }); o.notes.push({ text: 'The indicator changes in the steep part, close to (not at) pH 7', color: C.ink, fit: true }); }
+    else o.message = 'Open the tap: pH is plotted as alkali is added';
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, s = this.s, ind = INDICATORS[p.ind], pH = Chem.pH(s.added, p.ca), done = this.finished(), rows = App.rows.titration || [];
+    const mean = Chem.meanTitre(rows), colourName = pH < ind.lo ? ind.acidName : pH > ind.hi ? ind.alkName : 'changing';
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Burette: start reading', unit: 'cm³', vals: [fx(s.start, 2)] },
+      { label: 'Burette: end reading', unit: 'cm³', vals: [fx(s.start + s.added, 2)] },
+      { label: 'Volume used (titre)', unit: 'cm³', vals: [fx(s.added, 2)] },
+      { label: 'Indicator colour', unit: '', vals: [colourName] },
+      { label: 'pH now', unit: '', vals: [fx(pH, 1)] },
+      { label: 'Mean concordant titre', unit: 'cm³', vals: [mean === null ? '—' : fx(mean, 2)] },
+      { label: 'Acid concentration c = n ÷ V (Higher tier)', unit: 'mol/dm³', vals: [mean === null ? '—' : sf(Chem.concAcid(mean), 3)] },
+      { label: 'Exactly neutral (pH 7) at', unit: 'cm³', vals: [done ? fx(Chem.veq(p.ca), 2) : '—'] },
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Wait until the tap closes after the colour change';
+    const s = this.s, titre = Math.round(s.added / TITR.drop) * TITR.drop;
+    return [{ kind: this.p.flow === 'fast' ? 'rough' : 'accurate', start: s.start, end: s.start + titre, titre }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   RP6: CHROMATOGRAPHY
+   Paper chromatography of inks. Rf = distance moved by spot ÷ distance moved by solvent.
+   --------------------------------------------------------------------- */
+const CHROM = { runMax: 80, T: 20, speed: 2 };   // mm the solvent front reaches; model minutes for the run; model minutes per second
+const DYES = {   // Rf of each dye in each solvent (a model: the values are chosen so a full run gives whole millimetres)
+  blue: { name: 'blue', col: '#2552c8', rf: { water: 0.30, mix: 0.45 } },
+  red: { name: 'red', col: '#d02030', rf: { water: 0.55, mix: 0.65 } },
+  yellow: { name: 'yellow', col: '#e0a800', rf: { water: 0.80, mix: 0.90 } },
+};
+const LANES = [{ name: 'Pen A', dyes: ['blue'] }, { name: 'Pen B', dyes: ['red', 'yellow'] }, { name: 'Pen C', dyes: ['blue', 'yellow'] }, { name: 'Unknown', dyes: ['red', 'yellow'] }];
+const SPOTS = LANES.flatMap((L, i) => L.dyes.map(d => ({ lane: i, dye: d })));
+const SOLVENTS = { water: 'water', mix: 'ethanol–water mixture' };
+
+Object.assign(Chem, {
+  chromFront(t) { return CHROM.runMax * Math.sqrt(clamp(t / CHROM.T, 0, 1)); },   // mm: the front slows as it rises
+  chromRf(dye, solvent) { return DYES[dye].rf[solvent]; },
+  // What a student would measure with a ruler to the nearest mm, and the Rf they would calculate.
+  chromMeasure(dye, solvent, t) {
+    const f = Chem.chromFront(t), y = Math.round(f), x = Math.round(Chem.chromRf(dye, solvent) * f);
+    return { x, y, rf: y > 0 ? x / y : null };
+  },
+  chromMatch() {   // lanes with the same dyes as the unknown ink
+    const key = L => [...L.dyes].sort().join();
+    const u = LANES[LANES.length - 1];
+    return LANES.slice(0, -1).filter(L => key(L) === key(u)).map(L => L.name);
+  },
+});
+
+register({
+  id: 'chromatography', topic: 'Chemical analysis', title: 'Chromatography', equationShort: 'Rf = spot ÷ solvent',
+  status: 'ready', rp: 'RP6', rpNum: 6, scope: SCOPE_BOTH, rpName: 'Separating inks by paper chromatography and calculating Rf values',
+  defaults: { solvent: 'water', line: 'pencil', level: 'below' },
+  controls: [
+    { type: 'select', key: 'solvent', label: 'Solvent', options: [['water', 'Water'], ['mix', 'Ethanol–water mixture']], reset: true },
+    { type: 'select', key: 'line', label: 'Baseline drawn in', options: [['pencil', 'Pencil'], ['ink', 'Ink']], reset: true },
+    { type: 'select', key: 'level', label: 'Solvent level', options: [['below', 'Below the baseline'], ['above', 'Covering the baseline']], reset: true },
+  ],
+  runLabels: ['▶ Start the solvent rising', '⏸ Pause'],
+  overlays: [{ key: 'ruler', label: 'Ruler (mm)', on: true }, { key: 'table', label: 'Rf table', on: true }, { key: 'eq', label: 'Equation', on: true }],
+  graphs: [{ id: 'spots', label: 'Spot distance against solvent distance' }],
+  keyIdea: 'Different dyes move different distances up the paper, because they are attracted differently to the paper and dissolve differently in the solvent. <b>Rf = distance moved by spot ÷ distance moved by solvent</b>, both measured from the baseline. Rf has no units and is always less than 1. The same substance has the same Rf in the same solvent, so Rf values can identify it.',
+  mistake: '“The baseline should be drawn in ink so it shows up.” No: draw it in <b>pencil</b>, which does not dissolve. Ink would dissolve and run up the paper too, adding extra coloured spots. “The solvent should cover the baseline so the spots get wet.” No: the solvent level must be <b>below</b> the baseline, or the dyes dissolve into the solvent and nothing separates.',
+  assumptions: [
+    'Simplified model: graphs and timings are not measured data and not AQA results. Times are in model minutes.',
+    'The solvent front rises 80 mm and slows as it rises. The first few millimetres of rise below the baseline are ignored.',
+    'The Rf of each dye is fixed for each solvent. A different solvent gives different Rf values.',
+    'Distances are measured to the nearest mm, so a calculated Rf can differ from the true value by about 0.01 or 0.02.',
+    'Ethanol is flammable: use small volumes, away from flames.',
+  ],
+  equations: [
+    { sym: 'Rf = distance moved by spot ÷ distance moved by solvent', words: 'Rf value of a substance', units: 'both distances in mm, from the baseline · no units · always less than 1' },
+  ],
+  eqBar: ['Rf = spot ÷ solvent'],
+  predict: [
+    { q: 'Why is the start line drawn in pencil, not ink?', a: 'Pencil does not dissolve in the solvent, so it stays where it is. Ink would run up the paper too and give extra coloured spots.', setup: p => Object.assign(p, { line: 'ink' }) },
+    { q: 'What goes wrong if the solvent is above the baseline when the paper goes in?', a: 'The dyes dissolve into the solvent in the beaker instead of travelling up the paper, so there is nothing to measure.', setup: p => Object.assign(p, { level: 'above' }) },
+    { q: 'A spot moves 44 mm while the solvent front moves 80 mm. What is its Rf value?', a: 'Rf = 44 ÷ 80 = 0.55. It has no units.', setup: p => Object.assign(p, { solvent: 'water' }) },
+    { q: 'Which known pen has the same dyes as the unknown ink?', a: 'Pen B: its red and yellow spots have the same Rf values as the unknown ink.', setup: p => Object.assign(p, { solvent: 'water' }) },
+  ],
+  table: {
+    columns: [
+      { key: 'lane', label: 'Ink' }, { key: 'colour', label: 'Spot' },
+      { key: 'x', label: 'Spot moved', unit: 'mm', fmt: v => fx(v, 0) }, { key: 'y', label: 'Solvent moved', unit: 'mm', fmt: v => fx(v, 0) },
+      { key: 'rf', label: 'Rf', fmt: v => fx(v, 2) },
+    ],
+    hint: 'Measure from the pencil baseline to the centre of each spot and to the solvent front, to the nearest mm. Rf to 2 d.p., no units.',
+  },
+  reset() { this.s = { t: 0, pts: [] }; },
+  step(dt) {
+    const s = this.s;
+    s.t = Math.min(CHROM.T, s.t + dt * CHROM.speed);
+    while (s.pts.length + 1 <= s.t + 1e-9) {
+      const k = s.pts.length + 1, smp = { t: k, front: Math.round(Chem.chromFront(k)), spots: {} };
+      for (const d of Object.keys(DYES)) smp.spots[d] = Chem.chromMeasure(d, this.p.solvent, k).x;
+      s.pts.push(smp);
+    }
+  },
+  finished() { return this.s.t >= CHROM.T - 1e-9; },
+  clock() { return `t = ${fx(this.s.t, 0)} min`; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, front = Chem.chromFront(s.t), fm = Math.round(front), above = p.level === 'above', ink = p.line === 'ink';
+    const top0 = fs * 2.4, px = (h - top0 - fs * 2.8) / 113, yb = top0 + 88 * px;
+    const paperW = Math.min(w * 0.34, fs * 14), cx = w * 0.27, pl = cx - paperW / 2, lane = i => pl + paperW * (i + 0.5) / LANES.length;
+    const yLiq = above ? yb - 8 * px : yb + 10 * px, rim = yLiq - 12 * px, bot = yb + 25 * px, bl = cx - paperW * 0.8, bw = paperW * 1.6, yFront = yb - front * px;
+    // paper hanging from a rod, with a wet region as the solvent rises
+    ctx.fillStyle = '#8a6d3b'; ctx.fillRect(pl - fs, top0 - fs * 0.4, paperW + fs * 2, fs * 0.4);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(pl, top0, paperW, yb + 20 * px - top0); ctx.strokeStyle = '#999'; ctx.lineWidth = 1.5; ctx.strokeRect(pl, top0, paperW, yb + 20 * px - top0);
+    if (s.t > 0) { ctx.fillStyle = 'rgba(120,170,220,.28)'; ctx.fillRect(pl + 1, yFront, paperW - 2, yLiq - yFront); }
+    LANES.forEach((L, i) => label(ctx, L.name, lane(i), top0 + fs * 0.75, '#000', { fs: fs * 0.62, weight: 750, bg: false }));
+    // baseline, ink streaks, spots
+    ctx.strokeStyle = ink ? '#1a2a6c' : '#777'; ctx.lineWidth = ink ? 3 : 2; line(ctx, pl + 3, yb, pl + paperW - 3, yb);
+    if (ink && s.t > 0) for (const d of Object.keys(DYES)) { const m = Chem.chromMeasure(d, p.solvent, s.t); ctx.fillStyle = DYES[d].col; ctx.globalAlpha = 0.3; ctx.fillRect(pl + 3, yb - m.x * px - fs * 0.3, paperW - 6, fs * 0.6); ctx.globalAlpha = 1; }
+    const fade = above ? clamp(1 - s.t / 2.5, 0, 1) * 0.6 : 1;
+    LANES.forEach((L, i) => {
+      if (s.t <= 0) { ctx.fillStyle = '#4a3b3b'; ctx.globalAlpha = fade; ctx.beginPath(); ctx.arc(lane(i), yb, fs * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; return; }
+      for (const d of L.dyes) { const m = Chem.chromMeasure(d, p.solvent, s.t); ctx.fillStyle = DYES[d].col; ctx.globalAlpha = fade; ctx.beginPath(); ctx.arc(lane(i), yb - m.x * px, fs * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+    });
+    if (s.t > 0) { ctx.strokeStyle = C.force; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); line(ctx, pl - 4, yFront, pl + paperW + 4, yFront); ctx.setLineDash([]); label(ctx, 'solvent front', pl + paperW + fs * 0.4, yFront, C.force, { align: 'left', fs: fs * 0.7 }); }
+    label(ctx, ink ? 'ink baseline' : 'pencil baseline', pl + paperW + fs * 0.4, yb, C.ink, { align: 'left', fs: fs * 0.7 });
+    // beaker of solvent in front of the paper's lower end
+    ctx.fillStyle = above ? mix('#cfe6f5', '#9a7fb0', clamp(s.t / 6, 0, 1) * 0.7) : '#cfe6f5'; ctx.globalAlpha = 0.6; ctx.fillRect(bl, yLiq, bw, bot - yLiq); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(bl, rim); ctx.lineTo(bl, bot); ctx.lineTo(bl + bw, bot); ctx.lineTo(bl + bw, rim); ctx.stroke();
+    label(ctx, above ? 'solvent covers the baseline' : 'solvent below the baseline', cx, bot + fs * 0.9, above ? C.force : C.ink, { fs: fs * 0.72, weight: 750 });
+    if (ov.ruler) {   // a mm ruler up from the baseline
+      const rx = pl - fs * 0.7; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; line(ctx, rx, yb, rx, yb - 80 * px); ctx.fillStyle = C.ink; ctx.font = `${fs * 0.65}px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let v = 0; v <= 80; v += 10) { line(ctx, rx, yb - v * px, rx + fs * 0.35, yb - v * px); ctx.fillText(String(v), rx - fs * 0.15, yb - v * px); }
+      ctx.textAlign = 'center'; ctx.fillText('mm', rx - fs * 0.3, yb + fs * 0.9);
+    }
+    // right-hand side: the Rf table
+    const x0 = w * 0.6, cw = w - x0 - fs * 0.5, fz = fs * 0.74, rh = fz * 1.45;
+    if (ov.table) {
+      wrapText(ctx, 'Rf = distance moved by spot ÷ distance moved by solvent', x0, fs * 2.2, cw, C.ink, fz, { weight: 800 });
+      const cols = [0, 0.3, 0.52, 0.72, 0.88].map(f => x0 + cw * f);
+      let y = fs * 4.9; ['Ink', 'Spot', 'x mm', 'y mm', 'Rf'].forEach((t, i) => label(ctx, t, cols[i], y, C.muted, { align: 'left', fs: fz, weight: 800, bg: false }));
+      SPOTS.forEach(sp => {
+        y += rh; const m = Chem.chromMeasure(sp.dye, p.solvent, s.t), ok = s.t > 0 && !above && m.rf !== null;
+        label(ctx, LANES[sp.lane].name, cols[0], y, C.ink, { align: 'left', fs: fz, bg: false });
+        label(ctx, sp.dye, cols[1], y, DYES[sp.dye].col, { align: 'left', fs: fz, weight: 800, bg: false });
+        label(ctx, ok ? String(m.x) : '–', cols[2], y, C.ink, { align: 'left', fs: fz, bg: false }); label(ctx, ok ? String(m.y) : '–', cols[3], y, C.ink, { align: 'left', fs: fz, bg: false });
+        label(ctx, ok ? fx(m.rf, 2) : '–', cols[4], y, C.ink, { align: 'left', fs: fz, weight: 800, bg: false });
+      });
+      y += rh * 1.2;
+      if (above) wrapText(ctx, '⚠ The solvent covers the baseline: the dyes dissolve into it and nothing rises up the paper.', x0, y, cw, C.force, fz, { weight: 800 });
+      else if (ink) wrapText(ctx, '⚠ The ink baseline runs too: it adds extra coloured streaks that mix with the spots.', x0, y, cw, C.force, fz, { weight: 800 });
+      else if (this.finished()) wrapText(ctx, `The unknown ink matches ${Chem.chromMatch().join(' and ')}: the same Rf values for the same dyes.`, x0, y, cw, C.vel, fz, { weight: 800 });
+    }
+    if (ov.eq) label(ctx, s.t > 0 && !above ? `Rf = ${Chem.chromMeasure('red', p.solvent, s.t).x} ÷ ${fm} = ${fx(Chem.chromMeasure('red', p.solvent, s.t).rf, 2)}   (red spot, no units)` : 'Rf = distance moved by spot ÷ distance moved by solvent', w * 0.6 + cw / 2, h - fs * 0.8, C.ink, { fs: fs * 0.82, weight: 750 });
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const p = this.p, s = this.s, o = { xLabel: 'Distance moved by the solvent front (mm)', yLabel: 'Distance moved by the spot (mm)', xMax: 80, yMax: 80, points: [], lines: [], notes: [] };
+    if (p.level === 'above') o.message = 'No spots: the solvent covered the baseline';
+    else if (!s.pts.length) o.message = 'Start: a point is plotted every minute';
+    else {
+      for (const smp of s.pts) for (const d of Object.keys(DYES)) o.points.push({ x: smp.front, y: smp.spots[d], color: DYES[d].col });
+      for (const d of Object.keys(DYES)) { const rf = Chem.chromRf(d, p.solvent); o.lines.push({ x1: 0, y1: 0, x2: 80, y2: rf * 80, color: DYES[d].col, width: 2.5, fit: true, label: `${d}: Rf = ${fx(rf, 2)}` }); }
+      o.notes.push({ text: 'The gradient of each line is its Rf value', color: C.ink, fit: true });
+    }
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, s = this.s, fm = Math.round(Chem.chromFront(s.t)), ok = s.t > 0 && p.level !== 'above';
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Time', unit: 'min', vals: [fx(s.t, 0)] },
+      { label: 'Solvent front', unit: 'mm', vals: [fx(fm, 0)] },
+      { label: 'Spots separated', unit: '', vals: [ok ? `${SPOTS.length} spots` : '—'] },
+      { label: 'Solvent', unit: '', vals: [SOLVENTS[p.solvent]] },
+      { label: 'Unknown ink matches', unit: '', vals: [ok && this.finished() ? Chem.chromMatch().join(', ') : '—'] },
+    ] };
+  },
+  record() {
+    const p = this.p, s = this.s;
+    if (p.level === 'above') return 'No spots to measure: the solvent covered the baseline';
+    if (p.line === 'ink') return 'The ink baseline has run too: use a pencil line, then measure';
+    if (Math.round(Chem.chromFront(s.t)) < 10) return 'Let the solvent rise further first';
+    return SPOTS.map(sp => { const m = Chem.chromMeasure(sp.dye, p.solvent, s.t); return { lane: LANES[sp.lane].name, colour: sp.dye, x: m.x, y: m.y, rf: m.rf }; });
+  },
+});
+
+/* ---------------------------------------------------------------------
+   RP7: IDENTIFYING IONS (Chemistry only)
+   Flame tests, carbonate (acid), sulfate (barium chloride), halide (silver nitrate) and sodium hydroxide tests.
+   --------------------------------------------------------------------- */
+const FLAME = {
+  crimson: { col: '#e0245e', ion: 'lithium', sym: 'Li⁺' },
+  yellow: { col: '#ffcc20', ion: 'sodium', sym: 'Na⁺' },
+  lilac: { col: '#b98be0', ion: 'potassium', sym: 'K⁺' },
+  'orange-red': { col: '#ee6a26', ion: 'calcium', sym: 'Ca²⁺' },
+  green: { col: '#3bbf6a', ion: 'copper(II)', sym: 'Cu²⁺' },
+};
+// A small set of compounds for the drop-down: flame colour, carbonate?, sulfate?, halide precipitate colour, NaOH precipitate colour.
+const COMPOUNDS = {
+  licl: { name: 'Lithium chloride', cat: 'Li⁺', an: 'Cl⁻', flame: 'crimson', carb: false, sulf: false, hal: 'white', hyd: null },
+  na2so4: { name: 'Sodium sulfate', cat: 'Na⁺', an: 'SO₄²⁻', flame: 'yellow', carb: false, sulf: true, hal: null, hyd: null },
+  na2co3: { name: 'Sodium carbonate', cat: 'Na⁺', an: 'CO₃²⁻', flame: 'yellow', carb: true, sulf: false, hal: null, hyd: null },
+  kbr: { name: 'Potassium bromide', cat: 'K⁺', an: 'Br⁻', flame: 'lilac', carb: false, sulf: false, hal: 'cream', hyd: null },
+  ki: { name: 'Potassium iodide', cat: 'K⁺', an: 'I⁻', flame: 'lilac', carb: false, sulf: false, hal: 'yellow', hyd: null },
+  cacl2: { name: 'Calcium chloride', cat: 'Ca²⁺', an: 'Cl⁻', flame: 'orange-red', carb: false, sulf: false, hal: 'white', hyd: 'white' },
+  cuso4: { name: 'Copper(II) sulfate', cat: 'Cu²⁺', an: 'SO₄²⁻', flame: 'green', carb: false, sulf: true, hal: null, hyd: 'blue' },
+  mgso4: { name: 'Magnesium sulfate', cat: 'Mg²⁺', an: 'SO₄²⁻', flame: null, carb: false, sulf: true, hal: null, hyd: 'white' },
+  mgcl2: { name: 'Magnesium chloride', cat: 'Mg²⁺', an: 'Cl⁻', flame: null, carb: false, sulf: false, hal: 'white', hyd: 'white' },
+};
+const ION_TESTS = {
+  flame: { label: 'Flame test', reagent: 'clean wire loop in a blue Bunsen flame' },
+  carbonate: { label: 'Carbonate test', reagent: 'dilute hydrochloric acid; gas into limewater' },
+  sulfate: { label: 'Sulfate test', reagent: 'dilute hydrochloric acid, then barium chloride solution' },
+  halide: { label: 'Halide test', reagent: 'dilute nitric acid, then silver nitrate solution' },
+  hydroxide: { label: 'Sodium hydroxide test (' + EXT + ')', reagent: 'sodium hydroxide solution' },
+};
+const ION_PHASES = {
+  flame: [[1, 'Dip a clean wire loop into the compound'], [2, 'Move the loop into the blue Bunsen flame'], [5, 'Observe the flame colour']],
+  carbonate: [[1, 'Add dilute hydrochloric acid'], [5, 'Pass any gas into limewater']],
+  sulfate: [[1.5, 'Add dilute hydrochloric acid'], [3, 'Add barium chloride solution'], [5, 'Observe']],
+  halide: [[1.5, 'Add dilute nitric acid'], [3, 'Add silver nitrate solution'], [5, 'Observe']],
+  hydroxide: [[1.5, 'Add sodium hydroxide solution'], [5, 'Observe']],
+};
+const ION_T = 5;
+const PPT = { white: '#cfd4da', cream: '#e6d79a', yellow: '#e8d34a', blue: '#5a8fe8' };   // a white precipitate is drawn pale grey so it shows on white
+const HAL_ION = { white: 'chloride (Cl⁻)', cream: 'bromide (Br⁻)', yellow: 'iodide (I⁻)' };
+
+Object.assign(Chem, {
+  // The result of one test on one compound: obs (what is seen), suggests (what it tells us) and what to draw.
+  ionResult(key, test) {
+    const c = COMPOUNDS[key];
+    if (test === 'flame') {
+      if (!c.flame) return { obs: 'no flame colour', suggests: 'No colour. Lithium, sodium, potassium, calcium and copper(II) ions are unlikely, but many other metal ions (for example magnesium) give no flame colour.', flame: null };
+      const f = FLAME[c.flame];
+      return { obs: `${c.flame} flame`, suggests: `Suggests ${f.ion} ions (${f.sym}). It does not show which negative ion is present.`, flame: c.flame };
+    }
+    if (test === 'carbonate') return c.carb ? { obs: 'fizzes; gas turns limewater milky', suggests: 'Carbonate ions (CO₃²⁻): the gas is carbon dioxide.', gas: true } : { obs: 'no fizzing; limewater stays clear', suggests: 'No carbonate ions.', gas: false };
+    if (test === 'sulfate') return c.sulf ? { obs: 'white precipitate', suggests: 'Sulfate ions (SO₄²⁻): barium sulfate is the white precipitate.', ppt: 'white' } : { obs: 'no precipitate', suggests: 'No sulfate ions.', ppt: null };
+    if (test === 'halide') return c.hal ? { obs: `${c.hal} precipitate`, suggests: `${HAL_ION[c.hal][0].toUpperCase() + HAL_ION[c.hal].slice(1)} ions: silver halide precipitate.`, ppt: c.hal } : { obs: 'no precipitate', suggests: 'No chloride, bromide or iodide ions.', ppt: null };
+    return c.hyd ? { obs: `${c.hyd} precipitate`, suggests: c.hyd === 'blue' ? 'Copper(II) ions (Cu²⁺).' : 'Suggests Ca²⁺ or Mg²⁺ (both give a white precipitate): not enough to tell which.', ppt: c.hyd }
+      : { obs: 'no precipitate', suggests: 'Not Cu²⁺, Ca²⁺ or Mg²⁺. Possibly Li⁺, Na⁺ or K⁺.', ppt: null };
+  },
+  // Compounds in the list that give every recorded observation.
+  ionCandidates(rows) { return Object.keys(COMPOUNDS).filter(k => rows.every(r => Chem.ionResult(k, r.testKey).obs === r.obs)); },
+  ionAmt(test, t) { return test === 'hydroxide' ? clamp((t - 1.5) / 1.5, 0, 1) : test === 'carbonate' ? clamp((t - 2) / 2.5, 0, 1) : clamp((t - 3) / 1.5, 0, 1); },
+});
+
+register({
+  id: 'ions', topic: 'Chemical analysis', title: 'Identifying ions', equationShort: 'one test is not enough',
+  status: 'ready', rp: 'RP7', rpNum: 7, scope: SCOPE_CHEM, rpName: 'Identifying the ions in unknown compounds using chemical tests',
+  defaults: { compound: 'licl', test: 'flame' },
+  controls: [
+    { type: 'select', key: 'compound', label: 'Unknown compound', options: Object.keys(COMPOUNDS).map(k => [k, COMPOUNDS[k].name]), reset: true },
+    { type: 'select', key: 'test', label: 'Test to do', options: Object.keys(ION_TESTS).map(k => [k, ION_TESTS[k].label]), reset: true },
+  ],
+  runLabels: ['▶ Do the test', '⏸ Pause'],
+  overlays: [{ key: 'ref', label: 'Reference chart', on: true }, { key: 'name', label: 'Show compound name', on: true }, { key: 'result', label: 'Result', on: true }],
+  graphs: [{ id: 'cand', label: 'Compounds still possible' }],
+  keyIdea: 'Metal ions give a coloured flame (lithium crimson, sodium yellow, potassium lilac, calcium orange-red, copper(II) green) and, in a test that is an <b>extension, not in the required practical</b>, different coloured precipitates with sodium hydroxide. Carbonates give carbon dioxide with dilute acid; sulfates give a white precipitate with barium chloride; halides give a white, cream or yellow precipitate with silver nitrate. <b>One test rarely identifies a compound</b>: combine the results.',
+  mistake: '“A flame colour proves which ion is present.” No: a flame colour only <b>suggests</b> a metal ion, and it says nothing about the negative ion, so more than one test is needed. “Every metal gives a flame colour.” No: many metal ions, such as <b>magnesium</b>, give no flame colour.',
+  assumptions: [
+    'Simplified model: graphs and timings are not measured data and not AQA results.',
+    'The results are the textbook results for pure samples. In real flame tests, sodium contamination can hide other colours.',
+    'Nine possible compounds are offered, not every ion on the specification. The count of compounds still possible refers to this list only.',
+    'The sodium hydroxide test is an extension, not in the required practical. It is included so that magnesium and calcium compounds can be told apart.',
+    'Barium chloride and silver nitrate solutions are harmful: follow CLEAPSS guidance.',
+  ],
+  equations: [
+    { sym: 'CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂', words: 'carbonate + acid → salt + water + carbon dioxide', units: 'CO₂ turns limewater milky' },
+    { sym: 'Ba²⁺(aq) + SO₄²⁻(aq) → BaSO₄(s)', words: 'barium chloride test for sulfate ions', units: 'white precipitate · ionic equation: ' + HT },
+    { sym: 'Ag⁺(aq) + X⁻(aq) → AgX(s)', words: 'silver nitrate test for halide ions X⁻', units: 'white (Cl⁻), cream (Br⁻), yellow (I⁻) · ionic equation: ' + HT },
+  ],
+  eqBar: ['flame · carbonate · sulfate · halide · NaOH (extension)'],
+  predict: [
+    { q: 'A compound gives a yellow flame. Is it definitely sodium chloride?', a: 'No. Yellow shows sodium ions, but not which negative ion is present (chloride, sulfate, carbonate…). More tests are needed.', setup: p => Object.assign(p, { compound: 'na2so4', test: 'flame' }) },
+    { q: 'We do a flame test on magnesium sulfate. What do we see?', a: 'No flame colour. Not every metal ion gives a flame colour, so “no colour” does not mean there is no metal.', setup: p => Object.assign(p, { compound: 'mgso4', test: 'flame' }) },
+    { q: 'Dilute acid is added to a solid and it fizzes. The gas turns limewater milky. Which ion is present?', a: 'Carbonate ions (CO₃²⁻): the gas is carbon dioxide.', setup: p => Object.assign(p, { compound: 'na2co3', test: 'carbonate' }) },
+    { q: 'Silver nitrate (with dilute nitric acid) gives a cream precipitate. Which halide ion is present?', a: 'Bromide ions (Br⁻). White means chloride; yellow means iodide.', setup: p => Object.assign(p, { compound: 'kbr', test: 'halide' }) },
+  ],
+  table: {
+    columns: [
+      { key: 'test', label: 'Test' }, { key: 'reagent', label: 'Reagents' }, { key: 'obs', label: 'Observation' }, { key: 'suggests', label: 'What it suggests' },
+    ],
+    hint: 'Record each test you do. The graph shows how many of the nine possible compounds still fit all your results. The table clears when you choose a new unknown.',
+  },
+  onParam(key) { if (key === 'compound' && (App.rows.ions || []).length) { App.rows.ions = []; renderTable(); toast('New unknown: the results table was cleared'); } },
+  reset() { this.s = { t: 0 }; },
+  step(dt) { this.s.t = Math.min(ION_T, this.s.t + dt); },
+  finished() { return this.s.t >= ION_T - 1e-9; },
+  clock() { return `${ION_TESTS[this.p.test].label}`; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, t = s.t, comp = COMPOUNDS[p.compound], r = Chem.ionResult(p.compound, p.test), done = this.finished(), ph = App.last / 1000;
+    const phases = ION_PHASES[p.test], pi = Math.max(0, phases.findIndex(q => t < q[0])), step = done ? phases[phases.length - 1][1] : phases[pi][1];
+    const sceneW = ov.ref ? w * 0.52 : w, base = h - fs * 4.6, top = fs * 4.4;
+    label(ctx, ov.name ? `Unknown: ${comp.name}` : 'Unknown compound (name hidden)', fs * 0.4, fs * 1.0, C.ink, { align: 'left', fs: fs * 0.85, weight: 800 });
+    if (p.test === 'hydroxide') label(ctx, EXT, sceneW / 2, fs * 1.85, C.force, { fs: fs * 0.7, weight: 800 });
+    label(ctx, t > 0 || done ? step : 'Press “Do the test”', sceneW / 2, fs * 2.7, C.accent, { fs: fs * 0.85, weight: 800 });
+    const solCol = comp.cat === 'Cu²⁺' ? '#8fc5ee' : '#e6f0f6';
+    if (p.test === 'flame') {
+      const bx = sceneW * 0.66, ty = base - fs * 3.2, g = clamp((t - 2) / 1, 0, 1), f = r.flame ? FLAME[r.flame] : null;
+      const dishX = sceneW * 0.2, dishY = base - fs * 0.6, flameMid = [bx, ty - fs * 1.5];
+      bunsen(ctx, bx, ty, fs, { outer: f ? mix('#78aaff', f.col, g) : 'rgba(120,170,255,.55)' }, ph);
+      ctx.fillStyle = solCol; ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(dishX, dishY, fs * 2.2, fs * 0.8, 0, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+      label(ctx, 'compound (solid or solution)', dishX, dishY + fs * 1.6, C.ink, { fs: fs * 0.72 });
+      let lx, ly;
+      if (t < 1) { lx = dishX; ly = dishY - fs * 2.4 + fs * 2.1 * Math.sin(Math.PI * t); }
+      else if (t < 2) { const u = t - 1; lx = dishX + (flameMid[0] - dishX) * u; ly = dishY - fs * 2.4 + (flameMid[1] - (dishY - fs * 2.4)) * u; }
+      else { lx = flameMid[0]; ly = flameMid[1]; }
+      if (g > 0 && f) { const gr = ctx.createRadialGradient(lx, ly, 0, lx, ly, fs * 3); gr.addColorStop(0, f.col + 'cc'); gr.addColorStop(1, f.col + '00'); ctx.fillStyle = gr; ctx.globalAlpha = g; ctx.fillRect(lx - fs * 3, ly - fs * 3, fs * 6, fs * 6); ctx.globalAlpha = 1; }
+      ctx.strokeStyle = '#888'; ctx.lineWidth = 2.5; line(ctx, lx - fs * 0.2, ly + fs * 0.35, lx - fs * 3.2, ly - fs * 1.6);
+      ctx.beginPath(); ctx.arc(lx, ly, fs * 0.38, 0, Math.PI * 2); ctx.stroke();
+      label(ctx, g > 0.5 ? (f ? `${r.flame} flame` : 'no colour: still a blue flame') : 'blue Bunsen flame', bx, base + fs * 0.9, f ? C.ink : C.muted, { fs: fs * 0.8, weight: 800 });
+    } else {
+      const th = base - top - fs * 1.4, tw = fs * 2.1, ax = sceneW * (p.test === 'carbonate' ? 0.26 : 0.4), bxT = sceneW * 0.74, ty = top + fs * 1.2;
+      const amt = Chem.ionAmt(p.test, t), pc = r.ppt ? PPT[r.ppt] : null, fizz = p.test === 'carbonate' && r.gas && t >= 1;
+      // dropper above tube A, dripping while a reagent is being added
+      const adding = !done && (p.test === 'carbonate' ? t < 1 : p.test === 'hydroxide' ? t < 1.5 : t < 3);
+      ctx.fillStyle = '#d7dde5'; ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.fillRect(ax - fs * 0.25, ty - fs * 1.2, fs * 0.5, fs * 0.9); ctx.strokeRect(ax - fs * 0.25, ty - fs * 1.2, fs * 0.5, fs * 0.9);
+      ctx.beginPath(); ctx.arc(ax, ty - fs * 1.4, fs * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (adding && t > 0) { const o = (ph * 2) % 1; ctx.fillStyle = '#8ab4d8'; ctx.beginPath(); ctx.arc(ax, ty - fs * 0.3 + o * fs * 2.2, fs * 0.16, 0, Math.PI * 2); ctx.fill(); }
+      testTube(ctx, ax, ty + fs * 0.9, tw, th - fs * 0.9, solCol, 0.5, pc, C, p.test === 'carbonate' ? 0 : amt);
+      if (fizz && !done || (fizz && done)) { ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; for (let i = 0; i < 6; i++) { const o = (ph * 0.9 + i * 0.19) % 1; ctx.beginPath(); ctx.arc(ax + (i % 3 - 1) * tw * 0.22, ty + th * 0.75 - o * th * 0.45, fs * 0.15, 0, Math.PI * 2); ctx.stroke(); } }
+      label(ctx, 'sample solution', ax, base + fs * 0.9, C.ink, { fs: fs * 0.72 });
+      if (p.test === 'carbonate') {   // delivery tube into limewater
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax + fs * 0.4, ty + fs * 0.9); ctx.lineTo(ax + fs * 0.4, ty - fs * 0.4); ctx.lineTo(bxT, ty - fs * 0.4); ctx.lineTo(bxT, ty + th * 0.55); ctx.stroke();
+        testTube(ctx, bxT, ty + fs * 0.9, tw, th - fs * 0.9, '#e6f0f6', 0.5, '#cfd4da', C, r.gas ? amt : 0, 0.6);
+        if (fizz && t < ION_T) { ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; for (let i = 0; i < 4; i++) { const o = (ph * 1.1 + i * 0.27) % 1; ctx.beginPath(); ctx.arc(bxT + (i % 2 - 0.5) * fs * 0.5, ty + th * 0.55 - o * th * 0.25, fs * 0.14, 0, Math.PI * 2); ctx.stroke(); } }
+        label(ctx, 'limewater', bxT, base + fs * 0.9, C.ink, { fs: fs * 0.72 });
+        if (fizz) label(ctx, 'CO₂ gas', (ax + bxT) / 2, ty - fs * 1.1, C.ink, { fs: fs * 0.75 });
+      }
+    }
+    // reference chart
+    if (ov.ref) {
+      const x0 = w * 0.54, cw = w - x0 - fs * 0.5, fz = fs * 0.74;
+      let y = fs * 2.2;
+      label(ctx, 'Flame colours', x0, y, C.accent, { align: 'left', fs: fz, weight: 800, bg: false }); y += fz * 1.45;
+      for (const k of Object.keys(FLAME)) { ctx.fillStyle = FLAME[k].col; ctx.beginPath(); ctx.arc(x0 + fz * 0.5, y, fz * 0.42, 0, Math.PI * 2); ctx.fill(); label(ctx, `${FLAME[k].sym} ${FLAME[k].ion}: ${k}`, x0 + fz * 1.3, y, C.ink, { align: 'left', fs: fz, bg: false }); y += fz * 1.35; }
+      y += fz * 0.3;
+      for (const [a, b] of [['Carbonate CO₃²⁻', 'dilute acid → CO₂ turns limewater milky'], ['Sulfate SO₄²⁻', 'acid, then BaCl₂ → white precipitate'], ['Halides', 'HNO₃ then AgNO₃: Cl⁻ white, Br⁻ cream, I⁻ yellow'], ['NaOH test: ' + EXT, 'Cu²⁺ blue precipitate; Ca²⁺, Mg²⁺ white']]) {
+        label(ctx, a, x0, y, C.accent, { align: 'left', fs: fz, weight: 800, bg: false }); y += fz * 1.3;
+        y += wrapText(ctx, b, x0, y, cw, C.ink, fz, { bg: false }) * fz * 1.4 + fz * 0.15;
+      }
+    }
+    if (ov.result) {
+      if (done) wrapText(ctx, `Result: ${r.obs}. ${r.suggests}`, fs * 0.5, h - fs * 2.9, w - fs, C.ink, fs * 0.8, { weight: 750 });
+      else label(ctx, 'One test is not enough: do several and combine the results.', w / 2, h - fs * 0.8, C.muted, { fs: fs * 0.8 });
+    }
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const rows = App.rows.ions || [], total = Object.keys(COMPOUNDS).length, pts = [{ x: 0, y: total, color: C.a }], curve = [[0, total]];
+    rows.forEach((r, i) => { const n = Chem.ionCandidates(rows.slice(0, i + 1)).length; pts.push({ x: i + 1, y: n, color: C.a }); curve.push([i + 1, n]); });
+    const o = { xLabel: 'Number of tests recorded', yLabel: 'Compounds still possible', xMin: -0.3, xMax: 5, yMax: total + 1, points: pts, series: [], notes: [] };
+    if (rows.length) {
+      const n = curve[curve.length - 1][1];
+      o.series.push({ pts: curve, color: C.a, width: 2.5, fit: true });
+      o.notes.push({ text: rows.length === 1 && n > 1 ? `One test leaves ${n} possibilities: more tests are needed` : `After ${rows.length} test${rows.length > 1 ? 's' : ''}: ${n} possible`, color: C.ink, fit: true });
+    } else o.message = 'Record each test result to narrow down the unknown';
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, rows = App.rows.ions || [], r = Chem.ionResult(p.compound, p.test), done = this.finished(), cand = Chem.ionCandidates(rows);
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Test', unit: '', vals: [p.test === 'hydroxide' ? 'NaOH test (extension)' : ION_TESTS[p.test].label] },
+      { label: 'Observation', unit: '', vals: [done ? r.obs : '—'] },
+      { label: 'Tests recorded', unit: '', vals: [String(rows.length)] },
+      { label: 'Compounds still possible', unit: '', vals: [rows.length ? String(cand.length) : '—'] },
+      { label: 'Evidence says', unit: '', vals: [rows.length && cand.length === 1 ? COMPOUNDS[cand[0]].name : rows.length ? 'not enough yet' : '—'] },
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Let the test finish first';
+    const p = this.p, r = Chem.ionResult(p.compound, p.test);
+    if ((App.rows.ions || []).some(q => q.testKey === p.test)) return 'That test is already in the table: try another test';
+    return [{ testKey: p.test, test: ION_TESTS[p.test].label, reagent: ION_TESTS[p.test].reagent, obs: r.obs, suggests: r.suggests }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   RP8: WATER PURIFICATION
+   Part 1: simple distillation of salty water. Part 2: making fresh water drinkable (filtration, then chlorination).
+   --------------------------------------------------------------------- */
+const WATER = { V0: 100, warm: 3, rate: 4, frac: 0.8, speedD: 2, speedT: 1.5, stages: [3, 7, 12], tap: 0.3 };
+const SOURCES = {   // dissolved salt (g/dm³), suspended solids (g/dm³) and microbes (per cm³): typical values for a model
+  reservoir: { name: 'Reservoir water', solids: 0.02, salt: 0.15, micro: 200 },
+  river: { name: 'River water', solids: 0.30, salt: 0.35, micro: 5000 },
+  sea: { name: 'Sea water', solids: 0.10, salt: 35, micro: 500 },
+};
+const TREAT_STAGES = ['Source', 'Filter beds', 'Chlorinate', 'Drinking water'];
+
+Object.assign(Chem, {
+  distilEnd() { return WATER.warm + WATER.V0 * WATER.frac / WATER.rate; },                       // model minutes
+  distilVol(t) { return clamp((t - WATER.warm) * WATER.rate, 0, WATER.V0 * WATER.frac); },       // cm³ of distillate
+  distilFlask(t, c0) { return c0 * WATER.V0 / (WATER.V0 - Chem.distilVol(t)); },                  // g/dm³ left in the flask
+  distilTemp(t) { return t < WATER.warm ? 20 + 80 * t / WATER.warm : 100; },
+  // The water at each stage of treatment.
+  treat(src, chlor) {
+    const s = SOURCES[src], f = { solids: s.solids * 0.02, salt: s.salt, micro: s.micro * 0.5 }, c = { solids: f.solids, salt: f.salt, micro: f.micro * (chlor === 'on' ? 0.0001 : 1) };
+    return [{ solids: s.solids, salt: s.salt, micro: s.micro }, f, c];
+  },
+  safe(x) { return x.micro < 1 && x.salt < 1 && x.solids < 0.05; },
+  safeReason(x) { return Chem.safe(x) ? 'Yes (model): few microbes and little dissolved salt' : x.micro >= 1 ? 'No: microbes are still present' : x.salt >= 1 ? 'No: too much dissolved salt' : 'No: solids are still present'; },
+});
+
+// A watch glass with the residue left after a few drops are evaporated. amount: 0 (none) to 1 (a lot).
+function dish(ctx, x, y, r, amount, C) {
+  ctx.fillStyle = '#eef3f7'; ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.35, 0, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (amount > 0.02) {
+    ctx.fillStyle = '#c9ced4'; ctx.strokeStyle = '#7d8590'; ctx.lineWidth = 1;
+    const n = Math.max(2, Math.round(amount * 18));
+    for (let i = 0; i < n; i++) { const a = i * 2.39996, rr = 0.7 * Math.sqrt((i + 0.5) / n); ctx.fillRect(x + Math.cos(a) * rr * r * 0.8 - 2, y + 2 + Math.abs(Math.sin(a)) * rr * r * 0.2, 4, 3); }
+  }
+}
+// n small marks inside a box: kind 'solid', 'salt' or 'microbe'.
+function specks(ctx, n, bx, by, bw, bh, kind, seed, fs) {
+  for (let i = 0; i < n; i++) {
+    const x = bx + fs * 0.4 + (((i + seed) * 0.618) % 1) * (bw - fs * 0.8), y = by + fs * 0.4 + (((i + seed * 2) * 0.414 + 0.17) % 1) * (bh - fs * 0.8);
+    if (kind === 'solid') { ctx.fillStyle = '#8a6d3b'; ctx.fillRect(x - fs * 0.2, y - fs * 0.2, fs * 0.4, fs * 0.4); }
+    else if (kind === 'salt') { ctx.fillStyle = '#3f6fd1'; ctx.beginPath(); ctx.arc(x, y, fs * 0.13, 0, Math.PI * 2); ctx.fill(); }
+    else { ctx.fillStyle = '#37a34a'; ctx.strokeStyle = '#1d6b2c'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, fs * 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  }
+}
+
+register({
+  id: 'water', topic: 'Using resources', title: 'Water purification', equationShort: 'salty water → pure water',
+  status: 'ready', rp: 'RP8', rpNum: 8, scope: SCOPE_BOTH, rpName: 'Purifying water: simple distillation, filtration and chlorination',
+  defaults: { mode: 'distil', conc: 35, source: 'reservoir', chlor: 'on' },
+  views: [{ key: 'mode', label: 'Part of the practical', reset: true, items: [['distil', 'Distillation of salty water'], ['treat', 'Drinking water: filter, then chlorinate']],
+    note: e => e.p.mode === 'distil' ? '<b>Distillation:</b> the water evaporates, then condenses as pure water. The dissolved salt stays behind.' : '<b>Drinking water:</b> filtering removes undissolved solids; chlorination kills microbes. Neither removes dissolved salts.' }],
+  controls: [
+    { type: 'slider', key: 'conc', label: 'Dissolved salt in the sample', unit: 'g/dm³', min: 5, max: 40, step: 5, dp: 0, reset: true, showIf: e => e.p.mode === 'distil' },
+    { type: 'select', key: 'source', label: 'Water source', options: Object.keys(SOURCES).map(k => [k, SOURCES[k].name]), reset: true, showIf: e => e.p.mode === 'treat' },
+    { type: 'select', key: 'chlor', label: 'Chlorination', options: [['on', 'Chlorination on'], ['off', 'Chlorination off']], reset: true, showIf: e => e.p.mode === 'treat' },
+  ],
+  runLabels: ['▶ Start', '⏸ Pause'],
+  overlays: [{ key: 'residue', label: 'Evaporation test', on: true }, { key: 'values', label: 'Values', on: true }, { key: 'labels', label: 'Labels', on: true }],
+  graphs: [
+    { id: 'vd', label: 'Distillate collected against time', showIf: e => e.p.mode === 'distil' },
+    { id: 'conc', label: 'Dissolved salt against time', showIf: e => e.p.mode === 'distil' },
+    { id: 'stages', label: 'What each stage removes', showIf: e => e.p.mode === 'treat' },
+  ],
+  keyIdea: '<b>Distillation</b> separates pure water from salty water: the water evaporates, then condenses in the cooled condenser, and the dissolved salt stays behind. For drinking water, the water is <b>filtered</b> to remove undissolved solids and <b>sterilised</b> (for example with chlorine) to kill microbes. Evaporating a few drops leaves no residue if the water is pure.',
+  mistake: '“Distilled water is the same as tap water.” No: tap water has dissolved minerals and chlorine in it, and leaves a residue when it evaporates; distilled water leaves <b>none</b>. “Filtering removes dissolved salts.” No: filtering removes only <b>undissolved</b> solids. The salt is dissolved, so it passes through the filter.',
+  assumptions: [
+    'Simplified model: graphs and timings are not measured data and not AQA results. Times are in model minutes.',
+    '100 cm³ of salty water is heated; 80 cm³ is collected, then heating stops. The flask is never boiled dry.',
+    'The distillate contains no dissolved salt. Tap water is shown with a typical 0.3 g/dm³ of dissolved solids.',
+    'Source values (solids, salt, microbes) are typical figures for a model. Filtering removes 98% of the solids and half the microbes; chlorination kills 99.99% of the rest.',
+    'AQA RP8 also includes testing the pH of water samples. This app does not model pH: to confirm what is needed.',
+    'Do not taste any water in the laboratory. Distillation uses a heater and hot glassware: follow CLEAPSS guidance.',
+  ],
+  equations: [
+    { sym: 'water (l) → water vapour (g) → water (l)', words: 'evaporation, then condensation in the condenser', units: 'a physical change: no new substance is made' },
+    { sym: 'concentration = mass of salt ÷ volume of water', words: 'concentration of dissolved salt', units: 'g/dm³ (the volume falls as water is boiled off)' },
+  ],
+  eqBar: ['evaporate → condense', 'filter → chlorinate'],
+  predict: [
+    { q: 'A few drops of distilled water are evaporated on a watch glass. What is left behind?', a: 'Nothing: distilled water leaves no residue because it has no dissolved solids.', setup: p => Object.assign(p, { mode: 'distil', conc: 35 }) },
+    { q: 'Salty water is distilled. Where does the salt end up?', a: 'In the flask. Only water evaporates, so the dissolved salt stays behind and the solution in the flask gets more concentrated.', setup: p => Object.assign(p, { mode: 'distil', conc: 35 }) },
+    { q: 'River water is filtered but not chlorinated. Is it safe to drink?', a: 'No. Filtering removes undissolved solids but microbes can still be present: sterilising (chlorine, ozone or ultraviolet light) is needed.', setup: p => Object.assign(p, { mode: 'treat', source: 'river', chlor: 'off' }) },
+    { q: 'Sea water is filtered and chlorinated. Is it now suitable for drinking?', a: 'No. The dissolved salt is not removed by filtering or chlorination. Distillation (or reverse osmosis) is needed.', setup: p => Object.assign(p, { mode: 'treat', source: 'sea', chlor: 'on' }) },
+  ],
+  table: {
+    columns: [
+      { key: 'sample', label: 'Sample' },
+      { key: 'salt', label: 'Dissolved salt', unit: 'g/dm³', fmt: v => v === null ? '—' : sf(v, 3) },
+      { key: 'solids', label: 'Suspended solids', unit: 'g/dm³', fmt: v => v === null ? '—' : sf(v, 2) },
+      { key: 'micro', label: 'Microbes', unit: 'per cm³', fmt: v => v === null ? '—' : sf(v, 2) },
+      { key: 'residue', label: 'Residue on evaporating' },
+    ],
+    hint: 'Record the samples after a run. Values are model figures: dissolved salt in g/dm³ (3 s.f.), solids and microbes to 2 s.f.',
+  },
+  reset() { this.s = { t: 0 }; },
+  end() { return this.p.mode === 'distil' ? Chem.distilEnd() : WATER.stages[2]; },
+  step(dt) { this.s.t = Math.min(this.end(), this.s.t + dt * (this.p.mode === 'distil' ? WATER.speedD : WATER.speedT)); },
+  finished() { return this.s.t >= this.end() - 1e-9; },
+  clock() { return this.p.mode === 'distil' ? `t = ${fx(this.s.t, 0)} min` : `stage: ${TREAT_STAGES[this.stage()].toLowerCase()}`; },
+  stage() { const t = this.s.t, st = WATER.stages; return this.finished() ? 3 : t < st[0] ? 0 : t < st[1] ? 1 : 2; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, t = s.t, ph = App.last / 1000, base = h - fs * 3.4, top = fs * 4.2;
+    if (p.mode === 'distil') {
+      const vd = Chem.distilVol(t), T = Chem.distilTemp(t), conc = Chem.distilFlask(t, p.conc), boiling = t > WATER.warm && !this.finished(), done = this.finished();
+      stageChips(ctx, ['Evaporate', 'Condense', 'Collect pure water'], t < WATER.warm ? 0 : vd < 5 ? 1 : 2, fs * 0.5, fs * 2.7, w * 0.66, C);
+      // flask on a heater, with a thermometer at the side-arm
+      const R = fs * 2.8, fx0 = w * 0.15, fy = base - fs * 1.0 - R, neckTop = top + fs * 0.8, p1 = [w * 0.27, neckTop + fs * 1.1], p2 = [w * 0.56, base - fs * 5.0];
+      hotplate(ctx, fx0, fy + R, R * 1.6, fs, t > 0 && !done);
+      ctx.save(); ctx.beginPath(); ctx.arc(fx0, fy, R, 0, Math.PI * 2); ctx.clip();
+      const lvl = fy + R - (1 - vd / (WATER.V0 * 0.8) * 0.55) * R * 1.2 * 0.9;
+      ctx.fillStyle = mix('#d6e6f2', '#8fb0c8', clamp(conc / 200, 0, 1)); ctx.fillRect(fx0 - R, lvl, R * 2, R * 2);
+      specks(ctx, 12, fx0 - R * 0.7, lvl, R * 1.4, fy + R - lvl, 'salt', 3, fs); ctx.restore();
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(fx0 - fs * 0.6, neckTop); ctx.lineTo(fx0 - fs * 0.6, fy - R * 0.9); ctx.arc(fx0, fy, R, Math.PI * 1.18, Math.PI * 1.82, true); ctx.lineTo(fx0 + fs * 0.6, neckTop); ctx.stroke();
+      ctx.beginPath(); ctx.arc(fx0, fy, R, Math.PI * 1.18, Math.PI * 1.82, true); ctx.moveTo(fx0 - fs * 0.6, fy - R * 0.9); ctx.stroke();
+      if (boiling) { ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; for (let i = 0; i < 5; i++) { const o = (ph * 0.8 + i * 0.21) % 1; ctx.beginPath(); ctx.arc(fx0 + (i - 2) * R * 0.3, lvl - o * R * 0.9, fs * 0.15, 0, Math.PI * 2); ctx.stroke(); } }
+      ctx.fillStyle = C.bg; ctx.fillRect(fx0 - fs * 0.15, neckTop - fs * 0.8, fs * 0.3, fy - neckTop); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.strokeRect(fx0 - fs * 0.15, neckTop - fs * 0.8, fs * 0.3, fy - neckTop);
+      ctx.fillStyle = C.force; ctx.fillRect(fx0 - fs * 0.07, neckTop + fs * 0.9 - clamp((T - 20) / 80, 0, 1) * fs * 0.1, fs * 0.14, fy - neckTop - fs * 0.9);
+      label(ctx, `${fx(T, 0)} °C`, fx0 - fs * 0.9, neckTop - fs * 0.2, C.force, { align: 'right', fs: fs * 0.85, weight: 800 });
+      if (ov.labels) { label(ctx, 'salty water', fx0, lvl + fs * 1.6, C.ink, { fs: fs * 0.7 }); }
+      // side arm and Liebig condenser, sloping down to the beaker; cold water in at the bottom, out at the top
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 3; line(ctx, fx0 + fs * 0.6, neckTop + fs * 0.9, p1[0], p1[1]);
+      ctx.lineCap = 'butt'; ctx.strokeStyle = C.ink; ctx.lineWidth = fs * 1.7; line(ctx, p1[0], p1[1], p2[0], p2[1]);
+      ctx.strokeStyle = '#cfe8f8'; ctx.lineWidth = fs * 1.4; line(ctx, p1[0], p1[1], p2[0], p2[1]);
+      ctx.strokeStyle = C.ink; ctx.lineWidth = fs * 0.28; line(ctx, p1[0], p1[1], p2[0] + fs * 0.4, p2[1] + fs * 0.2);
+      if (boiling) { ctx.strokeStyle = 'rgba(120,120,120,.5)'; ctx.lineWidth = fs * 0.5; ctx.setLineDash([fs * 0.5, fs * 0.9]); ctx.lineDashOffset = -ph * 20; line(ctx, p1[0], p1[1], p2[0], p2[1]); ctx.setLineDash([]); }
+      arrow(ctx, p2[0] + fs * 1.6, p2[1] + fs * 1.6, p2[0] + fs * 0.5, p2[1] + fs * 0.7, C.a, { width: 3 }); arrow(ctx, p1[0] - fs * 0.5, p1[1] - fs * 0.8, p1[0] - fs * 1.6, p1[1] - fs * 1.7, C.a, { width: 3 });
+      if (ov.labels) { label(ctx, 'condenser', (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2 - fs * 1.7, C.ink, { fs: fs * 0.75, weight: 750 }); label(ctx, 'cold water in', p2[0] + fs * 1.8, p2[1] + fs * 1.8, C.a, { align: 'left', fs: fs * 0.68 }); label(ctx, 'water out', p1[0] - fs * 1.2, p1[1] - fs * 2.0, C.a, { align: 'left', fs: fs * 0.68 }); }
+      // beaker collecting the distillate
+      const bx = w * 0.5, bw = w * 0.17, bt = base - fs * 4.2, bh = fs * 4.2;
+      beaker(ctx, bx, bt, bw, bh, '#cfe6f5', C, 0.8 * vd / (WATER.V0 * 0.8), 0.8);
+      if (boiling && vd > 0) { const o = (ph * 2) % 1; ctx.fillStyle = '#6aa7d8'; ctx.beginPath(); ctx.arc(p2[0] + fs * 0.4, p2[1] + fs * 1.1 + o * (bt - p2[1] - fs * 1.1), fs * 0.16, 0, Math.PI * 2); ctx.fill(); }
+      if (ov.labels) label(ctx, 'distillate: pure water', bx + bw / 2, bt + bh + fs * 0.9, C.ink, { fs: fs * 0.72 });
+      if (ov.residue) {
+        const x0 = w * 0.72, dr = fs * 1.5, xs = [x0 + dr, x0 + dr * 3.3, x0 + dr * 5.6], y0 = fs * 7.4;
+        label(ctx, 'Evaporate a few drops', x0, fs * 5, C.accent, { align: 'left', fs: fs * 0.74, weight: 800 });
+        const amts = [clamp(p.conc / 40, 0.15, 1), 0, 0.12];
+        [['salty', xs[0]], ['distilled', xs[1]], ['tap', xs[2]]].forEach(([n, x], i) => {
+          dish(ctx, x, y0, dr, done ? amts[i] : 0, C);
+          if (!done) { ctx.fillStyle = '#6aa7d8'; ctx.beginPath(); ctx.arc(x, y0 + fs * 0.5, fs * 0.3, 0, Math.PI * 2); ctx.fill(); }
+          label(ctx, n, x, y0 + fs * 1.5, C.ink, { fs: fs * 0.68 });
+        });
+        wrapText(ctx, done ? 'Salty water leaves a residue of salt. Distilled water leaves none. Tap water leaves a little.' : 'Wait for the run to finish, then evaporate the samples.', x0, y0 + fs * 3.4, w - x0 - fs * 0.4, done ? C.ink : C.muted, fs * 0.72);
+      }
+      if (ov.values) {
+        label(ctx, `salt before: ${fx(p.conc, 0)} g/dm³ · flask now: ${fx(conc, 0)} g/dm³ · distillate: 0 g/dm³`, w / 2, h - fs * 2.2, C.ink, { fs: fs * 0.85, weight: 750 });
+        label(ctx, done ? 'Pure water collected: the salt stayed in the flask. Heating stops before the flask is dry.' : `distillate collected: ${fx(vd, 0)} cm³`, w / 2, h - fs * 0.8, done ? C.vel : C.ink, { fs: fs * 0.85, weight: 750 });
+      }
+    } else {
+      const src = SOURCES[p.source], st = Chem.treat(p.source, p.chlor), cur = this.stage();
+      stageChips(ctx, ['Source', 'Filter beds', 'Chlorinate', 'Drinking water'], cur, fs * 0.5, fs * 2.7, w - fs, C);
+      const gap = fs * 1.6, bw = (w - fs - gap * 3) / 4, bh = base - top - fs * 2.6, boxX = i => fs * 0.5 + i * (bw + gap);
+      const prog = i => clamp((t - (i === 0 ? 0 : WATER.stages[i - 1])) / ((i === 0 ? 1 : (WATER.stages[Math.min(i, 2)] - WATER.stages[i - 1])) || 1), 0, 1);
+      const sp = (x, n) => Math.min(x, n);
+      for (let i = 0; i < 4; i++) {
+        const x = boxX(i), reached = i === 0 || t >= WATER.stages[i - 1] - 1e-9 || (i === 3 && this.finished());
+        const wq = i === 0 ? st[0] : i === 1 ? st[0] : i === 2 ? st[1] : st[2];     // water in the box at this stage
+        ctx.globalAlpha = reached ? 1 : 0.3;
+        ctx.fillStyle = mix('#cfe6f5', '#a58b66', clamp(wq.solids / 0.3, 0, 1) * 0.8); ctx.fillRect(x, top, bw, bh);
+        if (i === 1) {   // gravel and sand layers
+          ctx.fillStyle = '#b9b3a8'; ctx.fillRect(x, top + bh * 0.45, bw, bh * 0.16); ctx.fillStyle = '#d9c28f'; ctx.fillRect(x, top + bh * 0.61, bw, bh * 0.2); ctx.fillStyle = '#b9b3a8'; ctx.fillRect(x, top + bh * 0.81, bw, bh * 0.19);
+          if (ov.labels) { label(ctx, 'gravel', x + bw / 2, top + bh * 0.53, C.ink, { fs: fs * 0.62, bg: false }); label(ctx, 'sand', x + bw / 2, top + bh * 0.71, C.ink, { fs: fs * 0.62, bg: false }); label(ctx, 'gravel', x + bw / 2, top + bh * 0.9, C.ink, { fs: fs * 0.62, bg: false }); }
+        }
+        const nSol = Math.ceil(clamp(wq.solids / 0.3 * 10, 0, 10)), nSalt = Math.ceil(clamp(Math.sqrt(wq.salt) * 2.7, 0, 16)), nMic = i === 2 ? Math.round(Math.log10(st[1].micro * (1 - prog(2)) + st[2].micro * prog(2) + 1) * 3) : Math.round(Math.log10(wq.micro + 1) * 3);
+        const by0 = i === 1 ? top : top, bh0 = i === 1 ? bh * 0.42 : bh;
+        if (reached) { specks(ctx, Math.min(nSol, 12), x, by0, bw, bh0, 'solid', 1, fs); specks(ctx, nSalt, x, by0, bw, bh0, 'salt', 5, fs); specks(ctx, Math.min(nMic, 12), x, by0, bw, bh0, 'microbe', 9, fs); }
+        if (i === 2 && p.chlor === 'on' && reached) { ctx.fillStyle = 'rgba(190,210,60,.35)'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x + bw * (0.2 + 0.2 * k), top + bh * (0.3 + 0.35 * ((k * 0.5) % 1)) + Math.sin(ph + k) * 4, fs * 0.9, 0, Math.PI * 2); ctx.fill(); } }
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = i === cur ? C.accent : C.ink; ctx.lineWidth = i === cur ? 4 : 2.5; ctx.strokeRect(x, top, bw, bh);
+        label(ctx, i === 2 ? (p.chlor === 'on' ? 'chlorine added' : 'no chlorine') : ['river, reservoir or sea', 'sand and gravel', '', 'to the taps'][i] || '', x + bw / 2, top + bh + fs * 0.9, C.ink, { fs: fs * 0.7 });
+        if (i < 3) arrow(ctx, x + bw + fs * 0.2, top + bh * 0.3, x + bw + gap - fs * 0.2, top + bh * 0.3, C.muted, { width: 3 });
+      }
+      if (ov.labels) label(ctx, 'brown squares: solids · blue dots: dissolved salt · green circles: microbes', w / 2, top + bh + fs * 2.0, C.muted, { fs: fs * 0.7, bg: false });
+      if (ov.values) {
+        label(ctx, `solids ${sf(st[0].solids, 2)} → ${sf(st[1].solids, 2)} g/dm³ · dissolved salt ${sf(st[0].salt, 2)} → ${sf(st[2].salt, 2)} g/dm³ · microbes ${sf(st[0].micro, 2)} → ${sf(st[2].micro, 2)} per cm³`, w / 2, h - fs * 2.2, C.ink, { fs: fs * 0.8, weight: 750 });
+        label(ctx, this.finished() ? `Safe to drink? ${Chem.safeReason(st[2])}` : 'Filtering removes undissolved solids only; chlorine kills microbes', w / 2, h - fs * 0.8, this.finished() ? (Chem.safe(st[2]) ? C.vel : C.force) : C.ink, { fs: fs * 0.85, weight: 800 });
+      }
+    }
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const p = this.p, s = this.s, o = { points: [], series: [], lines: [], notes: [] };
+    if (id === 'stages') {
+      const st = Chem.treat(p.source, p.chlor), pc = k => [100, 100 * st[1][k] / st[0][k], 100 * st[2][k] / st[0][k]];
+      Object.assign(o, { xLabel: 'Stage of treatment', yLabel: 'Percentage remaining (%)', xMin: 0.5, xMax: 3.5, yMax: 140, xTicks: [[1, 'Source'], [2, 'After filter'], [3, 'After chlorine']] });
+      const n = this.stage() === 0 ? 1 : this.stage() === 1 ? 2 : 3;
+      [['solids', 'suspended solids', C.b], ['salt', 'dissolved salt', C.a], ['micro', 'microbes', C.vel]].forEach(([k, name, col]) => {
+        const v = pc(k).slice(0, n); v.forEach((y, i) => o.points.push({ x: i + 1, y, color: col }));
+        if (n > 1) o.series.push({ pts: v.map((y, i) => [i + 1, y]), color: col, width: 2.5, label: name });
+      });
+      if (n === 1) o.message = 'Start: the water moves through each stage';
+      plot(cv, o); return;
+    }
+    if (id === 'vd') {
+      Object.assign(o, { xLabel: 'Time (model minutes)', yLabel: 'Distillate collected (cm³)', xMax: 25, yMax: 100 });
+      for (let t = 0; t <= s.t + 1e-9; t += 1) o.points.push({ x: t, y: Chem.distilVol(t), color: C.a });
+      const c = []; for (let i = 0; i <= 120; i++) { const t = s.t * i / 120; c.push([t, Chem.distilVol(t)]); }
+      if (s.t > 1) { o.series.push({ pts: c, color: C.a, width: 2.5, fit: true }); o.notes.push({ text: 'Steady rate once the water is boiling', color: C.ink, fit: true }); } else o.message = 'Start: a point is plotted every model minute';
+    } else {
+      Object.assign(o, { xLabel: 'Time (model minutes)', yLabel: 'Dissolved salt (g/dm³)', xMax: 25, yMax: niceCeil(p.conc * 5 * 1.1) });
+      for (let t = 0; t <= s.t + 1e-9; t += 1) { o.points.push({ x: t, y: Chem.distilFlask(t, p.conc), color: C.a }); o.points.push({ x: t, y: 0, color: C.force }); }
+      const c = []; for (let i = 0; i <= 120; i++) { const t = s.t * i / 120; c.push([t, Chem.distilFlask(t, p.conc)]); }
+      if (s.t > 1) { o.series.push({ pts: c, color: C.a, width: 2.5, fit: true, label: 'salt in the flask' }); o.lines.push({ x1: 0, y1: 0, x2: 25, y2: 0, color: C.force, width: 2.5, fit: true, label: 'distillate: no dissolved salt' }); o.notes.push({ text: 'The flask gets saltier as water leaves', color: C.ink, fit: true }); } else o.message = 'Start: salt in the flask and in the distillate';
+    }
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, s = this.s, done = this.finished();
+    if (p.mode === 'distil') {
+      const vd = Chem.distilVol(s.t);
+      return { cols: [{ name: '', cls: 'A' }], rows: [
+        { label: 'Temperature of the flask', unit: '°C', vals: [fx(Chem.distilTemp(s.t), 0)] },
+        { label: 'Distillate collected', unit: 'cm³', vals: [fx(vd, 0)] },
+        { label: 'Dissolved salt before', unit: 'g/dm³', vals: [fx(p.conc, 0)] },
+        { label: 'Dissolved salt in the flask now', unit: 'g/dm³', vals: [fx(Chem.distilFlask(s.t, p.conc), 0)] },
+        { label: 'Dissolved salt in the distillate', unit: 'g/dm³', vals: [vd > 0 ? '0' : '—'] },
+        { label: 'Residue: salty / distilled', unit: '', vals: [done ? 'white solid / none' : '—'] },
+      ] };
+    }
+    const st = Chem.treat(p.source, p.chlor), cur = this.stage(), v = (k, d) => [0, 1, 2].map(i => i <= Math.min(2, cur === 3 ? 2 : cur) && (i < 2 || cur >= 2) ? sf(st[i][k], d) : '—');
+    return { cols: [{ name: 'Src', cls: 'A' }, { name: 'Filt', cls: 'B' }, { name: 'Cl₂', cls: '' }], rows: [
+      { label: 'Suspended solids (g/dm³)', unit: '', vals: v('solids', 2) },
+      { label: 'Dissolved salt (g/dm³)', unit: '', vals: v('salt', 2) },
+      { label: 'Microbes (per cm³)', unit: '', vals: v('micro', 2) },
+      { label: 'Safe to drink? (model)', unit: '', vals: [done ? (Chem.safe(st[2]) ? 'yes' : 'no') : '—'] },
+    ] };
+  },
+  record() {
+    const p = this.p;
+    if (p.mode === 'distil') {
+      if (!this.finished()) return 'Let the distillation finish first';
+      return [{ sample: 'Salty water (before)', salt: p.conc, solids: null, micro: null, residue: 'white solid' }, { sample: 'Distillate (after)', salt: 0, solids: null, micro: null, residue: 'none' },
+        { sample: 'Tap water (for comparison)', salt: WATER.tap, solids: null, micro: null, residue: 'a little white solid' }];
+    }
+    if (!this.finished()) return 'Let the three stages finish first';
+    const st = Chem.treat(p.source, p.chlor), n = SOURCES[p.source].name;
+    return [['source', 0], ['after filtering', 1], [p.chlor === 'on' ? 'after chlorination' : 'no chlorination', 2]].map(([l, i]) => ({ sample: `${n}: ${l}`, salt: st[i].salt, solids: st[i].solids, micro: st[i].micro, residue: st[i].salt >= 1 ? 'thick white solid' : 'little or none' }));
+  },
+});
+
+// Home order and numbering follow the AQA practical numbers (a stable sort keeps the two RP5 methods in order).
+EXPERIMENTS.sort((a, b) => a.rpNum - b.rpNum);
+
+/* =====================================================================
    3b. WORKSHEET TEXT  (same parts as in the other apps, plus safety)
    ===================================================================== */
-const SAFETY = 'Your teacher must follow the school’s risk assessment and hazard procedures before this practical. Wear eye protection and follow your teacher’s instructions. ';
+const SAFETY = 'Teachers must follow the school’s risk assessment and CLEAPSS guidance before this practical. Students: wear eye protection and follow your teacher’s instructions. ';
 const WORKSHEETS = {
+  salts: {
+    aim: 'Prepare a pure, dry sample of copper sulfate crystals from copper(II) oxide and dilute sulfuric acid.',
+    safety: SAFETY + 'Dilute sulfuric acid is an irritant and copper compounds are harmful: dispose of waste as instructed. Stop heating before the basin is dry, because hot salt can spit.',
+    method: [
+      'Warm about 40 cm³ of dilute sulfuric acid in a beaker. Do not boil it.',
+      'Add copper(II) oxide a spatula at a time, stirring, until no more dissolves and some black solid is left over.',
+      'Filter the mixture to remove the excess copper(II) oxide. Keep the blue filtrate.',
+      'Heat the filtrate in an evaporating basin to boil off about half the water. Stop heating when crystals form on a cold glass rod dipped in the solution.',
+      'Leave the solution to cool and crystallise, filter off the crystals and dry them gently between filter papers.',
+    ],
+    variables: { independent: ['heating time (water boiled off)', 'min or %'], dependent: ['amount and quality of crystals', 'g or description'],
+      control: [['volume of acid', 'cm³'], ['starting temperature of the acid', '°C'], ['copper(II) oxide: always in excess', 'g']] },
+    formula: { lines: [['copper(II) oxide + sulfuric acid → ___ + water', 'copper(II) sulfate'], ['CuO(s) + H₂SO₄(aq) → ___(aq) + H₂O(l)', 'CuSO₄']], symbols: [] },
+    assumptions: ['All the acid reacts because the copper(II) oxide is in excess.', 'Filtering removes all of the unreacted solid.', 'The solution is not heated to dryness.'],
+    results: { cols: ['Heating time or water boiled off', 'Volume left (cm³)', 'Crystals seen?', 'Description of crystals'], rows: 6 },
+    graph: { x: 'Time (min)', y: 'Volume of solution (cm³)', hint: 'Plot the volume of solution against heating time and draw a line of best fit.', expect: 'A level line while warming and filtering, a steady fall while water is boiled off, then level again after heating stops.' },
+    predict: { q: 'Will crystals form while the solution is hot or as it cools?', a: 'As it cools.' },
+    graphQs: [
+      { q: 'Describe how the volume changes while the filtrate is being heated.', a: 'It falls steadily as water is boiled off.' },
+      { q: 'Use your graph to find the time when half of the 40 cm³ had been boiled off.', a: 'Read the time at which the volume is 20 cm³.' },
+      { q: 'Why is the line level after heating stops?', a: 'No more water is boiled off, so the volume stays the same.' },
+    ],
+    worked: { q: '40 cm³ of filtrate is heated until 24 cm³ is left. What percentage of the water has been boiled off?', steps: ['Volume lost = 40 − 24 = 16 cm³', 'Percentage = volume lost ÷ starting volume × 100'], blank: 'Calculate: percentage boiled off = ___ %', answer: '16 ÷ 40 × 100 = 40%' },
+    mistakeQ: { options: ['The excess solid is removed by evaporating the solution.', 'The excess solid is removed by filtering, before the solution is heated to evaporate it.', 'The crystals form while the solution is still boiling.', 'The solution should be heated until it is completely dry.'], answer: 1, why: 'Copper(II) oxide does not evaporate, so it is filtered off first. Crystals form as the solution cools, and heating to dryness spoils them.' },
+    evaluation: { uncertainty: 'Judging when crystals first form on the glass rod depends on the observer.', anomalous: 'A very small yield could mean too much water was boiled off, the salt spat, or too little water was boiled off. Repeat and compare.', improvement: 'Use a water bath for the last stage and test with a glass rod every minute, so heating stops at the right moment.' },
+  },
+  titration: {
+    aim: 'Find the volume of sodium hydroxide solution needed to neutralise hydrochloric acid, and use it to find the concentration of the acid (the concentration calculation is Higher tier).',
+    safety: SAFETY + 'Acids and alkalis are irritant or corrosive. Never pipette by mouth: use a pipette filler. Clear up spills straight away.',
+    method: [
+      'Use a pipette and filler to put 25.0 cm³ of acid into a conical flask. Add a few drops of indicator.',
+      'Fill the burette with sodium hydroxide solution, below the tap too. Record the start reading to 0.05 cm³.',
+      'Rough titration: add the alkali quickly, swirling, until the indicator changes colour. Record the end reading.',
+      'Accurate titrations: add the alkali drop by drop near the end point. Record the start and end readings.',
+      'Repeat until two or three titres are within 0.10 cm³ of each other. Calculate the mean of these. Do not use the rough titre.',
+    ],
+    variables: { independent: ['volume of alkali added', 'cm³'], dependent: ['volume of alkali needed to change the indicator (titre)', 'cm³'],
+      control: [['volume of acid in the flask', 'cm³'], ['concentration of the alkali', 'mol/dm³'], ['the indicator and how much is used', 'drops']] },
+    formula: { tag: HT, lines: [['concentration = amount in moles ÷ ___', 'volume in dm³'], ['amount in moles = concentration × ___', 'volume in dm³']],
+      symbols: [['c', 'concentration', 'mol/dm³'], ['n', 'amount of substance', 'mol'], ['V', 'volume (cm³ ÷ 1000)', 'dm³']] },
+    assumptions: ['The acid and alkali react 1 : 1.', 'The indicator changes colour at the end point, which is very close to neutral.', 'The burette and pipette are read accurately.'],
+    results: { cols: ['Titration', 'Final reading (cm³)', 'Start reading (cm³)', 'Titre (cm³)', 'Used in the mean?'], rows: 5 },
+    graph: { x: 'Titration (rough = 0)', y: 'Titre (cm³)', hint: 'Plot each titre against its titration number. Mark the concordant titres and draw a line at their mean.', expect: 'The rough titre is a little different. The accurate titres are within 0.10 cm³ of each other; the mean uses only those.' },
+    predict: { q: 'The indicator changes colour. Is the solution exactly neutral at that moment?', a: 'Not exactly: the end point is where the indicator changes colour. It is very close to neutral for a strong acid and a strong alkali.' },
+    graphQs: [
+      { q: 'Which titre is the rough titre? Explain why it is not used in the mean.', a: 'The first one. It is only a guide to the end point and is less precise, because the alkali was added quickly.' },
+      { q: 'Which titres are concordant?', a: 'The accurate titres that are within 0.10 cm³ of each other.' },
+      { q: 'Use your graph to estimate the mean titre.', a: 'The mean of the concordant titres only.' },
+    ],
+    worked: { tag: HT, q: 'A 25.0 cm³ sample of hydrochloric acid needs 24.60 cm³ of 0.100 mol/dm³ sodium hydroxide. Calculate the concentration of the acid.', steps: ['n(NaOH) = c × V = 0.100 × 24.60 ÷ 1000 = 0.002460 mol', 'HCl : NaOH is 1 : 1, so n(HCl) = 0.002460 mol', 'c = n ÷ V = 0.002460 ÷ 0.0250'], blank: 'Calculate and give the unit: c = ___', answer: '0.0984 mol/dm³' },
+    mistakeQ: { options: ['The titre is the volume of acid in the flask.', 'The rough titre is included when the mean is calculated.', 'The titre is the volume of alkali added from the burette to reach the end point.', 'The end point is when the solution is exactly neutral at pH 7.'], answer: 2, why: 'The pipette measures the acid (25.0 cm³). The titre is the volume of alkali from the burette. The rough titre is left out of the mean, and the end point is where the indicator changes colour.' },
+    evaluation: { uncertainty: 'Reading the burette (to 0.05 cm³) and judging the exact colour change are the main uncertainties.', anomalous: 'A titre more than 0.10 cm³ from the others, perhaps because the end point was overshot. Do not use it in the mean; repeat the titration.', improvement: 'Swirl continuously, use a white tile under the flask, add the alkali drop by drop near the end, and repeat until three titres are concordant.' },
+  },
+  chromatography: {
+    aim: 'Separate the dyes in some inks by paper chromatography and use Rf values to identify an unknown ink.',
+    safety: SAFETY + 'If ethanol is used it is flammable: keep it away from flames and use small volumes.',
+    method: [
+      'Draw a start line (baseline) in pencil about 1 cm from the bottom of a strip of chromatography paper.',
+      'Put a small spot of each ink, and of the unknown ink, on the line. Label each spot in pencil.',
+      'Pour solvent into a beaker to a depth below the baseline. Stand the paper in it so the solvent does not touch the spots.',
+      'When the solvent is near the top, take the paper out and mark the solvent front in pencil at once. Let it dry.',
+      'Measure from the baseline to the centre of each spot and to the solvent front. Calculate Rf for each spot.',
+    ],
+    variables: { independent: ['the ink (and the solvent)', '—'], dependent: ['distance moved by each spot', 'mm'],
+      control: [['type and size of paper', '—'], ['solvent used', '—'], ['starting line in pencil, solvent below it', '—'], ['size of the spots', 'mm']] },
+    formula: { lines: [['Rf = distance moved by ___ ÷ distance moved by ___', 'the spot; the solvent'], ['An Rf value has no ___ and is always less than ___.', 'units; 1']],
+      symbols: [['Rf', 'retention factor', 'no unit'], ['x', 'distance moved by the spot', 'mm'], ['y', 'distance moved by the solvent', 'mm']] },
+    assumptions: ['The baseline is in pencil, so it does not run.', 'The solvent starts below the baseline.', 'Distances are measured from the baseline to the centre of each spot.'],
+    results: { cols: ['Ink', 'Spot colour', 'Distance moved by spot (mm)', 'Distance moved by solvent (mm)', 'Rf'], rows: 8 },
+    graph: { x: 'Distance moved by the solvent (mm)', y: 'Distance moved by the spot (mm)', hint: 'If you measured at different times, plot the distance moved by a spot against the distance moved by the solvent and draw a line through the origin.', expect: 'A straight line through the origin. Its gradient is the Rf value.' },
+    predict: { q: 'Will a spot with Rf = 0.30 move further than one with Rf = 0.80?', a: 'No. A larger Rf means it moved further compared with the solvent.' },
+    graphQs: [
+      { q: 'Find the gradient of one line. What does it equal?', a: 'The gradient = distance moved by spot ÷ distance moved by solvent = Rf.' },
+      { q: 'Why do all the lines pass through the origin?', a: 'At the start nothing has moved: both distances are zero.' },
+      { q: 'Which spot has the largest Rf, and what does that tell you?', a: 'The steepest line. It moves furthest up the paper compared with the solvent.' },
+    ],
+    worked: { q: 'A spot moves 44 mm while the solvent front moves 80 mm. Calculate the Rf value.', steps: ['Rf = distance moved by spot ÷ distance moved by solvent', 'Rf = 44 ÷ 80'], blank: 'Calculate: Rf = ___', answer: '0.55 (no units)' },
+    mistakeQ: { options: ['The baseline should be drawn in ink so it can be seen.', 'The solvent should cover the baseline so the spots get wet.', 'The baseline should be drawn in pencil and the solvent kept below it.', 'An Rf value can be greater than 1.'], answer: 2, why: 'Pencil does not dissolve, and the solvent must be below the baseline or the dyes dissolve into it. Rf is always less than 1.' },
+    evaluation: { uncertainty: 'Judging the centre of each spot and the exact position of the solvent front when measuring with a ruler.', anomalous: 'An Rf very different from repeats, perhaps because the paper was touched or the solvent covered the baseline. Repeat the chromatogram.', improvement: 'Mark the solvent front straight away, use a thin spot, a lid on the beaker, and repeat to find mean Rf values.' },
+  },
+  ions: {
+    aim: 'Use chemical tests to identify the positive and negative ions in unknown compounds.',
+    safety: SAFETY + 'Barium chloride and silver nitrate solutions are harmful. Dilute acids and sodium hydroxide are irritant. Tie back hair and keep flammable liquids away from the Bunsen flame.',
+    method: [
+      'Flame test: clean a wire loop in dilute hydrochloric acid, dip it in the compound, hold it in a blue Bunsen flame and note the colour.',
+      'Carbonate test: add dilute hydrochloric acid and pass any gas into limewater.',
+      'Sulfate test: add dilute hydrochloric acid, then barium chloride solution.',
+      'Halide test: add dilute nitric acid, then silver nitrate solution.',
+      'Extension, not in the required practical: sodium hydroxide test. Add sodium hydroxide solution and note the colour of any precipitate.',
+      'Combine all the results (including the extension test, if you did it) to decide which compound the unknown is.',
+    ],
+    variables: { independent: ['the test carried out', '—'], dependent: ['the observation (colour or precipitate)', '—'],
+      control: [['volume of solution used', 'cm³'], ['concentration of the test reagents', 'mol/dm³'], ['cleaning the loop between flame tests', '—']] },
+    formula: { lines: [
+      ['Lithium ions give a ___ flame.', 'crimson'], ['Sodium ions give a ___ flame.', 'yellow'], ['Potassium ions give a ___ flame.', 'lilac'],
+      ['Calcium ions give an ___ flame.', 'orange-red'], ['Copper(II) ions give a ___ flame.', 'green'],
+      ['Carbonates and dilute acid make ___ gas, which turns limewater milky.', 'carbon dioxide'],
+      ['Silver nitrate gives white (chloride), ___ (bromide) and yellow (iodide) precipitates.', 'cream']], symbols: [] },
+    assumptions: ['The samples are pure.', 'The flame loop is cleaned between tests, so sodium does not hide other colours.', 'Each test is done on a fresh sample.'],
+    results: { cols: ['Test', 'Reagents', 'Observation', 'Ion suggested'], rows: 7 },
+    graph: { x: 'Number of tests done', y: 'Compounds still possible', hint: 'After each test, count how many compounds on your list could still give your results. Plot that number against the number of tests done.', expect: 'The number falls with each test. A flame test alone usually leaves more than one possibility.' },
+    predict: { q: 'A compound gives a yellow flame. Is it definitely sodium chloride?', a: 'No: yellow shows sodium ions only. The negative ion needs other tests.' },
+    graphQs: [
+      { q: 'Describe how the number of possible compounds changed as you did more tests.', a: 'It fell with each test that gave new information.' },
+      { q: 'How many compounds were still possible after only the flame test? Why?', a: 'Usually more than one: the flame test only suggests the metal ion, not the negative ion.' },
+      { q: 'Which test would you do next, and why?', a: 'A test for the negative ion (carbonate, sulfate or halide), because the flame test gave no information about it.' },
+    ],
+    worked: { q: 'A solution gives a lilac flame, and a cream precipitate with silver nitrate and nitric acid. Name the compound.', steps: ['Lilac flame: potassium ions', 'Cream precipitate with silver nitrate: bromide ions'], blank: 'Name the compound: ___', answer: 'potassium bromide' },
+    mistakeQ: { options: ['A yellow flame proves the compound is sodium chloride.', 'Every metal ion gives a coloured flame.', 'A flame colour suggests a metal ion; other tests are needed for the negative ion.', 'A white precipitate with barium chloride shows chloride ions.'], answer: 2, why: 'The flame colour suggests only the metal ion, and some metal ions (such as magnesium) give no colour. A white precipitate with barium chloride shows sulfate, not chloride.' },
+    evaluation: { uncertainty: 'Judging flame colours by eye is subjective, and sodium contamination can hide other colours.', anomalous: 'A result that does not fit the others, perhaps from a dirty loop or a contaminated test tube. Clean the equipment and repeat the test.', improvement: 'Clean the loop in acid between tests, compare with known samples side by side, and use a spectroscope.' },
+  },
+  water: {
+    aim: 'Purify salty water by simple distillation and show that the pure water leaves no residue when it evaporates.',
+    safety: SAFETY + 'Glassware and steam are hot: let everything cool before touching it. Never boil the flask dry. Do not taste any water made in the laboratory.',
+    method: [
+      'Put about 100 cm³ of salty water in a flask with a few anti-bumping granules. Set up the flask, thermometer, condenser and receiving beaker.',
+      'Connect cold water to the bottom of the condenser, with the outlet at the top.',
+      'Heat the flask gently. Record the temperature as the water boils and the distillate collects.',
+      'Stop heating before the flask is dry.',
+      'Evaporate a few drops of the salty water, the distillate and tap water on separate watch glasses and compare the residues.',
+    ],
+    variables: { independent: ['the sample (salty water, distillate or tap water)', '—'], dependent: ['residue left after evaporating, and volume of distillate', 'description; cm³'],
+      control: [['volume of each sample evaporated', 'drops or cm³'], ['heating of the watch glasses', '—'], ['starting volume of salty water', 'cm³']] },
+    formula: { lines: [['concentration of salt = mass of salt ÷ ___ of water', 'volume'], ['In distillation, the water ___ then condenses.', 'evaporates']],
+      symbols: [['c', 'concentration of dissolved salt', 'g/dm³'], ['m', 'mass of salt', 'g'], ['V', 'volume of water', 'dm³']] },
+    assumptions: ['Only water evaporates, so the distillate contains no dissolved salt.', 'The flask is not heated to dryness.', 'The condenser is kept cold, so all the vapour condenses.'],
+    results: { cols: ['Time (min)', 'Temperature (°C)', 'Volume of distillate (cm³)', 'Observations'], rows: 8 },
+    graph: { x: 'Time (min)', y: 'Volume of distillate collected (cm³)', hint: 'Plot the volume of distillate against time and draw a line of best fit.', expect: 'Nothing is collected while the flask heats up, then a steady straight line while the water boils.' },
+    predict: { q: 'What will be left on the watch glass when a few drops of distilled water evaporate?', a: 'Nothing: pure water leaves no residue.' },
+    graphQs: [
+      { q: 'Describe the shape of the graph.', a: 'Flat at first while the flask warms, then a straight line upwards.' },
+      { q: 'Use the gradient of the straight part to find the rate of collection.', a: 'Gradient = change in volume ÷ change in time (cm³ per minute).' },
+      { q: 'Why does the salt solution in the flask become more concentrated?', a: 'The water leaves as vapour but the dissolved salt stays behind.' },
+    ],
+    worked: { q: 'A flask starts with 100 cm³ of water containing 3.5 g of salt. 80 cm³ of water is distilled off. What is the concentration of the salt solution left? (Volume of solution = 20 cm³.)', steps: ['concentration = mass ÷ volume', 'Volume left = 20 cm³ = 0.020 dm³', 'concentration = 3.5 ÷ 0.020'], blank: 'Calculate and give the unit: concentration = ___', answer: '175 g/dm³' },
+    mistakeQ: { options: ['Distilled water is the same as tap water.', 'Filtering removes dissolved salts from water.', 'Distilled water leaves no residue when it evaporates.', 'Tap water leaves no residue when it evaporates.'], answer: 2, why: 'Distilled water has no dissolved solids. Tap water contains dissolved minerals, and filtering removes only undissolved solids.' },
+    evaluation: { uncertainty: 'Reading the volume of distillate (about 1 cm³) and judging when a residue is visible are the main uncertainties.', anomalous: 'A temperature well above or below 100 °C may mean the thermometer was in the wrong place. Check and repeat.', improvement: 'Put the thermometer bulb level with the side arm, keep the condenser cold, and use a data logger for the temperature.' },
+  },
   cross: {
     aim: 'Investigate how the concentration of sodium thiosulfate affects the rate of its reaction with hydrochloric acid.',
     safety: SAFETY + 'Sulfur dioxide gas is given off: work in a well-ventilated room.',
@@ -1343,7 +2528,7 @@ const WORKSHEETS = {
     graph: { x: 'Time (s)', y: 'Volume of gas (cm³)', hint: 'Plot each concentration and draw smooth curves of best fit.', expect: 'Curves that are steepest at the start and level off. Higher concentration: steeper start. Same final volume if the marble runs out first.' },
     predict: { q: 'Will doubling the acid concentration give more gas, if the marble runs out first?', a: 'No: the same volume, but made faster.' },
     graphQs: [
-      { q: 'Draw a tangent at the start of a curve and find its gradient.', a: 'Gradient = change in volume ÷ change in time = the initial rate, in cm³/s.' },
+      { tag: HT, q: 'Draw a tangent at the start of a curve and find its gradient.', a: 'Gradient = change in volume ÷ change in time = the initial rate, in cm³/s.' },
       { q: 'Why does the curve get less steep?', a: 'The acid is used up gradually, so collisions become less frequent.' },
       { q: 'What does the flat part tell you?', a: 'The reaction has stopped: a reactant has all been used up.' },
     ],
@@ -1364,7 +2549,7 @@ const WORKSHEETS = {
     ],
     variables: { independent: ['the electrolyte', '—'], dependent: ['product at each electrode', '—'],
       control: [['supply p.d.', 'V'], ['electrode material', '—'], ['volume of solution', 'cm³'], ['time switched on', 's']] },
-    formula: { lines: [['Positive ions ___ electrons at the cathode.', 'gain'], ['Negative ions ___ electrons at the anode.', 'lose'], ['Cu²⁺(aq) + ___ → Cu(s)', CU]], symbols: [] },
+    formula: { lines: [['Positive ions ___ electrons at the cathode.', 'gain'], ['Negative ions ___ electrons at the anode.', 'lose'], ['Cu²⁺(aq) + ___ → Cu(s)', CU, HT + ': half-equation']], symbols: [] },
     assumptions: ['The carbon electrodes do not react.', 'The current stays about the same.', 'Gases do not dissolve in the solution.'],
     results: { cols: ['Electrolyte', 'Seen at cathode (−)', 'Seen at anode (+)', 'Gas test', 'Products'], rows: 5 },
     graph: { x: 'Time (s)', y: 'Mass of copper on cathode (mg)', hint: 'If you weighed the cathode at intervals, plot mass of copper against time.', expect: 'A straight line through the origin if the current is constant.' },
@@ -1374,7 +2559,7 @@ const WORKSHEETS = {
       { q: 'What would a larger current do to the line?', a: 'Make it steeper.' },
       { q: 'Why is there no copper at the start?', a: 'No ions have been discharged yet.' },
     ],
-    worked: { q: 'Write what happens at the cathode in sulfuric acid.', steps: ['H⁺ ions are positive, so they move to the cathode', 'Each gains one electron; atoms pair up into molecules'], blank: 'Complete: 2H⁺(aq) + 2e⁻ → ___', answer: 'H₂(g)' },
+    worked: { tag: HT + ': half-equation', q: 'Write what happens at the cathode in sulfuric acid.', steps: ['H⁺ ions are positive, so they move to the cathode', 'Each gains one electron; atoms pair up into molecules'], blank: 'Complete: 2H⁺(aq) + 2e⁻ → ___', answer: 'H₂(g)' },
     mistakeQ: { options: ['Electrons travel through the solution from one electrode to the other.', 'The product depends only on which metal is in the compound.', 'Ions move through the solution and are discharged at the electrodes.', 'Positive ions move to the anode.'], answer: 2, why: 'Charge is carried through the solution by ions; electrons move in the wires. Products depend on all the ions present and the concentration.' },
     evaluation: { uncertainty: 'Small amounts of gas are hard to see and test.', anomalous: 'A product that does not match, perhaps from a contaminated beaker. Rinse and repeat.', improvement: 'Run each solution for the same time with clean electrodes, and collect gas in graduated tubes.' },
   },
@@ -1506,9 +2691,14 @@ document.addEventListener('fullscreenchange', () => {
 // .lbl text is hidden on laptop-width screens to keep the header on one line
 const themeLabel = dark => dark ? '☀<span class="lbl"> Light</span>' : '☾<span class="lbl"> Dark</span>';
 function badgeHTML(e) {
-  return `<span class="badge">${esc(e.rp)}</span><span class="badge none" title="${esc(TIER_TEXT)}">Tier [to confirm]</span>`;
+  return `<span class="badge">${esc(e.rp)}</span>`;
 }
-function equationsHTML(e) {
+// The strip under the header: who the practical is for, the tier placeholder, the model note and the safety box.
+function metaStripHTML(e) {
+  const chem = e.scope === SCOPE_CHEM;
+  return `<div class="metastrip"><span class="badge ${chem ? 'chem' : ''}">${esc(e.scope)}</span><span class="badge none">${esc(TIER_TEXT)}</span>
+    <span class="note">${esc(MODEL_NOTE_LONG)}</span><span class="safebox">⚠ Safety: ${esc(SAFETY_SHORT)}</span></div>`;
+}function equationsHTML(e) {
   return `<div class="eqlist">${e.equations.map(q => `<div class="eq"><div class="eq-sym">${esc(q.sym)}</div><div class="eq-words">${esc(q.words)}</div><div class="eq-units">${esc(q.units)}</div></div>`).join('')}</div>`;
 }
 // The equations shown under the graph: symbols only (the words and units are in the Variables panel).
@@ -1524,6 +2714,7 @@ const SIDE_PANELS = [
   { id: 'mistake', label: 'Common mistake', icon: '⚠' },
   { id: 'assume', label: 'Assumptions', icon: '≈' },
   { id: 'table', label: 'Data table', icon: '▦' },
+  { id: 'safety', label: 'Safety', icon: '🥽' },
 ];
 function sideHead(id, title) {
   return `<div class="side-head"><h2>${esc(title)}</h2><button class="btn" data-side="${id}" aria-label="Close ${esc(title)}">×</button></div>`;
@@ -1537,22 +2728,22 @@ function toggleSide(id) {
 /* ---------- home screen ---------- */
 function renderHome() {
   App.cur = null; App.running = false;
-  // number the tiles in the order they appear on screen (topic by topic)
-  const order = TOPICS.flatMap(t => App.exps.filter(e => e.topic === t));
-  const num = id => order.findIndex(e => e.id === id) + 1;
+  // one tile per required practical, in RP order inside each topic (RP5's two methods share one tile)
+  const shown = App.exps.filter(e => !e.hidden);
   $('#app').innerHTML = `
-    <header class="bar"><a class="btn home-link" href="index.html">← All subjects</a><h1>GCSE Chemistry Demos <small>AQA 8462</small></h1><span class="spacer"></span>${toolsHTML()}</header>
+    <header class="bar"><a class="btn home-link" href="index.html">← All subjects</a><h1>GCSE Chemistry Demos <small>AQA 8462 · ${shown.length} required practicals</small></h1><span class="spacer"></span>${toolsHTML()}</header>
     <main class="home">
-      <p class="intro">Choose an experiment. Keyboard: <b>Space</b> start / pause · <b>S</b> step · <b>R</b> reset · <b>P</b> predict · <b>Esc</b> close pop-up or leave full screen.</p>
+      <p class="intro">Choose a required practical. Keyboard: <b>Space</b> start / pause · <b>S</b> step · <b>R</b> reset · <b>P</b> predict · <b>Esc</b> close pop-up or leave full screen.</p>
       ${TOPICS.map(t => {
-        const list = App.exps.filter(e => e.topic === t);
+        const list = shown.filter(e => e.topic === t);
         if (!list.length) return '';
         return `<section class="topic"><h2>${esc(t)}</h2><div class="tiles">${list.map(e => `
           <button class="tile ${e.status}" data-open="${e.id}">
-            <span class="tile-num">Experiment ${num(e.id)}</span>
-            <span class="tile-title">${esc(e.title)}</span>
-            <span class="tile-eq">${esc(e.equationShort)}</span>
-            <span class="tile-foot"><span class="status ${e.status}">${e.status === 'ready' ? 'Ready' : 'Coming soon'}</span><span class="small">${esc(e.rp)}</span></span>
+            <span class="tile-num">${esc(e.rp)} · ${esc(e.scope)}</span>
+            <span class="tile-title">${esc(e.tile ? e.tile.title : e.title)}</span>
+            <span class="tile-eq">${esc(e.tile ? e.tile.eq : e.equationShort)}</span>
+            <span class="small">${esc(e.tile && e.tile.note ? e.tile.note : e.rpName)}</span>
+            <span class="tile-foot"><span class="status ${e.status}">${e.status === 'ready' ? 'Ready' : 'Coming soon'}</span><span class="small">${esc(TIER_TEXT)}</span></span>
           </button>`).join('')}</div></section>`;
       }).join('')}
     </main>`;
@@ -1585,14 +2776,16 @@ function openExp(id) {
   $('#app').innerHTML = `
     <header class="bar">
       <button class="btn" data-act="home">⌂ Home</button>
-      <h1>${esc(e.title)} <span class="eqchip">${esc(e.equationShort)}</span></h1>${badgeHTML(e)}
+      <h1>${esc(e.rp)} ${esc(e.title)} <span class="eqchip">${esc(e.equationShort)}</span></h1>
       <span class="spacer"></span><button class="btn" data-act="worksheet" title="Print a student worksheet">🖨 <span class="lbl">Print worksheet</span><span class="lbl-short">Worksheet</span></button>${toolsHTML()}
     </header>
+    ${metaStripHTML(e)}
     <main class="exp has-rail">
       <section class="col left">
         <div class="modes">
           <button class="btn" data-act="predict">❓ Predict</button>
           ${e.compare ? '<button class="btn" data-act="compare" aria-pressed="false">⇆ Compare</button>' : ''}
+          ${(e.modeButtons || []).map(([act, text, tip]) => `<button class="btn" data-act="${act}" title="${esc(tip || text)}">${esc(text)}</button>`).join('')}
           ${e.ideal ? `<div class="seg" role="group" aria-label="Ideal or realistic">
             <button class="btn" data-act="ideal">${esc(e.ideal.idealLabel)}</button>
             <button class="btn" data-act="real">${esc(e.ideal.realLabel)}</button></div>` : ''}
@@ -1632,6 +2825,7 @@ function openExp(id) {
         <section class="card key side-panel" id="side-key" hidden>${sideHead('key', 'Key idea')}<p>${e.keyIdea}</p></section>
         <section class="card mistake side-panel" id="side-mistake" hidden>${sideHead('mistake', 'Common mistake')}<p>${e.mistake}</p></section>
         <section class="card side-panel" id="side-assume" hidden>${sideHead('assume', 'Assumptions in this model')}<ul>${e.assumptions.map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>
+        <section class="card mistake side-panel" id="side-safety" hidden>${sideHead('safety', 'Safety')}<p><b>${esc(SAFETY_SHORT)}</b></p><p>${esc(WORKSHEETS[e.id].safety)}</p></section>
         <section class="card data side-panel" id="side-table" hidden>${sideHead('table', 'Results table')}
           <div class="btnrow">
             <button class="btn primary" data-act="record">＋ Record reading</button>
@@ -1794,7 +2988,7 @@ function advance(dt) {
 
 /* ---------- results table ---------- */
 function tableHeader(c) { return c.unit ? `${c.label} (${c.unit})` : c.label; }
-function tableCell(c, row) { return c.fmt ? c.fmt(row[c.key]) : String(row[c.key]); }
+function tableCell(c, row) { return c.fmt ? c.fmt(row[c.key], row) : String(row[c.key]); }
 function renderTable() {
   const e = App.cur, rows = App.rows[e.id], cols = e.table.columns;
   $('#results').innerHTML = `<thead><tr><th>#</th>${cols.map(c => `<th>${esc(tableHeader(c))}</th>`).join('')}</tr></thead><tbody>${
@@ -1901,7 +3095,7 @@ const WS_GAP = 4.5;                                 // mm between sections
 // '___' in worksheet text becomes a gap to write in.
 const blanks = s => esc(s).replace(/_{3,}/g, '<span class="blank"></span>');
 function rpLine(e) {
-  return `Required practical activity: <span class="ws-ph">${esc(RP_TEXT)}</span> · ${esc(e.rpName)} · <span class="ws-ph">${esc(TIER_TEXT)}</span>`;
+  return `Required practical ${esc(e.rp)}: ${esc(e.rpName)} · ${esc(e.scope)} · <span class="ws-ph">${esc(TIER_TEXT)}</span>`;
 }
 
 // Blank graph paper: 2 mm squares with a bold line every 10 mm, labelled axes.
@@ -1927,13 +3121,14 @@ function wsGraphSVG(g) {
 // The answer key only has sections with something to answer, matching the ticked add-ons.
 function wsSections(e, sel, key) {
   const w = WORKSHEETS[e.id], S = [];
-  const sec = (title, body, cls = '') => S.push(`<section class="ws-sec ${cls}">${title ? `<h3>${esc(title)}</h3>` : ''}${body}</section>`);
+  const tag = x => x ? `<span class="ws-tag">${esc(x)}</span>` : '';   // e.g. Higher tier
+  const sec = (title, body, cls = '', t = '') => S.push(`<section class="ws-sec ${cls}">${title ? `<h3>${esc(title)}${tag(t)}</h3>` : ''}${body}</section>`);
   const lines = n => `<div class="ws-lines">${'<div></div>'.repeat(n)}</div>`;
   const ans = t => `<p class="ans">${esc(t)}</p>`;
-  const qs = (list, body) => list.map((x, i) => `<div class="ws-q"><p><span class="qn">${i + 1}.</span> ${esc(x.q)}</p>${body(x)}</div>`).join('');
+  const qs = (list, body) => list.map((x, i) => `<div class="ws-q"><p><span class="qn">${i + 1}.</span> ${esc(x.q)}${tag(x.tag)}</p>${body(x)}</div>`).join('');
 
   sec('', `<div class="ws-kicker">GCSE Chemistry · AQA 8462 · Topic: ${esc(e.topic)}</div>
-    <h1>${esc(e.title)}</h1><div class="ws-meta">${rpLine(e)}</div>${key
+    <h1>${esc(e.title)}</h1><div class="ws-meta">${rpLine(e)}</div><p class="ws-note">${esc(MODEL_NOTE_LONG)}</p>${key
       ? '<div class="ws-keybanner">TEACHER ANSWER KEY · keep separate from student copies</div>'
       : '<div class="ws-boxes"><div>Name</div><div>Class</div><div>Date</div></div>'}`, 'ws-head');
   if (!key) sec('Aim', `<p>${esc(w.aim)}</p>`);
@@ -1953,9 +3148,9 @@ function wsSections(e, sel, key) {
   const f = w.formula;
   const syms = f.symbols || [];   // no symbols: the "equation" is key facts in words (e.g. infrared)
   sec(syms.length ? 'Equation' : 'Key facts', `${key ? '' : `<p>${syms.length ? 'Complete the equations. Use the symbols in the table.' : 'Fill in the gaps.'}</p>`}${
-    f.lines.map(([q, a]) => `<div class="ws-eqline">${key ? `<span class="ans">${esc(a)}</span>` : blanks(q)}</div>`).join('')}${syms.length ? `
+    f.lines.map(([q, a, tg]) => `<div class="ws-eqline">${key ? `<span class="ans">${esc(a)}</span>` : blanks(q)}${tag(tg)}</div>`).join('')}${syms.length ? `
     <table class="ws-t"><thead><tr><th>Symbol</th><th>Quantity</th><th>Unit</th></tr></thead><tbody>${
-    syms.map(([s, q, u]) => `<tr><td style="text-align:center;font-weight:700;width:22mm">${esc(s)}</td><td>${esc(q)}</td><td>${esc(u)}</td></tr>`).join('')}</tbody></table>` : ''}`);
+    syms.map(([s, q, u]) => `<tr><td style="text-align:center;font-weight:700;width:22mm">${esc(s)}</td><td>${esc(q)}</td><td>${esc(u)}</td></tr>`).join('')}</tbody></table>` : ''}`, '', f.tag);
 
   if (key) sec('Results and graph: what to expect', ans(w.graph.expect));
   else {
@@ -1968,7 +3163,7 @@ function wsSections(e, sel, key) {
   if (sel.worked) {
     const k = w.worked;
     sec('Worked example', `<p>${esc(k.q)}</p><ol>${k.steps.map(s => `<li>${esc(s)}</li>`).join('')}<li>${key
-      ? `<span class="ans">${esc(k.answer)}</span>` : `${blanks(k.blank)}<b> ← your turn</b>`}</li></ol>`);
+      ? `<span class="ans">${esc(k.answer)}</span>` : `${blanks(k.blank)}<b> ← your turn</b>`}</li></ol>`, '', k.tag);
   }
   if (sel.key && !key) sec('Key idea', `<div class="ws-box"><p>${w.keyIdea ? esc(w.keyIdea) : e.keyIdea}</p></div>`);
   if (sel.mistake) {
@@ -2145,6 +3340,7 @@ document.addEventListener('click', ev => {
     case 'step': stepOnce(); break;
     case 'reset': resetExp(); break;
     case 'predict': openPredict(); break;
+    case 'repeat': if (e.repeat) e.repeat(); break;   // RP5 cross: time the same settings again
     case 'worksheet': openWorksheet(); break;
     case 'compare': e.p.compare = !e.p.compare; resetExp(); buildControls(); updateModes(); break;
     case 'view': {   // a switch such as LDR / Thermistor or Ripple tank / Simple
@@ -2281,7 +3477,7 @@ function runSelfTest() {
     const E = ELECTROLYTES;
     yes('Copper sulfate: copper and oxygen', E.cuso4.cath === 'copper' && E.cuso4.an === 'oxygen');
     yes('Concentrated NaCl: hydrogen and chlorine', E.naclc.cath === 'hydrogen' && E.naclc.an === 'chlorine');
-    yes('Dilute NaCl: hydrogen and oxygen', E.nacld.cath === 'hydrogen' && E.nacld.an === 'oxygen');
+    yes('No dilute sodium chloride option (only copper sulfate, sodium chloride, dilute sulfuric acid)', !E.nacld && Object.keys(E).join() === 'cuso4,naclc,h2so4');
     yes('Sulfuric acid: hydrogen and oxygen', E.h2so4.cath === 'hydrogen' && E.h2so4.an === 'oxygen');
     check('Copper deposited by 0.35 A for 600 s', Chem.copperMass(0.35, 600), 0.35 * 600 / 193000 * 63.5, 1e-12, 'g');
   }
@@ -2297,6 +3493,97 @@ function runSelfTest() {
   });
   withEx('temp', { realistic: true }, e => { run(e); yes('Realistic: smaller change', Math.abs(e.record()[0].dT) < Math.abs(Chem.idealChange('neut', e.p))); });
 
+  lines.push('--- RP1 Making salts ---');
+  check('Heat to dryness: powder, not crystals', Chem.saltQuality(100) === 'White powder: evaporated to dryness' ? 1 : 0, 1, 0, '');
+  yes('Too little water boiled off: no crystals', Chem.saltYield(20) === 0 && Chem.saltYield(60) > 0);
+  yes('Good crystals between 45% and 85%', Chem.saltQuality(60) === 'Good crystals' && Chem.saltQuality(90).startsWith('Small'));
+  withEx('salts', { lost: 60 }, e => {
+    let hotCrystals = 0; const total = Chem.saltTotal(60), end = SALT.tHeat + SALT.tFilter + Chem.saltEvapTime(60);
+    for (let t = 0; t < end; t += 0.1) hotCrystals += Chem.saltCrystals(t, 60);
+    check('No crystals while the solution is hot (during heating)', hotCrystals, 0, 1e-12, '');
+    yes('Crystals appear after cooling', Chem.saltCrystals(total, 60) > 0.7);
+    yes('Solution is above 70 °C when boiling and below 30 °C at the end', Chem.saltTemp(end - 0.1, 60) > 95 && Chem.saltTemp(total, 60) < 30);
+    check('Volume left: 40 cm³ × (1 − 0.60)', Chem.saltVolume(total, 60), 16, 1e-9, 'cm³');
+    run(e); const r = e.record()[0]; check('Recorded water boiled off', r.lost, 60, 1e-9, '%');
+  });
+
+  lines.push('--- RP2 Titration: c = n ÷ V ---');
+  {
+    const n = Chem.molNaOH(24.6);
+    check('n(NaOH) = 0.100 × 24.60 ÷ 1000', n, 0.00246, 1e-12, 'mol');
+    check('Worked example: c = n ÷ V = 0.002460 ÷ 0.0250', Chem.concAcid(24.6), 0.0984, 1e-9, 'mol/dm³');
+    yes('Worked example lines show 0.0984', Chem.calcLines(24.6)[2].includes('0.0984'));
+    const rows = [{ kind: 'rough', titre: 28.1 }, { kind: 'accurate', titre: 27.40 }, { kind: 'accurate', titre: 27.45 }, { kind: 'accurate', titre: 27.45 }, { kind: 'accurate', titre: 27.9 }];
+    check('Mean of concordant titres (rough and 27.90 left out)', Chem.meanTitre(rows), (27.40 + 27.45 + 27.45) / 3, 1e-9, 'cm³');
+    yes('Rough titre is never in the concordant group', !Chem.concordant(rows).some(r => r.kind === 'rough'));
+    yes('Only one accurate titre: no mean yet', Chem.meanTitre([{ kind: 'rough', titre: 28 }, { kind: 'accurate', titre: 27.4 }]) === null);
+    check('pH is 7 at exactly the equivalence volume', Chem.pH(Chem.veq(0.11), 0.11), 7, 1e-9, '');
+    yes('Methyl orange changes before pH 7 is reached (end point ≠ neutral)', Chem.endVol(0.11, 'mo') < Chem.veq(0.11) && Chem.endVol(0.11, 'pp') > Chem.veq(0.11));
+    for (const flow of ['fast', 'slow']) for (const ind of ['mo', 'pp']) withEx('titration', { flow, ind, ca: 0.11 }, e => {
+      run(e); const r = e.record()[0], s = e.s;
+      check(`${flow}/${ind}: titre = end reading − start reading`, r.titre, r.end - r.start, 1e-9, 'cm³');
+      yes(`${flow}/${ind}: tap closes after the colour change`, s.added >= s.end - 1e-9);
+      check(`${flow}/${ind}: titre is close to the 27.50 cm³ equivalence volume`, r.titre, Chem.veq(0.11), flow === 'fast' ? 1.2 : 0.2, 'cm³');
+    });
+    withEx('titration', { flow: 'slow', ca: 0.11, ind: 'mo' }, e => { run(e); const r = e.record()[0]; check('Accurate titre gives c within 1% of the true 0.110', Chem.concAcid(r.titre), 0.11, 0.0011, 'mol/dm³'); });
+  }
+
+  lines.push('--- RP6 Chromatography: Rf ---');
+  for (const solvent of ['water', 'mix']) withEx('chromatography', { solvent }, e => {
+    run(e); const rows = e.record();
+    yes(`${solvent}: ${SPOTS.length} spots recorded`, rows.length === SPOTS.length);
+    for (const r of rows) {
+      check(`${solvent} ${r.lane} ${r.colour}: Rf = spot ÷ solvent`, r.rf, r.x / r.y, 1e-12, '');
+      check(`${solvent} ${r.lane} ${r.colour}: Rf matches the dye`, r.rf, DYES[r.colour].rf[solvent], 0.01, '');
+      yes(`${solvent} ${r.lane} ${r.colour}: Rf is less than 1`, r.rf < 1);
+    }
+    for (const d of Object.keys(DYES)) for (const t of [5, 10, 15]) check(`${solvent} ${d}: Rf at ${t} min matches the finished run`, Chem.chromMeasure(d, solvent, t).rf, DYES[d].rf[solvent], 0.03, '');
+  });
+  check('Spot 44 mm, solvent 80 mm: Rf = 0.55', 44 / 80, 0.55, 1e-12, '');
+  yes('Unknown ink matches Pen B only', Chem.chromMatch().join() === 'Pen B');
+  withEx('chromatography', { line: 'ink' }, e => { run(e); yes('Ink baseline: not recorded as good data', typeof e.record() === 'string'); });
+  withEx('chromatography', { level: 'above' }, e => { run(e); yes('Solvent covering the baseline: nothing to record', typeof e.record() === 'string'); });
+
+  lines.push('--- RP7 Identifying ions ---');
+  {
+    const expect = { licl: 'crimson', na2so4: 'yellow', kbr: 'lilac', cacl2: 'orange-red', cuso4: 'green' };
+    for (const k of Object.keys(expect)) yes(`${COMPOUNDS[k].name}: ${expect[k]} flame`, Chem.ionResult(k, 'flame').flame === expect[k]);
+    yes('Magnesium compounds give no flame colour', Chem.ionResult('mgso4', 'flame').flame === null && Chem.ionResult('mgcl2', 'flame').obs === 'no flame colour');
+    yes('Sodium carbonate: gas turns limewater milky', Chem.ionResult('na2co3', 'carbonate').gas === true && Chem.ionResult('na2so4', 'carbonate').gas === false);
+    yes('Sulfates give a white precipitate with barium chloride', Chem.ionResult('cuso4', 'sulfate').ppt === 'white' && Chem.ionResult('licl', 'sulfate').ppt === null);
+    yes('Halides: chloride white, bromide cream, iodide yellow', Chem.ionResult('licl', 'halide').ppt === 'white' && Chem.ionResult('kbr', 'halide').ppt === 'cream' && Chem.ionResult('ki', 'halide').ppt === 'yellow');
+    const fl = k => [{ testKey: 'flame', obs: Chem.ionResult(k, 'flame').obs }];
+    yes('Flame colour alone does not identify sodium sulfate (more than one candidate)', Chem.ionCandidates(fl('na2so4')).length > 1);
+    yes('Flame + carbonate test identifies sodium carbonate', Chem.ionCandidates(fl('na2co3').concat([{ testKey: 'carbonate', obs: Chem.ionResult('na2co3', 'carbonate').obs }])).join() === 'na2co3');
+    yes('Flame + sulfate test identifies sodium sulfate', Chem.ionCandidates(fl('na2so4').concat([{ testKey: 'sulfate', obs: Chem.ionResult('na2so4', 'sulfate').obs }])).join() === 'na2so4');
+    yes('No flame colour still leaves magnesium compounds possible (not every metal gives a colour)', Chem.ionCandidates(fl('mgso4')).length === 2);
+  }
+
+  lines.push('--- RP8 Water purification ---');
+  {
+    check('Distillate collected when the run ends: 80 cm³', Chem.distilVol(Chem.distilEnd()), 80, 1e-9, 'cm³');
+    check('Salt left in the flask: 35 g/dm³ × 100 ÷ 20', Chem.distilFlask(Chem.distilEnd(), 35), 175, 1e-9, 'g/dm³');
+    check('Flask stays at 35 g/dm³ before boiling', Chem.distilFlask(1, 35), 35, 1e-9, 'g/dm³');
+    const sea = Chem.treat('sea', 'on'), river = Chem.treat('river', 'off'), res = Chem.treat('reservoir', 'on');
+    check('Filtering does not remove dissolved salt', sea[1].salt, sea[0].salt, 1e-12, 'g/dm³');
+    yes('Filtering removes most undissolved solids', sea[1].solids < 0.05 * sea[0].solids);
+    yes('Sea water filtered and chlorinated is not safe (salt)', !Chem.safe(sea[2]));
+    yes('River water filtered but not chlorinated is not safe (microbes)', !Chem.safe(river[2]));
+    yes('Reservoir water filtered and chlorinated is safe (model)', Chem.safe(res[2]));
+    withEx('water', { mode: 'distil', conc: 35 }, e => { run(e); const r = e.record(); yes('Distillation record: distillate has no dissolved salt', r[1].salt === 0 && r[0].salt === 35); });
+    withEx('water', { mode: 'treat', source: 'river', chlor: 'on' }, e => { run(e); const r = e.record(); yes('Treatment record: three stages', r.length === 3); });
+  }
+
+  lines.push('--- Labels and numbering ---');
+  {
+    const want = { salts: 'RP1', titration: 'RP2', electrolysis: 'RP3', temp: 'RP4', cross: 'RP5', syringe: 'RP5', chromatography: 'RP6', ions: 'RP7', water: 'RP8' };
+    for (const e of EXPERIMENTS) yes(`${e.id}: practical number ${want[e.id]}`, e.rp === want[e.id]);
+    yes('Eight required practicals on the home screen', new Set(EXPERIMENTS.filter(e => !e.hidden).map(e => e.rp)).size === 8 && EXPERIMENTS.filter(e => !e.hidden).length === 8);
+    yes('RP2 and RP7 are Chemistry only', EXPERIMENTS.filter(e => e.scope === SCOPE_CHEM).map(e => e.rp).sort().join() === 'RP2,RP7');
+    yes('The others are Combined Science and Chemistry', EXPERIMENTS.filter(e => e.scope !== SCOPE_CHEM).every(e => e.scope === SCOPE_BOTH));
+    yes('Tier placeholder text', TIER_TEXT === 'Tier: to confirm against AQA 8462');
+  }
+
   lines.push('--- Worksheets ---');
   const need = ['aim', 'safety', 'method', 'variables', 'formula', 'assumptions', 'results', 'graph', 'predict', 'graphQs', 'worked', 'mistakeQ', 'evaluation'];
   for (const e of EXPERIMENTS) {
@@ -2304,6 +3591,21 @@ function runSelfTest() {
     const blanksOk = w.worked && /_{3}/.test(w.worked.blank) && w.formula.lines.every(([q]) => /_{3}/.test(q));
     check(`${e.id}: parts missing (${missing.join(', ') || 'none'})${blanksOk ? '' : ', a blank is missing'}`, missing.length + (blanksOk ? 0 : 1), 0, 0, '');
     yes(`${e.id}: worksheet prints the safety reminder`, wsSections(e, {}, false).join('').includes('risk assessment'));
+    yes(`${e.id}: worksheet and key carry "Values are made up to show the method. They are not measured data."`,
+      [false, true].every(k => wsSections(e, {}, k).join('').includes('Values are made up to show the method. They are not measured data.')));
+  }
+  {
+    const all = { predict: true, graphQs: true, worked: true, key: true, mistake: true, evaluation: true };
+    const html = (id, k) => wsSections(EXPERIMENTS.find(e => e.id === id), all, k).join('');
+    yes('Titration worksheet: mole calculations labelled Higher tier', (html('titration', false).match(/ws-tag">Higher tier/g) || []).length >= 2);
+    yes('Electrolysis worksheet: half-equations labelled Higher tier', (html('electrolysis', false).match(/ws-tag">Higher tier/g) || []).length >= 2);
+    yes('Syringe worksheet: tangent labelled Higher tier', /ws-tag">Higher tier/.test(html('syringe', false)));
+    yes('Electrolysis worksheet and key: no dilute sodium chloride', !/dilute sodium chloride|dilute NaCl/i.test(html('electrolysis', false) + html('electrolysis', true)));
+    yes('RP7 worksheet: NaOH test labelled as an extension', html('ions', false).includes('Extension, not in the required practical'));
+    yes('RP7 screen label for the NaOH test', ION_TESTS.hydroxide.label.includes('Extension, not in the required practical'));
+    yes('Higher tier labels on screen', [ELECTROLYTES, EXPERIMENTS.find(e => e.id === 'titration').equationShort].length && /Higher tier/.test(EXPERIMENTS.find(e => e.id === 'titration').equationShort)
+      && EXPERIMENTS.find(e => e.id === 'electrolysis').overlays.some(o => /Higher tier/.test(o.label)) && EXPERIMENTS.find(e => e.id === 'syringe').overlays.some(o => /Higher tier/.test(o.label)));
+    yes('Model note text', MODEL_NOTE_LONG === 'Values are made up to show the method. They are not measured data.');
   }
   lines.unshift(`SELF-TEST: ${pass} passed, ${fail} failed`, '');
   document.title = `SELFTEST ${fail ? 'FAIL' : 'PASS'} ${pass}/${pass + fail}`;

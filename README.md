@@ -9,7 +9,7 @@ Demonstrations for an interactive whiteboard or projector, for Physics (AQA 8463
 | `index.html` | Landing page (GitHub Pages opens it by default): Physics, Biology and Chemistry |
 | `physics-demos.html` | The physics app, 25 experiments. Same name as before, so existing links still work |
 | `biology-demos.html` | The biology app, 11 experiments |
-| `chemistry-demos.html` | The chemistry app, 4 experiments |
+| `chemistry-demos.html` | The chemistry app, 8 required practicals |
 | `README.md` | This file |
 
 Each app is one self-contained file with its own copy of the styling and shared parts (sidebar, graphs, full screen mode, graph reveal, worksheets). There is no `shared.css` or `shared.js`, so each app works on its own. The cost: a change to the shared parts has to be made in all three files.
@@ -473,34 +473,59 @@ Run automatically from the files in **Edge, Chrome and Firefox**: self-test, all
 
 ## The chemistry app
 
-All graphs and timings are **simplified models, not measured data and not AQA results**; each experiment says so on screen.
+Covers all **8 AQA GCSE Chemistry (8462) required practicals**, which Combined Science Trilogy students also use for the ones marked "Combined Science and Chemistry". All graphs and timings are **simplified models, not measured data and not AQA results**; each experiment says so on screen. Every experiment also shows a scope label, the text "Tier: to confirm against AQA 8462", the note "Values are made up to show the method. They are not measured data." (also printed on every worksheet and answer key), and a safety box (follow the school's risk assessment and CLEAPSS guidance).
 
-| # | Topic | Experiment | What you can change |
+| RP | Scope | Experiment | What you can change |
 |---|---|---|---|
-| 1 | Rates of reaction | **Rates: disappearing cross** | Thiosulfate 10–50 cm³ (made up to 50 cm³ with water), temperature, **Repeat** |
-| 2 | Rates of reaction | **Rates: gas syringe** | Marble 0.10–0.40 g, acid 0.1–2.0 mol/dm³, temperature |
-| 3 | Chemical changes | **Electrolysis of solutions** | Copper sulfate, sodium chloride (concentrated or dilute), dilute sulfuric acid; supply p.d. |
-| 4 | Energy changes | **Temperature changes** | Neutralisation, magnesium + acid, dissolving ammonium nitrate, citric acid + sodium hydrogencarbonate |
+| RP1 | Combined Science and Chemistry | **Making salts** (copper sulfate) | Slider for % of water lost (20–100); stages heat, filter, evaporate, crystallise. Warns against evaporating to dryness |
+| RP2 | Chemistry only | **Neutralisation by titration** | Rough or accurate run, indicator (methyl orange / phenolphthalein), acid concentration; Record titres; mean of concordant titres; c = n ÷ V worked example |
+| RP3 | Combined Science and Chemistry | **Electrolysis of aqueous solutions** | Copper sulfate, sodium chloride, dilute sulfuric acid; supply p.d. |
+| RP4 | Combined Science and Chemistry | **Temperature changes** | Neutralisation, magnesium + acid, dissolving ammonium nitrate, citric acid + sodium hydrogencarbonate; q = m c Δθ (approximate) |
+| RP5 | Combined Science and Chemistry | **Rates of reaction** | **Method** drop-down: colour change (disappearing cross) or gas volume (syringe); concentration, mass, temperature, **Repeat** |
+| RP6 | Combined Science and Chemistry | **Chromatography** | Solvent, pencil or ink baseline, solvent level above or below the baseline; Rf table |
+| RP7 | Chemistry only | **Identifying ions** | Choose one of 9 unknown compounds; flame, carbonate, sulfate, halide tests (and a NaOH test labelled "Extension, not in the required practical"); candidate list narrows |
+| RP8 | Combined Science and Chemistry | **Water purification** | Source water; **Distillation** and **Treatment** (filter, chlorinate) views |
 
-- **Disappearing cross:** timer, rate = 1 ÷ time, table of concentration (g/dm³, before the acid is added), time and rate. Starts in **Realistic** mode so repeats spread.
-- **Gas syringe:** a point every 10 s; the curve waits for **Show line of best fit**. The initial-rate tangent is under Show:. Up to two earlier curves stay on the graph. A **Limiting reactant** readout shows when the acid runs out first.
-- **Electrolysis:** moving ions, electrons in the wires, products, half-equations and gas tests. Dilute sodium chloride shows oxygen, with a note.
-- **Temperature changes:** thermometer, energy diagram, Δθ and q = m c Δθ (50 g, 4.2 J/g °C, approximate).
-- **Worksheets** include a safety reminder to follow the school's risk assessment and hazard procedures. It is a reminder only, not a risk assessment.
+- **RP1:** crystals form only after enough water is lost and the solution is cooled. Misconception covered: do not evaporate to dryness.
+- **RP2:** the rough titre is not in the mean; the titre is not the volume in the flask. Concordant means within 0.10 cm³.
+- **RP5:** the drop-down switches between the two methods (the URL hash changes). Rate = 1 ÷ time for the cross.
+- **RP6:** Rf = distance moved by spot ÷ distance moved by solvent, measured to the nearest mm. Baseline in ink or covered by solvent gives a poor result.
+- **RP7:** Li crimson, Na yellow, K lilac, Ca orange-red, Cu green. Carbonate: dilute HCl then limewater. Sulfate: dilute HCl then BaCl₂. Halides: dilute nitric acid then AgNO₃. Flame colour alone does not prove the ion, and not every metal gives a flame colour.
+- **RP8:** distillation, residue test, then filtration and chlorination as a separate stage. Distilled water is not tap water; filtering does not remove dissolved salts.
+- **Worksheets** for every experiment: practical number, title, tier placeholder, aim, method, variables table, results table, graph area, assumptions, safety box, plus optional add-ons (key idea, mistake question, worked example, predict, evaluation, graph reading) and a teacher answer key.
 
-**Self-test:** add `#selftest` to the address of `chemistry-demos.html` (61 checks). **Editing:** same layout as the other apps; equations are in `Chem`, constants are `CROSS`, `GAS`, `ELEC`, `ELECTROLYTES`, `REACTIONS`, `TEMP`.
+### Labels: Higher tier and extension
+
+These appear on screen and on the worksheet, next to the content they apply to. The core content is still shown; only the labelled parts are Higher tier.
+
+| Label | Where |
+|---|---|
+| Higher tier | RP2: n = c × V and c = n ÷ V, the worked calculation, the concentration readout and the worksheet equation and worked example. RP5 syringe: the initial-rate tangent (Show: button, graph note, table column, readout) and the 24 dm³/mol gas volume (assumption). RP3: half-equations (Show: button, diagram labels, worksheet blanks and worked example) and the 24 dm³/mol hydrogen volume (readout, graph axis). RP7: ionic equations in the Equations panel |
+| Extension, not in the required practical | RP7 sodium hydroxide test: the test drop-down, diagram label, reference chart, key idea, results table, assumptions and the worksheet method step |
+
+The label text is set by the constants `HT` and `EXT`, and the model note by `MODEL_NOTE_LONG`, near the top of the script. Worksheet items can carry a label with `tag: HT` (on a worked example, a graph question or the equation section) or a third value in an equation line.
+
+**Self-test:** add `#selftest` to the address of `chemistry-demos.html` (219 checks). **Editing:** same layout as the other apps; constants include `CROSS`, `GAS`, `ELEC`, `ELECTROLYTES`, `REACTIONS`, `TEMP`, `SALT`, `TITR`, `INDICATORS`, `CHROM`, `DYES`, `SOLVENTS`, `FLAME`, `COMPOUNDS`, `ION_TESTS`, `WATER`, `SOURCES`. Text constants `TIER_TEXT`, `SCOPE_BOTH`, `SCOPE_CHEM` and `MODEL_NOTE` set the on-screen labels.
 
 ### Chemistry items still to confirm against AQA 8462
 
-| Experiment | Practical number | Tier | Also check |
-|---|---|---|---|
-| Rates: disappearing cross | RP [number to confirm] | [to confirm] | |
-| Rates: gas syringe | RP [number to confirm] | [to confirm] | Gas volume uses 24 dm³/mol (likely Higher); tangents may be Higher |
-| Electrolysis of solutions | RP [number to confirm] | [to confirm] | Half-equations (likely Higher); wording for dilute solutions |
-| Temperature changes | RP [number to confirm] | [to confirm] | q = m c Δθ may not be required in chemistry |
+Tiers are all placeholders ("to confirm"). Check practical titles, numbering and variables against the specification.
 
-Also check the topic headings (Rates of reaction, Chemical changes, Energy changes).
+| RP | Title used | Tier | Variables and content to check |
+|---|---|---|---|
+| RP1 | Making salts | to confirm | Starts from dilute sulfuric acid plus excess copper oxide; yield figures are invented for the model |
+| RP2 | Neutralisation by titration | to confirm | Mole calculations are labelled Higher tier; the indicators used |
+| RP3 | Electrolysis of aqueous solutions | to confirm | Which solutions the practical uses (copper sulfate, sodium chloride, dilute sulfuric acid are offered) |
+| RP4 | Temperature changes | to confirm | q = m c Δθ may not be required; values approximate |
+| RP5 | Rates of reaction (colour change, gas volume) | to confirm | 24 dm³/mol gas volume and tangents are labelled Higher tier; concentration/temperature/mass as variables |
+| RP6 | Chromatography | to confirm | Rf values and dyes are invented for the model |
+| RP7 | Identifying ions | to confirm | NaOH precipitate test is labelled as an extension; ionic equations are labelled Higher tier |
+| RP8 | Water purification | to confirm | pH testing is not modelled; source-water values invented |
+
+Also check that Combined Science Trilogy (8464) practical numbering matches 8462, and the topic headings (Chemical changes, Energy changes, Rates of reaction, Chemical analysis, Using resources).
 
 ### Chemistry testing
 
-Tested in Chrome and Edge, run automatically from the files: self-test, every setting at 1366×768, 1366×657 and 1920×1080 (normal and full screen) with no scrolling, graph reveal, Repeat, Esc from full screen, worksheet page counts (3 pages by default, 4 with every add-on) and the landing page links. **Firefox has not been tested.**
+Tested in Chrome and Edge (headless, from the files): self-test (219 checks), every control variant (255 cases, no errors), all 9 experiment pages at 1366×657, 1366×768 and 1920×969 (normal and full screen) with no scrolling, graph reveal, the RP5 method drop-down, Esc from full screen, worksheet page counts (3 by default, 4 with every add-on, key 1–2, matching saved PDFs) and the landing page showing 8 practicals. Numbers checked: c = n ÷ V, Rf, rate = 1 ÷ time, q = m c Δθ. After the label changes the worksheets still print to PDF as 3 pages (4 with every add-on) in both browsers, and the file has no links to other sites, so it works offline.
+
+**Not tested:** **Firefox** (not installed here), printing on paper, a touch screen or whiteboard. Some answer-key pages report a few pixels of hidden overflow; the same was true of the original file and nothing is cut off.

@@ -107,6 +107,12 @@ a.btn.home-link { display: inline-flex; align-items: center; text-decoration: no
 .home { flex: 1; overflow-y: auto; padding: 1rem 1.2rem 2rem; }
 .home .intro { font-size: 1.1rem; color: var(--muted); margin: .2rem 0 1rem; }
 .topic { margin-bottom: 1.4rem; }
+.rpbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; margin: 0 0 1rem; }
+.rptoggle { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.05rem; cursor: pointer; padding: .4rem .9rem; border: 3px solid var(--line); border-radius: .7rem; background: var(--panel); }
+.rptoggle input { width: 1.35rem; height: 1.35rem; accent-color: var(--accent); cursor: pointer; }
+.rptoggle:has(input:checked) { border-color: var(--accent); }
+.rpcount { font-weight: 700; color: var(--muted); }
+.rpnone { color: var(--muted); font-style: italic; margin: 0 0 .4rem; }
 .topic h2 { font-size: 1.35rem; margin-bottom: .6rem; padding-bottom: .2rem; border-bottom: 3px solid var(--line); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .9rem; }
 .tile { text-align: left; display: flex; flex-direction: column; gap: .35rem; padding: 1rem 1.1rem; min-height: 9rem;
@@ -1149,7 +1155,8 @@ register({
   title: 'Free fall and air resistance',
   equationShort: 'W = m g',
   status: 'ready',
-  rp: 'Not a required practical (falling objects, terminal velocity)',
+  rp: 'Demonstration',
+  rpNote: 'falling objects, terminal velocity',
   rpType: 'none',
 
   // DEFAULTS: starting values
@@ -3045,7 +3052,8 @@ register({
   title: 'Distance–time and velocity–time graphs',
   equationShort: 's = v t',
   status: 'ready',
-  rp: 'Not a required practical (motion graphs)',
+  rp: 'Demonstration',
+  rpNote: 'motion graphs',
   rpType: 'none',
 
   // DEFAULTS
@@ -3327,7 +3335,8 @@ register({
   title: 'Radioactive decay and half-life',
   equationShort: 'half-life',
   status: 'ready',
-  rp: 'Model demonstration, not a required practical',
+  rp: 'Demonstration',
+  rpNote: 'radioactive decay model',
   rpType: 'model',
 
   // DEFAULTS
@@ -5384,7 +5393,8 @@ register({
   title: 'Energy transfers and efficiency',
   equationShort: 'efficiency',
   status: 'ready',
-  rp: 'Not a required practical (energy and efficiency)',
+  rp: 'Demonstration',
+  rpNote: 'energy and efficiency',
   rpType: 'none',
 
   // DEFAULTS
@@ -5594,7 +5604,8 @@ register({
   title: 'Momentum and collisions',
   equationShort: 'p = m v',
   status: 'ready',
-  rp: 'Not a required practical (momentum)',
+  rp: 'Demonstration',
+  rpNote: 'momentum',
   rpType: 'none',
 
   // DEFAULTS (masses in kg, velocities in m/s; positive = to the right)
@@ -5863,7 +5874,8 @@ register({
   title: 'The motor effect',
   equationShort: 'F = B I l',
   status: 'ready',
-  rp: 'Not a required practical (the motor effect, higher tier)',
+  rp: 'Demonstration',
+  rpNote: 'the motor effect, higher tier',
   rpType: 'none',
 
   // DEFAULTS. cur = +1 current out of the screen, −1 into it. field = +1 field points left → right.
@@ -6075,7 +6087,8 @@ register({
   title: 'Electromagnetic induction',
   equationShort: 'induced p.d.',
   status: 'ready',
-  rp: 'Not a required practical (induced potential, Physics only)',
+  rp: 'Demonstration',
+  rpNote: 'induced potential, Physics only',
   rpType: 'none',
 
   // DEFAULTS
@@ -6284,7 +6297,8 @@ register({
   title: 'Moments and levers',
   equationShort: 'M = F d',
   status: 'ready',
-  rp: 'Not a required practical (moments)',
+  rp: 'Demonstration',
+  rpNote: 'moments',
   rpType: 'none',
 
   // DEFAULTS (weights in N, distances in cm from the pivot)
@@ -6484,7 +6498,8 @@ register({
   title: 'Pressure in liquids',
   equationShort: 'p = h ρ g',
   status: 'ready',
-  rp: 'Not a required practical (pressure in a fluid, Physics only)',
+  rp: 'Demonstration',
+  rpNote: 'pressure in a fluid, Physics only',
   rpType: 'none',
 
   // DEFAULTS (heights in m)
@@ -6714,7 +6729,8 @@ register({
   title: 'Energy stores: lifting and dropping a ball',
   equationShort: 'Eₖ = ½ m v²   Eₚ = m g h',
   status: 'ready',
-  rp: 'Not a required practical (energy stores and transfers)',
+  rp: 'Demonstration',
+  rpNote: 'energy stores and transfers',
   rpType: 'none',
 
   // DEFAULTS: height in m, mass in kg
@@ -6943,7 +6959,8 @@ register({
   title: 'LDRs and thermistors',
   equationShort: 'V = I R',
   status: 'ready',
-  rp: 'Not a required practical (sensing circuits: LDR and thermistor)',
+  rp: 'Demonstration',
+  rpNote: 'sensing circuits: LDR and thermistor',
   rpType: 'none',
 
   // DEFAULTS: light level in %, temperature in °C, fixed resistor in kΩ, supply in V
@@ -7169,7 +7186,8 @@ register({
   title: 'Depth and wave speed',
   equationShort: 'v = s ÷ t',
   status: 'ready',
-  rp: 'Not a required practical (linked to the waves practical)',
+  rp: 'Demonstration',
+  rpNote: 'supports required practical 8 (waves)',
   rpType: 'none',
 
   // DEFAULTS: depth in mm, paddle frequency in Hz
@@ -7419,7 +7437,8 @@ register({
   title: 'Speed of sound by echo',
   equationShort: 'v = 2d ÷ t',
   status: 'ready',
-  rp: 'Not a required practical (measuring the speed of sound)',
+  rp: 'Demonstration',
+  rpNote: 'measuring the speed of sound',
   rpType: 'none',
 
   // DEFAULTS: distance to the wall in m
@@ -9001,6 +9020,27 @@ function toggleSide(id) {
 }
 
 /* ---------- home screen ---------- */
+/* ---------- "Show required practicals only" toggle (kept for this browser tab's session only) ---------- */
+const RPONLY_KEY = 'physicsDemos.rpOnly.session';
+App.rpOnly = (() => { try { return sessionStorage.getItem(RPONLY_KEY) === '1'; } catch (err) { return false; } })();
+const isRP = e => e.rpType === 'rp';
+const rpNumOf = e => +((/\d+/.exec(e.rp) || [0])[0]);
+function homeCounts() {
+  const all = App.exps.filter(e => !e.hidden), rps = all.filter(isRP);
+  return { total: all.length, shown: App.rpOnly ? rps.length : all.length, rps: rps.length, practicals: new Set(rps.map(rpNumOf)).size };
+}
+function rpBarHTML() {
+  const c = homeCounts();
+  return `<div class="rpbar"><label class="rptoggle"><input type="checkbox" id="rpOnly"${App.rpOnly ? ' checked' : ''}> Show required practicals only</label>
+    <span class="rpcount" id="rpCount" role="status">${App.rpOnly ? `Showing ${c.shown} of ${c.total}` : `Showing all ${c.total}`} · ${c.practicals} required practicals</span></div>`;
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'rpOnly') return;
+  App.rpOnly = ev.target.checked;
+  try { sessionStorage.setItem(RPONLY_KEY, App.rpOnly ? '1' : '0'); } catch (err) { /* storage blocked: the choice lasts until the page is reloaded */ }
+  renderHome();
+  const cb = document.getElementById('rpOnly'); if (cb) cb.focus();
+});
 function renderHome() {
   App.cur = null; App.running = false;
   // number the tiles in the order they appear on screen (topic by topic)
@@ -9009,16 +9049,18 @@ function renderHome() {
   $('#app').innerHTML = `
     <header class="bar"><a class="btn home-link" href="index.html">← All subjects</a><h1>GCSE Physics Demos <small>AQA 8463</small></h1><span class="spacer"></span>${toolsHTML()}</header>
     <main class="home">
+      ${rpBarHTML()}
       <p class="intro">Choose an experiment. Keyboard: <b>Space</b> start / pause · <b>S</b> step · <b>R</b> reset · <b>P</b> predict · <b>Esc</b> close pop-up or leave full screen.</p>
       ${TOPICS.map(t => {
-        const list = App.exps.filter(e => e.topic === t);
-        if (!list.length) return '';
+        const list = App.exps.filter(e => e.topic === t && (!App.rpOnly || isRP(e)));
+        if (!App.exps.some(e => e.topic === t)) return '';
+        if (!list.length) return `<section class="topic"><h2>${esc(t)}</h2><p class="rpnone">No required practicals in this topic.</p></section>`;
         return `<section class="topic"><h2>${esc(t)}</h2><div class="tiles">${list.map(e => `
           <button class="tile ${e.status}" data-open="${e.id}">
             <span class="tile-num">Experiment ${num(e.id)}</span>
             <span class="tile-title">${esc(e.title)}</span>
             <span class="tile-eq">${esc(e.equationShort)}</span>
-            <span class="tile-foot"><span class="status ${e.status}">${e.status === 'ready' ? 'Ready' : 'Coming soon'}</span><span class="small">${esc(e.rp)}</span></span>
+            <span class="tile-foot"><span class="status ${e.status}">${e.status === 'ready' ? 'Ready' : 'Coming soon'}</span><span class="small">${esc(e.rp)}</span></span>${e.rpNote ? `<span class="small">${esc(e.rpNote.charAt(0).toUpperCase() + e.rpNote.slice(1))}</span>` : ''}
           </button>`).join('')}</div></section>`;
       }).join('')}
     </main>`;
@@ -9367,8 +9409,8 @@ const WS_GAP = 4.5;                                 // mm between sections
 // '___' in worksheet text becomes a gap to write in.
 const blanks = s => esc(s).replace(/_{3,}/g, '<span class="blank"></span>');
 function rpLine(e) {
-  if (e.rpType !== 'rp') return esc(e.rp);
-  return `Required practical activity: <span class="ws-ph">RP [number to confirm against AQA specification]</span> · ${esc(e.rp.replace(/^Required practical \d+:\s*/, ''))}`;
+  if (e.rpType !== 'rp') return `<b>Demonstration</b>${e.rpNote ? ' · ' + esc(e.rpNote) : ''}`;
+  return `<b>${esc(e.rp)}</b>`;
 }
 
 // Blank graph paper: 2 mm squares with a bold line every 10 mm, labelled axes.
@@ -10035,6 +10077,18 @@ function runSelfTest() {
   check('sf(149.2, 2) = 150', +sf(149.2, 2), 150, 0, '');
   check('sf(0.0457, 2) = 0.046', +sf(0.0457, 2), 0.046, 1e-12, '');
   check('fx(2.005, 1) = 2.0', +fx(2.005, 1), 2.0, 1e-12, '');
+
+  lines.push('--- Labels: required practical or demonstration ---');
+  {
+    const hc = homeCounts(), rps = EXPERIMENTS.filter(isRP), demos = EXPERIMENTS.filter(e => !isRP(e));
+    check('Experiments', EXPERIMENTS.length, 25, 0, '');
+    check('Experiments labelled as required practicals', rps.length, 12, 0, '');
+    check('Experiments labelled Demonstration', demos.length, 13, 0, '');
+    check('Required practicals covered (home-screen count)', hc.practicals, 10, 0, '');
+    check('Required practicals 1 to 10 are each covered (1 = yes)', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every(n => rps.some(e => rpNumOf(e) === n)) ? 1 : 0, 1, 0, '');
+    check('Every Demonstration has a short note (1 = yes)', demos.every(e => e.rp === 'Demonstration' && e.rpNote) ? 1 : 0, 1, 0, '');
+    check('Every required practical label starts with its RP number (1 = yes)', rps.every(e => /^Required practical \d+: /.test(e.rp)) ? 1 : 0, 1, 0, '');
+  }
 
   lines.push('--- Worksheets: every ready experiment has complete worksheet text ---');
   const need = ['aim', 'method', 'variables', 'formula', 'assumptions', 'results', 'graph', 'predict', 'graphQs', 'worked', 'mistakeQ', 'evaluation'];

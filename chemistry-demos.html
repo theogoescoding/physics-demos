@@ -114,6 +114,14 @@ a.btn.home-link { display: inline-flex; align-items: center; text-decoration: no
 .home { flex: 1; overflow-y: auto; padding: 1rem 1.2rem 2rem; }
 .home .intro { font-size: 1.1rem; color: var(--muted); margin: .2rem 0 1rem; }
 .topic { margin-bottom: 1.4rem; }
+.rpbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; margin: 0 0 1rem; }
+.rptoggle { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.05rem; cursor: pointer; padding: .4rem .9rem; border: 3px solid var(--line); border-radius: .7rem; background: var(--panel); }
+.rptoggle input { width: 1.35rem; height: 1.35rem; accent-color: var(--accent); cursor: pointer; }
+.rptoggle:has(input:checked) { border-color: var(--accent); }
+.rpcount { font-weight: 700; color: var(--muted); }
+.rpnone { color: var(--muted); font-style: italic; margin: 0 0 .4rem; }
+.badge.demo { background: var(--panel2); color: var(--ink); border: 2px solid var(--accent); }
+.badge.higher { background: var(--force); color: #fff; }
 .topic h2 { font-size: 1.35rem; margin-bottom: .6rem; padding-bottom: .2rem; border-bottom: 3px solid var(--line); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .9rem; }
 .tile { text-align: left; display: flex; flex-direction: column; gap: .35rem; padding: 1rem 1.1rem; min-height: 9rem;
@@ -422,7 +430,7 @@ const SETTINGS = {
 
 // Topics shown on the home screen, in this order.
 // (in AQA specification order: practicals appear in RP order within each topic)
-const TOPICS = ['Chemical changes', 'Energy changes', 'Rates of reaction', 'Chemical analysis', 'Using resources'];
+const TOPICS = ['Atomic structure and the periodic table', 'Bonding and structure', 'Quantitative chemistry', 'Chemical changes', 'Energy changes', 'Rates of reaction', 'Chemical analysis', 'Using resources'];
 const ROOM_TEMP = 20;   // °C: room temperature for the thermal experiments
 
 /* =====================================================================
@@ -721,6 +729,9 @@ const Chem = {};
 const TIER_TEXT = 'Tier: to confirm against AQA 8462';
 const SCOPE_BOTH = 'Combined Science and Chemistry';
 const SCOPE_CHEM = 'Chemistry only';
+const DEMO_TEXT = 'Demonstration';                                           // label for experiments that are not required practicals
+const DEMO_NOTE = 'Not an AQA required practical';
+const isRP = e => /^RP\d/.test(e.rp);
 const MODEL_NOTE = 'Simplified model: not measured data';                    // short note drawn on every diagram
 const MODEL_NOTE_LONG = 'Values are made up to show the method. They are not measured data.';   // shown on every experiment and worksheet
 const HT = 'Higher tier';                                                    // label for mole calculations, 24 dm³/mol, tangents, half-equations and ionic equations
@@ -2335,6 +2346,640 @@ register({
   },
 });
 
+/* =====================================================================
+   DEMONSTRATIONS (not AQA required practicals)
+   Five topic demonstrations that sit beside the eight required practicals.
+   Every value is made up to show the idea: none is measured data.
+   ===================================================================== */
+const hash01 = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };   // repeatable "random" number 0 to 1
+
+/* ---------------------------------------------------------------------
+   DEMO 1: CONSERVATION OF MASS (sealed and open flask)
+   --------------------------------------------------------------------- */
+const MASSC = { flask: 150, maxTime: 120, timeScale: 6, sample: 10, tau: 25, Mr: 100, MrCO2: 44 };
+Object.assign(Chem, {
+  gasMade(m, t) { return m * MASSC.MrCO2 / MASSC.Mr * (1 - Math.exp(-t / MASSC.tau)); },     // g of CO₂ made by time t (acid in excess)
+  balance(seal, m, t) { return MASSC.flask + m - (seal === 'open' ? Chem.gasMade(m, t) : 0); },   // balance reading, g
+});
+
+function balanceDisplay(ctx, cx, y, bw, fs, text, C) {
+  ctx.fillStyle = '#5b6470'; roundRect(ctx, cx - bw / 2, y, bw, fs * 2.3, fs * 0.3); ctx.fill();
+  ctx.fillStyle = '#cfe8cf'; roundRect(ctx, cx - bw * 0.36, y + fs * 0.4, bw * 0.72, fs * 1.5, fs * 0.2); ctx.fill();
+  ctx.fillStyle = '#0f2a12'; ctx.font = `800 ${fs * 1.05}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, cx, y + fs * 1.18);
+}
+
+register({
+  id: 'massc', topic: 'Quantitative chemistry', title: 'Conservation of mass', equationShort: 'mass of reactants = mass of products',
+  status: 'ready', rp: DEMO_TEXT, rpNum: 101, rpName: 'Sealed and open flask: where does the mass go?',
+  defaults: { seal: 'sealed', m: 1.5 },
+  controls: [
+    { type: 'select', key: 'seal', label: 'Flask', options: [['sealed', 'Sealed flask (gas stays in)'], ['open', 'Open flask (gas escapes)']], reset: true },
+    { type: 'slider', key: 'm', label: 'Mass of marble chips', unit: 'g', min: 0.5, max: 2, step: 0.25, dp: 2, reset: true },
+  ],
+  runLabels: ['▶ Add the marble', '⏸ Pause'],
+  overlays: [{ key: 'gas', label: 'Show the CO₂ gas', on: true }, { key: 'values', label: 'Balance readings', on: true }, { key: 'eq', label: 'Equation', on: true }],
+  graphs: [{ id: 'mass', label: 'Balance reading against time' }],
+  keyIdea: 'In a chemical reaction <b>no atoms are made or destroyed</b>, so the total mass of the products equals the total mass of the reactants. In a <b>sealed</b> flask the balance reading stays the same. In an <b>open</b> flask the carbon dioxide gas escapes into the air, so the balance reading falls: the mass has not been lost, it has moved into the air.',
+  mistake: '“Mass is lost when a gas is given off in an open container.” No: the gas still has mass. It has <b>left the flask</b>, so the balance no longer weighs it. If the gas is kept in (sealed flask), the reading does not change. The total mass of everything, including the escaped gas, is always the same.',
+  assumptions: [
+    'Values are made up to show the method. They are not measured data. The flask and acid are given a mass of 150 g.',
+    'Marble chips (calcium carbonate) react with excess hydrochloric acid. The acid is in excess, so all the marble reacts.',
+    'The mass of carbon dioxide made is worked out from the marble mass and relative formula masses. This is made up for the model and is not shown as a calculation.',
+    'The balance reads to 0.01 g. A real sealed flask needs a pressure-safe bung; in school this may be done with a balloon or a pressure-release stopper: follow CLEAPSS guidance.',
+  ],
+  equations: [
+    { sym: 'CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + CO₂(g)', words: 'marble chips + hydrochloric acid → calcium chloride + water + carbon dioxide', units: 'the gas has mass' },
+    { sym: 'total mass of reactants = total mass of products', words: 'conservation of mass', units: 'g' },
+  ],
+  eqBar: ['mass of reactants = mass of products'],
+  predict: [
+    { q: 'The reaction is done in a sealed flask on a balance. What happens to the balance reading?', a: 'It stays the same: nothing can escape, so the total mass is conserved.', setup: p => Object.assign(p, { seal: 'sealed', m: 1.5 }) },
+    { q: 'The same reaction is done in an open flask. What happens to the reading?', a: 'It falls, because carbon dioxide gas escapes into the air.', setup: p => Object.assign(p, { seal: 'open', m: 1.5 }) },
+    { q: 'In the open flask the reading went down. Was mass destroyed?', a: 'No. The mass of the gas that escaped equals the mass the balance lost. The total mass, including the gas, is the same.', setup: p => Object.assign(p, { seal: 'open', m: 2 }) },
+    { q: 'We use twice as much marble in an open flask (acid in excess). What happens to the loss in mass?', a: 'It is about twice as big: twice as much carbon dioxide is made and escapes.', setup: p => Object.assign(p, { seal: 'open', m: 2 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'flask', label: 'Flask' }, { key: 'm', label: 'Marble', unit: 'g', fmt: v => fx(v, 2) },
+      { key: 'before', label: 'Mass before', unit: 'g', fmt: v => fx(v, 2) }, { key: 'after', label: 'Mass after', unit: 'g', fmt: v => fx(v, 2) },
+      { key: 'change', label: 'Change in mass', unit: 'g', fmt: v => fx(v, 2) }, { key: 'gas', label: 'CO₂ made', unit: 'g', fmt: v => fx(v, 2) },
+    ],
+    hint: 'Balance readings to 2 d.p. (g). Change in mass = after − before. The CO₂ made is the gas that was produced, whether it stayed in the flask or escaped.',
+  },
+  reset() { this.s = { t: 0, pts: [[0, Chem.balance(this.p.seal, this.p.m, 0)]] }; },
+  step(dt) {
+    const s = this.s, p = this.p;
+    s.t = Math.min(MASSC.maxTime, s.t + dt * MASSC.timeScale);
+    while (s.pts.length * MASSC.sample <= s.t + 1e-9) { const t = s.pts.length * MASSC.sample; s.pts.push([t, Chem.balance(p.seal, p.m, t)]); }
+  },
+  finished() { return this.s.t >= MASSC.maxTime; },
+  clock() { return `t = ${fx(this.s.t, 0)} s`; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, open = p.seal === 'open', ph = App.last / 1000;
+    const gas = Chem.gasMade(p.m, s.t), total = MASSC.flask + p.m, now = Chem.balance(p.seal, p.m, s.t), done = this.finished();
+    const cx = w * 0.27, bw = Math.min(w * 0.4, fs * 15), plate = h - fs * 5.6, fh = Math.min(h * 0.55, fs * 11), top = plate - fh, fw = Math.min(fs * 7.5, w * 0.26);
+    // flask on a balance
+    ctx.fillStyle = '#7c8591'; ctx.fillRect(cx - bw / 2, plate, bw, fs * 0.7);
+    balanceDisplay(ctx, cx, plate + fs * 0.7, bw, fs, `${fx(now, 2)} g`, C);
+    const neck = fs * 0.8, shoulder = top + fh * 0.3;
+    ctx.fillStyle = 'rgba(158,208,245,.55)'; ctx.beginPath(); ctx.moveTo(cx - fw * 0.34, plate - fh * 0.42); ctx.lineTo(cx + fw * 0.34, plate - fh * 0.42); ctx.lineTo(cx + fw / 2, plate); ctx.lineTo(cx - fw / 2, plate); ctx.fill();
+    const nChips = Math.ceil(p.m / 0.25 * Math.exp(-s.t / MASSC.tau));
+    ctx.fillStyle = '#b8b2a8'; ctx.strokeStyle = C.ink; ctx.lineWidth = 1;
+    for (let i = 0; i < nChips; i++) { const x = cx - fw * 0.36 + (i % 8) * fw * 0.09, y = plate - fs * 0.7 - Math.floor(i / 8) * fs * 0.6; ctx.fillRect(x, y, fs * 0.55, fs * 0.5); ctx.strokeRect(x, y, fs * 0.55, fs * 0.5); }
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - neck, top); ctx.lineTo(cx - neck, shoulder); ctx.lineTo(cx - fw / 2, plate); ctx.lineTo(cx + fw / 2, plate); ctx.lineTo(cx + neck, shoulder); ctx.lineTo(cx + neck, top); ctx.stroke();
+    if (!open) { ctx.fillStyle = '#6b4a2b'; ctx.fillRect(cx - neck - fs * 0.25, top - fs * 0.9, neck * 2 + fs * 0.5, fs * 1.1); label(ctx, 'sealed: gas cannot escape', cx, top - fs * 1.9, C.ink, { fs: fs * 0.78 }); }
+    else label(ctx, 'open: gas escapes', cx + fs * 3.2, top - fs * 0.7, C.ink, { fs: fs * 0.78 });
+    label(ctx, 'HCl (aq) + marble chips', cx, plate + fs * 3.7, C.ink, { fs: fs * 0.75 });
+    // CO₂ molecules
+    if (ov.gas && gas > 0) {
+      const n = Math.round(gas / 0.88 * 22);
+      for (let i = 0; i < n; i++) {
+        let x, y, a = 0.9;
+        if (!open) { x = cx + (hash01(i) - 0.5) * fw * 0.5 + Math.sin(ph * 3 + i) * fs * 0.15; y = shoulder + hash01(i + 40) * (plate - fh * 0.45 - shoulder) * 0.9 + Math.cos(ph * 2.5 + i) * fs * 0.15; }
+        else { const u = (ph * 0.28 + hash01(i + 9)) % 1; x = cx + Math.sin(i * 3 + u * 5) * fs * (0.5 + u * 3.2); y = plate - fh * 0.5 - u * (fh * 0.5 + fs * 5.5); a = 0.9 * (1 - u * 0.75); }
+        ctx.globalAlpha = a; ctx.fillStyle = '#7b8794'; ctx.beginPath(); ctx.arc(x, y, fs * 0.2, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      }
+    }
+    // right-hand readings
+    const x0 = w * 0.5, cw = w - x0 - fs * 0.6, fz = fs * 0.82;
+    let y = fs * 2.3;
+    const text = (t, color, weight) => { y += wrapText(ctx, t, x0, y, cw, color, fz, { weight: weight || 650 }) * fz * 1.45 + fz * 0.5; };
+    if (ov.values) {
+      text(`Mass before the reaction = ${fx(total, 2)} g`, C.ink, 800);
+      text(`Balance now = ${fx(now, 2)} g`, C.accent, 800);
+      text(`Carbon dioxide made so far = ${fx(gas, 2)} g`, C.ink, 700);
+      text(open ? `Gas that has escaped = ${fx(gas, 2)} g` : `Gas still inside the flask = ${fx(gas, 2)} g`, open ? C.force : C.vel, 750);
+      text(`Balance + escaped gas = ${fx(now + (open ? gas : 0), 2)} g`, C.ink, 800);
+      if (done) text(open ? 'The balance fell by exactly the mass of gas that escaped. No mass was lost.' : 'The balance reading has not changed: mass is conserved.', C.force, 800);
+    }
+    if (ov.eq) label(ctx, 'CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂', w * 0.5, h - fs * 0.8, C.ink, { align: 'left', fs: fs * 0.82 });
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const p = this.p, s = this.s, total = MASSC.flask + p.m;
+    const o = { xLabel: 'Time (s)', yLabel: 'Balance reading (g)', xMax: MASSC.maxTime, yMin: total - 1.25, yMax: total + 0.25, series: [], lines: [], notes: [], points: s.pts.map(q => ({ x: q[0], y: q[1], color: C.a })) };
+    if (s.t > 0) {
+      const curve = []; for (let i = 0; i <= 120; i++) { const t = s.t * i / 120; curve.push([t, Chem.balance(p.seal, p.m, t)]); }
+      o.series.push({ pts: curve, color: C.a, width: 2.5, fit: true });
+      o.lines.push({ x1: 0, y1: total, x2: MASSC.maxTime, y2: total, color: C.force, dash: [8, 5], fit: true, label: 'total mass (balance + any gas that escaped)' });
+      o.notes.push({ text: p.seal === 'open' ? 'Open flask: the reading falls as gas escapes' : 'Sealed flask: the reading stays the same', color: C.ink, fit: true });
+    } else o.message = 'Add the marble: a reading is plotted every 10 s';
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, s = this.s, gas = Chem.gasMade(p.m, s.t), open = p.seal === 'open';
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Balance reading', unit: 'g', vals: [fx(Chem.balance(p.seal, p.m, s.t), 2)] },
+      { label: 'Mass before', unit: 'g', vals: [fx(MASSC.flask + p.m, 2)] },
+      { label: 'Carbon dioxide made', unit: 'g', vals: [fx(gas, 2)] },
+      { label: open ? 'Gas escaped' : 'Gas still in the flask', unit: 'g', vals: [fx(gas, 2)] },
+      { label: 'Change in balance reading', unit: 'g', vals: [fx(Chem.balance(p.seal, p.m, s.t) - (MASSC.flask + p.m), 2)] },
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Let the reaction finish first';
+    const p = this.p, after = Chem.balance(p.seal, p.m, MASSC.maxTime), before = MASSC.flask + p.m;
+    return [{ flask: p.seal === 'open' ? 'Open' : 'Sealed', m: p.m, before, after, change: after - before, gas: Chem.gasMade(p.m, MASSC.maxTime) }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   DEMO 2: IONIC BONDING (sodium + chlorine → sodium chloride lattice)
+   --------------------------------------------------------------------- */
+const IONIC = { T: 12, transfer: [3, 6] };
+Object.assign(Chem, {
+  ionicStage(t) { return t < IONIC.transfer[0] ? 0 : t < IONIC.transfer[1] ? 1 : t < 9 ? 2 : 3; },
+  ionicElectrons(t) { const moved = t >= (IONIC.transfer[0] + IONIC.transfer[1]) / 2; return { na: moved ? 10 : 11, cl: moved ? 18 : 17 }; },
+  latticeCount(n) { return { na: Math.floor(n * n / 2), cl: Math.ceil(n * n / 2) }; },
+});
+const IONIC_STAGES = ['Atoms', 'Electron transfer', 'Ions form', 'Attraction'];
+const IONIC_TEXT = [
+  'A sodium atom (2,8,1) has one electron in its outer shell. A chlorine atom (2,8,7) has seven, so it needs one more to fill its outer shell.',
+  'The sodium atom gives its outer electron to the chlorine atom. This is electron transfer.',
+  'Sodium has lost an electron, so it is now a positive ion, Na⁺ (2,8). Chlorine has gained one, so it is a negative ion, Cl⁻ (2,8,8). Both have full outer shells.',
+  'Oppositely charged ions attract each other strongly. This attraction is the ionic bond.',
+];
+
+register({
+  id: 'ionic', topic: 'Bonding and structure', title: 'Ionic bonding', equationShort: 'Na + Cl → Na⁺ Cl⁻',
+  status: 'ready', rp: DEMO_TEXT, rpNum: 102, rpName: 'Electron transfer and the sodium chloride lattice',
+  defaults: { view: 'atoms', n: 4 },
+  views: [{ key: 'view', label: 'View', reset: true, items: [['atoms', 'Electron transfer'], ['lattice', 'Sodium chloride lattice']],
+    note: e => e.p.view === 'atoms' ? '<b>Electron transfer:</b> sodium gives one electron to chlorine, making two oppositely charged ions.' : '<b>Lattice:</b> a giant regular structure of Na⁺ and Cl⁻ ions held together by attraction. There are no separate NaCl molecules.' }],
+  controls: [
+    { type: 'slider', key: 'n', label: 'Ions along each edge of the lattice (lattice view)', unit: '', min: 2, max: 8, step: 2, dp: 0, reset: false, showIf: e => e.p.view === 'lattice' },
+  ],
+  runLabels: ['▶ Start', '⏸ Pause'],
+  overlays: [{ key: 'shells', label: 'Electron shells', on: true }, { key: 'charges', label: 'Charges', on: true }, { key: 'text', label: 'Explanation', on: true }],
+  graphs: [
+    { id: 'electrons', label: 'Electrons in each particle against time', showIf: e => e.p.view === 'atoms' },
+    { id: 'count', label: 'Number of ions in the lattice', showIf: e => e.p.view === 'lattice' },
+  ],
+  keyIdea: 'When a metal reacts with a non-metal, the metal atom <b>transfers</b> electrons to the non-metal atom, making <b>ions</b>. Sodium loses one electron to become Na⁺; chlorine gains one to become Cl⁻. The oppositely charged ions attract each other in all directions, forming a giant regular <b>lattice</b>. Sodium chloride is a lattice of ions, not separate molecules.',
+  mistake: '“Sodium chloride is made of NaCl molecules.” No: it is a <b>giant lattice of ions</b>. Each Na⁺ is surrounded by Cl⁻ ions and each Cl⁻ by Na⁺ ions. The formula NaCl only shows the <b>ratio</b> of the ions, 1 : 1. A “molecule” would have just one sodium and one chlorine joined on their own, and that does not exist in the solid.',
+  assumptions: [
+    'Values are made up to show the method. They are not measured data. Distances and ion sizes are not to scale.',
+    'Only the outer-shell electron transfer is shown; the other electrons stay in place. Electron shells are drawn as circles to keep the diagram simple.',
+    'The lattice is a flat 2-D slice. A real crystal is 3-D: each ion has 6 nearest neighbours of the opposite charge.',
+    'Dots and crosses are not used, so the transferred electron is drawn in a different colour to follow it.',
+  ],
+  equations: [
+    { sym: 'Na → Na⁺ + e⁻', words: 'sodium atom loses one electron', units: 'positive ion (2,8)' },
+    { sym: 'Cl + e⁻ → Cl⁻', words: 'chlorine atom gains one electron', units: 'negative ion (2,8,8)' },
+  ],
+  eqBar: ['Na (2,8,1) → Na⁺ (2,8)', 'Cl (2,8,7) → Cl⁻ (2,8,8)'],
+  predict: [
+    { q: 'A sodium atom has 11 electrons. How many electrons does a sodium ion, Na⁺, have?', a: '10: it has lost one electron, so it has one more proton than electrons (a charge of +1).', setup: p => Object.assign(p, { view: 'atoms' }) },
+    { q: 'Which particle gains the electron, and what charge does it then have?', a: 'The chlorine atom gains it and becomes a chloride ion with a charge of 1−.', setup: p => Object.assign(p, { view: 'atoms' }) },
+    { q: 'Is sodium chloride made of NaCl molecules?', a: 'No. It is a giant lattice of Na⁺ and Cl⁻ ions in the ratio 1 : 1.', setup: p => Object.assign(p, { view: 'lattice', n: 4 }) },
+    { q: 'We make the lattice bigger. Does the ratio of Na⁺ to Cl⁻ ions change?', a: 'No, it stays 1 : 1, so the formula is still NaCl.', setup: p => Object.assign(p, { view: 'lattice', n: 8 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'particle', label: 'Particle' }, { key: 'protons', label: 'Protons' }, { key: 'electrons', label: 'Electrons' },
+      { key: 'charge', label: 'Charge' }, { key: 'arr', label: 'Electron arrangement' },
+    ],
+    hint: 'Charge = protons − electrons. In the lattice view the row records the number of each ion in the slice.',
+  },
+  reset() { this.s = { t: 0, pts: [[0, 11, 17]] }; },
+  step(dt) { const s = this.s; s.t = Math.min(IONIC.T, s.t + dt * 1.2); while (s.pts.length * 0.5 <= s.t + 1e-9) { const t = s.pts.length * 0.5, e = Chem.ionicElectrons(t); s.pts.push([t, e.na, e.cl]); } },
+  finished() { return this.p.view === 'lattice' || this.s.t >= IONIC.T; },
+  clock() { return this.p.view === 'lattice' ? `${this.p.n} × ${this.p.n} ions` : `stage ${Chem.ionicStage(this.s.t) + 1}: ${IONIC_STAGES[Chem.ionicStage(this.s.t)]}`; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, t = s.t, stage = Chem.ionicStage(t);
+    const regionW = w * 0.62, cy = h * 0.54;
+    if (p.view === 'atoms') {
+      const u = Math.min(h * 0.06, regionW * 0.04, fs * 2), R = [u * 1.5, u * 2.7, u * 3.9], moved = t >= (IONIC.transfer[0] + IONIC.transfer[1]) / 2;
+      const ap = clamp(t / IONIC.transfer[0], 0, 1), bond = clamp((t - 6) / 3, 0, 1);
+      const nx = regionW * (0.24 + 0.07 * ap + 0.03 * bond), cx2 = regionW * (0.76 - 0.07 * ap - 0.03 * bond);
+      stageChips(ctx, IONIC_STAGES, stage, fs * 0.4, fs * 2.5, w - fs * 0.8, C);
+      const atom = (x, name, shells, col, charge) => {
+        if (ov.shells) { ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { const gone = i === 2 && name === 'Na' && moved; ctx.strokeStyle = gone ? C.line : C.muted; ctx.setLineDash(gone ? [4, 4] : []); ctx.beginPath(); ctx.arc(x, cy, R[i], 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); } }
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, cy, u * 0.95, 0, Math.PI * 2); ctx.fill();
+        label(ctx, name, x, cy, '#ffffff', { fs: fs * 0.8, weight: 800, bg: false });
+        for (let i = 0; i < 3; i++) {
+          const cnt = shells[i];
+          for (let k = 0; k < cnt; k++) {
+            const slots = i === 0 ? 2 : 8, a = (k / slots) * Math.PI * 2 + (i === 2 && name === 'Cl' ? Math.PI / 8 * 0 : 0) + (i === 2 && name === 'Cl' ? 0 : 0);
+            let ex = x + Math.cos(a + Math.PI * 0.0) * R[i], ey = cy + Math.sin(a) * R[i];
+            if (name === 'Cl' && i === 2) { const aa = Math.PI + (k + 1) / 8 * Math.PI * 2; ex = x + Math.cos(aa) * R[i]; ey = cy + Math.sin(aa) * R[i]; }
+            ctx.fillStyle = C.a; ctx.beginPath(); ctx.arc(ex, ey, u * 0.26, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        if (ov.charges && charge) label(ctx, charge, x + R[2] * 0.75, cy - R[2] * 0.9, charge[0] === '+' || charge.includes('⁺') ? C.force : C.a, { fs: fs * 1.2, weight: 800 });
+      };
+      atom(nx, 'Na', [2, 8, moved ? 0 : 1], '#7a56c2', moved ? 'Na⁺' : '');
+      atom(cx2, 'Cl', [2, 8, 7], '#2f9e5a', moved ? 'Cl⁻' : '');
+      // the moving electron: from the sodium outer shell to the empty place in the chlorine outer shell
+      const tu = clamp((t - IONIC.transfer[0]) / (IONIC.transfer[1] - IONIC.transfer[0]), 0, 1);
+      const sx = nx + R[2], ex2 = cx2 - R[2];
+      if (t < IONIC.transfer[1]) { const x = sx + (ex2 - sx) * tu, y = cy - Math.sin(tu * Math.PI) * u * 1.2; ctx.fillStyle = C.force; ctx.beginPath(); ctx.arc(x, y, u * 0.36, 0, Math.PI * 2); ctx.fill(); if (tu > 0 && tu < 1) label(ctx, 'e⁻', x, y - fs * 0.9, C.force, { fs: fs * 0.8, weight: 800 }); }
+      else { ctx.fillStyle = C.force; ctx.beginPath(); ctx.arc(ex2, cy, u * 0.36, 0, Math.PI * 2); ctx.fill(); }
+      if (stage >= 2) arrow(ctx, nx + fs * 0.4, cy + R[2] + fs * 3.0, cx2 - fs * 0.4, cy + R[2] + fs * 3.0, C.vel, { width: 3, label: 'attraction between opposite charges', fs: fs * 0.72, ly: cy + R[2] + fs * 4.1 });
+      label(ctx, moved ? 'Na⁺ (2,8)' : 'Na atom (2,8,1)', nx, cy + R[2] + fs * 1.4, C.ink, { fs: fs * 0.82, weight: 750 });
+      label(ctx, moved ? 'Cl⁻ (2,8,8)' : 'Cl atom (2,8,7)', cx2, cy + R[2] + fs * 1.4, C.ink, { fs: fs * 0.82, weight: 750 });
+      if (ov.text) { const x0 = w * 0.66; wrapText(ctx, IONIC_TEXT[stage], x0, h * 0.28, w - x0 - fs * 0.6, C.ink, fs * 0.82, { weight: 650 }); }
+      const e = Chem.ionicElectrons(t); label(ctx, `electrons: Na ${e.na}, Cl ${e.cl}`, w * 0.66, h - fs * 2.2, C.accent, { align: 'left', fs: fs * 0.85, weight: 800 });
+    } else {
+      const n = p.n, avail = Math.min(regionW - fs, h - fs * 6), cell = Math.min(avail / n, fs * 3.6), gx = regionW / 2 - cell * (n - 1) / 2, gy = h * 0.5 - cell * (n - 1) / 2 + fs * 0.4;
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 2;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (i < n - 1) line(ctx, gx + j * cell, gy + i * cell, gx + j * cell, gy + (i + 1) * cell); if (j < n - 1) line(ctx, gx + j * cell, gy + i * cell, gx + (j + 1) * cell, gy + i * cell); }
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const na = (i + j) % 2 === 0, x = gx + j * cell, y = gy + i * cell, r = cell * (na ? 0.27 : 0.4);
+        ctx.fillStyle = na ? '#7a56c2' : '#2f9e5a'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        if (ov.charges) label(ctx, na ? '+' : '−', x, y, '#ffffff', { fs: Math.max(fs * 0.7, r * 1.1), weight: 800, bg: false });
+      }
+      const c = Chem.latticeCount(n);
+      label(ctx, 'Na⁺', regionW * 0.08, fs * 3.4, '#7a56c2', { fs: fs * 0.85, weight: 800 }); label(ctx, 'Cl⁻', regionW * 0.2, fs * 3.4, '#2f9e5a', { fs: fs * 0.85, weight: 800 });
+      label(ctx, `Na⁺ : Cl⁻ = ${c.na} : ${c.cl}  → ratio 1 : 1`, regionW / 2, fs * 1.6, C.ink, { fs: fs * 0.9, weight: 800 });
+      if (ov.text) { const x0 = w * 0.66; let y = h * 0.2; y += wrapText(ctx, 'Each ion is attracted to the oppositely charged ions all around it (4 in this flat slice, 6 in a real crystal).', x0, y, w - x0 - fs * 0.6, C.ink, fs * 0.82) * fs * 1.2 + fs * 1.4; wrapText(ctx, 'There are no separate NaCl molecules: the whole crystal is one giant lattice. The formula NaCl shows only the ratio of ions.', x0, y, w - x0 - fs * 0.6, C.force, fs * 0.82, { weight: 800 }); }
+    }
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const s = this.s, p = this.p;
+    if (id === 'count') {
+      const pts = [], curve = [];
+      for (let n = 2; n <= 8; n += 2) { const c = Chem.latticeCount(n); pts.push({ x: n, y: c.na, color: C.a }, { x: n, y: c.cl, color: C.b, faded: false }); }
+      for (let n = 2; n <= 8; n += 0.5) curve.push([n, n * n / 2]);
+      const o = { xLabel: 'Ions along each edge', yLabel: 'Number of ions', xMin: 0, xMax: 9, yMax: 40, points: pts, series: [{ pts: curve, color: C.vel, width: 2.5, fit: true, label: 'Na⁺ and Cl⁻ counts are equal' }], notes: [{ text: 'Always 1 : 1, so the formula is NaCl', color: C.ink, fit: true }], lines: [{ x1: p.n, y1: 0, x2: p.n, y2: 40, color: C.force, dash: [6, 5] }] };
+      plot(cv, o); return;
+    }
+    const e0 = [], e1 = [];
+    s.pts.forEach(q => { e0.push({ x: q[0], y: q[1], color: C.a }); e1.push({ x: q[0], y: q[2], color: C.b }); });
+    const mid = (IONIC.transfer[0] + IONIC.transfer[1]) / 2;
+    const o = { xLabel: 'Time (s)', yLabel: 'Number of electrons', xMax: IONIC.T, yMin: 8, yMax: 20, points: e0.concat(e1), series: [], notes: [] };
+    if (s.t > 1) {
+      const step = (a, b) => [[0, a], [mid, a], [mid, b], [Math.max(mid, Math.min(IONIC.T, s.t)), b]].filter(q => q[0] <= Math.max(s.t, 0.01) + 1e-9 || q[0] === mid && s.t >= mid);
+      o.series.push({ pts: step(11, 10), color: C.a, width: 2.5, fit: true, label: 'sodium: 11 → 10' }, { pts: step(17, 18), color: C.b, width: 2.5, fit: true, label: 'chlorine: 17 → 18' });
+      o.notes.push({ text: 'Sodium loses 1 electron, chlorine gains 1', color: C.ink, fit: true });
+    } else o.message = 'Start: electrons are counted every half second';
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, s = this.s;
+    if (p.view === 'lattice') { const c = Chem.latticeCount(p.n); return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Ions in the slice', unit: '', vals: [String(p.n * p.n)] }, { label: 'Na⁺ ions', unit: '', vals: [String(c.na)] }, { label: 'Cl⁻ ions', unit: '', vals: [String(c.cl)] }, { label: 'Ratio Na⁺ : Cl⁻', unit: '', vals: ['1 : 1'] }] }; }
+    const e = Chem.ionicElectrons(s.t), moved = e.na === 10;
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Sodium: electrons', unit: '', vals: [String(e.na)] }, { label: 'Sodium: charge', unit: '', vals: [moved ? '1+' : '0'] },
+      { label: 'Chlorine: electrons', unit: '', vals: [String(e.cl)] }, { label: 'Chlorine: charge', unit: '', vals: [moved ? '1−' : '0'] }] };
+  },
+  record() {
+    const p = this.p;
+    if (p.view === 'lattice') { const c = Chem.latticeCount(p.n); return [{ particle: `NaCl lattice slice (${p.n} × ${p.n})`, protons: '—', electrons: '—', charge: `${c.na} Na⁺ and ${c.cl} Cl⁻: net 0`, arr: 'regular lattice of ions' }]; }
+    if (!this.finished()) return 'Let the transfer finish first';
+    return [{ particle: 'Sodium atom', protons: 11, electrons: 11, charge: '0', arr: '2,8,1' }, { particle: 'Chlorine atom', protons: 17, electrons: 17, charge: '0', arr: '2,8,7' },
+      { particle: 'Sodium ion Na⁺', protons: 11, electrons: 10, charge: '1+', arr: '2,8' }, { particle: 'Chloride ion Cl⁻', protons: 17, electrons: 18, charge: '1−', arr: '2,8,8' }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   DEMO 3: GROUP 1 METALS WITH WATER
+   --------------------------------------------------------------------- */
+const G1 = {
+  li: { name: 'Lithium', sym: 'Li', Ar: 6.9, k: 0.05, col: '#c9ced6', obs: 'floats and fizzes steadily; the piece slowly gets smaller', hydroxide: 'lithium hydroxide' },
+  na: { name: 'Sodium', sym: 'Na', Ar: 23, k: 0.3, col: '#d9dde3', obs: 'melts into a ball, darts across the surface and fizzes quickly', hydroxide: 'sodium hydroxide' },
+  k: { name: 'Potassium', sym: 'K', Ar: 39.1, k: 0.9, col: '#cfd3da', obs: 'melts, darts about very fast and the hydrogen burns with a lilac flame', hydroxide: 'potassium hydroxide' },
+  cu: { name: 'Copper (not Group 1)', sym: 'Cu', Ar: 63.5, k: 0, col: '#c97b45', obs: 'sinks and nothing happens', hydroxide: '' },
+};
+const G1T = { maxTime: 60, timeScale: 2, sample: 2 };
+Object.assign(Chem, {
+  g1Total(key, m) { return G1[key].k ? 1500 * m / G1[key].Ar : 0; },                          // cm³ of hydrogen (made up)
+  g1Volume(key, m, t) { return Chem.g1Total(key, m) * (1 - Math.exp(-G1[key].k * t)); },
+  g1Done(key) { return G1[key].k ? Math.log(20) / G1[key].k : 0; },                          // time to 95% finished, s
+});
+
+register({
+  id: 'group1', topic: 'Atomic structure and the periodic table', title: 'Group 1 metals with water', equationShort: '2M + 2H₂O → 2MOH + H₂',
+  status: 'ready', rp: DEMO_TEXT, rpNum: 103, rpName: 'Lithium, sodium and potassium in water',
+  defaults: { metal: 'li', m: 0.1 },
+  controls: [
+    { type: 'select', key: 'metal', label: 'Metal', options: Object.keys(G1).map(k => [k, G1[k].name]), reset: true },
+    { type: 'slider', key: 'm', label: 'Mass of the metal piece', unit: 'g', min: 0.05, max: 0.2, step: 0.05, dp: 2, reset: true },
+    { type: 'button', label: 'Clear earlier curves', onClick: e => { e.prev = []; } },
+  ],
+  runLabels: ['▶ Drop it in the water', '⏸ Pause'],
+  overlays: [{ key: 'indicator', label: 'Universal indicator', on: true }, { key: 'values', label: 'Values', on: true }, { key: 'eq', label: 'Equation', on: true }],
+  graphs: [{ id: 'vt', label: 'Hydrogen made against time' }],
+  keyIdea: 'The Group 1 metals (lithium, sodium, potassium) react with water to make a <b>metal hydroxide</b> and <b>hydrogen</b>. The hydroxide solution is alkaline, so universal indicator turns purple. The reactions get <b>faster down the group</b>: lithium fizzes steadily, sodium melts and darts about, and potassium is so fast that the hydrogen burns with a lilac flame. This is because the outer electron is lost more easily as the atoms get bigger.',
+  mistake: '“All metals react with water in the same way.” No: the reaction depends on how <b>reactive</b> the metal is. In Group 1 it speeds up from lithium to sodium to potassium. Some metals, such as copper, do <b>not</b> react with cold water at all.',
+  assumptions: [
+    'Values are made up to show the method. They are not measured data. Reaction speeds and gas volumes are invented to show the trend.',
+    'A small piece of metal is dropped in cold water. Real pieces are tiny (rice-grain sized) and are done behind a safety screen: follow CLEAPSS guidance. This is normally a teacher demonstration.',
+    'Hydrogen is shown as a volume made up for the model. Potassium’s flame is drawn when the reaction is fastest.',
+    'Copper is added only to show that not every metal reacts with water.',
+  ],
+  equations: [
+    { sym: '2Na(s) + 2H₂O(l) → 2NaOH(aq) + H₂(g)', words: 'sodium + water → sodium hydroxide + hydrogen', units: 'lithium and potassium react in the same way' },
+    { sym: 'metal + water → metal hydroxide + hydrogen', words: 'word equation for Group 1 metals', units: 'alkaline solution' },
+  ],
+  eqBar: ['metal + water → metal hydroxide + hydrogen'],
+  predict: [
+    { q: 'Which reacts fastest with water: lithium, sodium or potassium?', a: 'Potassium. The reaction gets faster down the group.', setup: p => Object.assign(p, { metal: 'k', m: 0.1 }) },
+    { q: 'What colour does universal indicator turn when sodium reacts with water?', a: 'Purple: sodium hydroxide is made, which is a strong alkali.', setup: p => Object.assign(p, { metal: 'na', m: 0.1 }) },
+    { q: 'Does copper react with cold water in the same way as sodium?', a: 'No. Copper does not react with cold water at all. Metals do not all react in the same way.', setup: p => Object.assign(p, { metal: 'cu', m: 0.1 }) },
+    { q: 'We use a bigger piece of lithium. Is the reaction faster, or is more hydrogen made?', a: 'The reaction is not faster, but more hydrogen is made in total.', setup: p => Object.assign(p, { metal: 'li', m: 0.2 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'metal', label: 'Metal' }, { key: 'm', label: 'Mass', unit: 'g', fmt: v => fx(v, 2) }, { key: 'obs', label: 'What you see' },
+      { key: 'time', label: 'Time to react', unit: 's', fmt: v => v ? fx(v, 0) : 'no reaction' }, { key: 'v', label: 'Hydrogen made', unit: 'cm³', fmt: v => fx(v, 1) },
+    ],
+    hint: 'Times to the nearest second. Run each metal to compare how fast they react; earlier curves stay on the graph.',
+  },
+  prev: [],
+  reset() { const s = this.s; if (s && s.t > 0 && s.pts.length > 1) this.prev = [...this.prev, { pts: s.pts, label: s.label }].slice(-2); this.s = { t: 0, pts: [[0, 0]], label: `${G1[this.p.metal].sym}, ${fx(this.p.m, 2)} g` }; },
+  step(dt) { const s = this.s, p = this.p; s.t = Math.min(G1T.maxTime, s.t + dt * G1T.timeScale); while (s.pts.length * G1T.sample <= s.t + 1e-9) { const t = s.pts.length * G1T.sample; s.pts.push([t, Chem.g1Volume(p.metal, p.m, t)]); } },
+  finished() { return this.s.t >= G1T.maxTime || (G1[this.p.metal].k > 0 && this.s.t >= Chem.g1Done(this.p.metal) * 1.15) || (!G1[this.p.metal].k && this.s.t >= 20); },
+  clock() { return `t = ${fx(this.s.t, 0)} s`; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, M = G1[p.metal], t = s.t, ph = App.last / 1000, k = M.k;
+    const alpha = k ? 1 - Math.exp(-k * t) : 0, V = Chem.g1Volume(p.metal, p.m, t);
+    const bx = w * 0.06, bw = w * 0.52, by = h * 0.34, bh = h - by - fs * 4.2;
+    // trough of water
+    const water = ov.indicator ? mix('#7fd9a0', '#6b35c0', clamp(alpha * 1.15, 0, 1)) : '#bfe0f5';
+    ctx.fillStyle = water; ctx.globalAlpha = 0.8; ctx.fillRect(bx, by + bh * 0.2, bw, bh * 0.8); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by); ctx.stroke();
+    label(ctx, ov.indicator ? 'water + universal indicator' : 'water', bx + bw / 2, by + bh + fs * 1.1, C.ink, { fs: fs * 0.8 });
+    // the metal piece
+    const surf = by + bh * 0.2, r0 = fs * 0.7 * Math.cbrt(p.m / 0.1), r = Math.max(fs * 0.12, r0 * Math.cbrt(Math.max(0, 1 - alpha))) , sink = p.metal === 'cu';
+    const speed = p.metal === 'li' ? 0.6 : p.metal === 'na' ? 2.1 : p.metal === 'k' ? 4.3 : 0;
+    const mx = bx + bw / 2 + (t > 0 && alpha < 0.985 ? Math.sin(t * speed + 1) * bw * (0.08 + 0.2 * Math.min(1, speed / 2)) * Math.cos(t * speed * 0.37) : 0);
+    const my = sink ? by + bh - r0 * 0.6 : surf - r * 0.2;
+    if (t === 0 || alpha < 0.985 || sink) {
+      const melt = (p.metal === 'na' || p.metal === 'k') && t > 0.3;
+      ctx.fillStyle = M.col; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath();
+      if (melt) ctx.arc(mx, my, r * 1.05, 0, Math.PI * 2); else ctx.rect(mx - r, my - r * 0.8, r * 2, r * 1.6);
+      ctx.fill(); ctx.stroke();
+      if (p.metal === 'k' && t > 0.1 && alpha < 0.95) { for (let i = 0; i < 5; i++) { const fl = fs * (1.4 + 0.5 * Math.sin(ph * 14 + i * 2)); ctx.fillStyle = i % 2 ? 'rgba(190,140,235,.85)' : 'rgba(220,180,255,.7)'; ctx.beginPath(); ctx.moveTo(mx - r + i * r * 0.5, my - r * 0.4); ctx.lineTo(mx - r * 0.2 + i * r * 0.5, my - fl - r); ctx.lineTo(mx + r * 0.4 + i * r * 0.5, my - r * 0.4); ctx.fill(); } }
+      label(ctx, M.sym, mx, my - (p.metal === 'k' ? fs * 3 : fs * 1.3), C.ink, { fs: fs * 0.8, weight: 800 });
+    }
+    // bubbles of hydrogen
+    if (k && t > 0 && alpha < 0.99) { const nb = Math.round(3 + 14 * Math.min(1, k * 2) * (1 - alpha)); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; for (let i = 0; i < nb; i++) { const u = (ph * (0.7 + k) + hash01(i + 7)) % 1; ctx.beginPath(); ctx.arc(mx + (hash01(i + 2) - 0.5) * fs * 3, surf + bh * 0.5 * (1 - u), fs * 0.13, 0, Math.PI * 2); ctx.stroke(); } }
+    // right-hand text
+    const x0 = w * 0.62, cw = w - x0 - fs * 0.6, fz = fs * 0.82;
+    let y = fs * 2.3;
+    const text = (tx, color, weight) => { y += wrapText(ctx, tx, x0, y, cw, color, fz, { weight: weight || 650 }) * fz * 1.45 + fz * 0.5; };
+    text(`${M.name}: ${M.obs}.`, C.ink, 750);
+    if (ov.values) {
+      text(`Hydrogen made = ${fx(V, 1)} cm³`, C.accent, 800);
+      text(k ? `Reacts fully in about ${fx(Chem.g1Done(p.metal), 0)} s` : 'No reaction with cold water', k ? C.ink : C.force, 750);
+    }
+    if (ov.indicator && k) text(alpha > 0.15 ? 'Alkaline solution: universal indicator is purple.' : 'Neutral water: universal indicator is green.', C.vel, 700);
+    if (ov.eq) label(ctx, k ? `2${M.sym} + 2H₂O → 2${M.sym}OH + H₂` : `${M.sym} + H₂O → no reaction`, w * 0.5, h - fs * 0.8, C.ink, { fs: fs * 0.9, weight: 750 });
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const p = this.p, s = this.s, prev = this.prev, M = G1[p.metal];
+    const yMax = niceCeil(Math.max(10, ...Object.keys(G1).filter(q => G1[q].k).map(q => Chem.g1Total(q, p.m)), ...prev.map(q => q.pts[q.pts.length - 1][1])) * 1.1);
+    const o = { xLabel: 'Time (s)', yLabel: 'Hydrogen made (cm³)', xMax: G1T.maxTime, yMax, series: [], points: s.pts.map(q => ({ x: q[0], y: q[1], color: C.a })), notes: [], notesRight: true };
+    prev.forEach((q, i) => { const col = i ? C.b : C.muted; o.series.push({ pts: q.pts, color: col, width: 2, dash: [5, 4] }); o.notes.push({ text: 'earlier: ' + q.label, color: col }); });
+    if (s.t > 0) { const curve = []; for (let i = 0; i <= 150; i++) { const t = s.t * i / 150; curve.push([t, Chem.g1Volume(p.metal, p.m, t)]); } o.series.push({ pts: curve, color: C.a, width: 2.5, fit: true }); o.notes.push({ text: M.k ? 'Steepest at the start; levels off when the metal has gone' : 'Flat: no reaction', color: C.ink, fit: true }); }
+    else if (!prev.length) o.message = 'Drop the metal in: a point is plotted every 2 s';
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, s = this.s, M = G1[p.metal], V = Chem.g1Volume(p.metal, p.m, s.t);
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Hydrogen made', unit: 'cm³', vals: [fx(V, 1)] },
+      { label: 'Time to react (about)', unit: 's', vals: [M.k ? fx(Chem.g1Done(p.metal), 0) : 'none'] },
+      { label: 'Reactivity', unit: '', vals: [{ li: 'least reactive of the three', na: 'more reactive', k: 'most reactive', cu: 'does not react' }[p.metal]] },
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Let the reaction finish first';
+    const p = this.p, M = G1[p.metal];
+    return [{ metal: M.name, m: p.m, obs: M.obs, time: M.k ? Chem.g1Done(p.metal) : 0, v: Chem.g1Total(p.metal, p.m) * (M.k ? 0.95 : 0) }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   DEMO 4: REVERSIBLE REACTIONS AND EQUILIBRIUM (Higher tier)
+   cobalt chloride: pink [Co(H₂O)₆]²⁺ ⇌ blue [CoCl₄]²⁻
+   --------------------------------------------------------------------- */
+const EQ = { maxTime: 90, timeScale: 6, sample: 3, kr: 0.012, T0: 20, scale: 1000 };
+Object.assign(Chem, {
+  eqK(T) { return Math.exp((T - 45) / 10); },                                  // ratio of forward to reverse rate constants (forward is endothermic)
+  eqKf(T) { return EQ.kr * Chem.eqK(T); },
+  eqX(T) { const K = Chem.eqK(T); return K / (1 + K); },                         // fraction blue at equilibrium
+  eqNext(x, T, dt) { const kf = Chem.eqKf(T), k = kf + EQ.kr, xe = kf / k; return xe + (x - xe) * Math.exp(-k * dt); },
+  eqRates(x, T) { return { f: EQ.scale * Chem.eqKf(T) * (1 - x), r: EQ.scale * EQ.kr * x }; },
+});
+
+register({
+  id: 'equilibrium', topic: 'Rates of reaction', title: 'Reversible reactions and equilibrium', equationShort: 'A + B ⇌ C + D (Higher tier)',
+  status: 'ready', rp: DEMO_TEXT, higher: true, rpNum: 104, rpName: 'Cobalt chloride: temperature and the position of equilibrium',
+  defaults: { T: 60 },
+  controls: [
+    { type: 'slider', key: 'T', label: 'Temperature of the water bath', unit: '°C', min: 5, max: 80, step: 5, dp: 0, reset: false },
+    { type: 'button', label: 'Back to 20 °C start', onClick: e => { e.p.T = EQ.T0; e.reset(); } },
+  ],
+  runLabels: ['▶ Start', '⏸ Pause'],
+  overlays: [{ key: 'particles', label: 'Particles', on: true }, { key: 'rates', label: 'Forward and reverse rates', on: true }, { key: 'eq', label: 'Equation', on: true }],
+  graphs: [{ id: 'x', label: 'Amount of blue form against time' }, { id: 'rates', label: 'Forward and reverse rates' }],
+  keyIdea: `<b>${HT}.</b> In a <b>reversible reaction</b> the products can react to make the reactants again. In a closed system the reaction reaches <b>equilibrium</b> when the forward and reverse reactions happen at the <b>same rate</b>. At equilibrium both reactions are <b>still going on</b>, so the amounts stop changing but nothing has stopped. Changing the temperature moves the position of equilibrium: here, heating makes more of the blue form.`,
+  mistake: `<b>${HT}.</b> “At equilibrium the reaction has stopped.” No: the forward and reverse reactions <b>both carry on</b> at the same rate, so the amounts stay constant. “Equilibrium means equal amounts of reactants and products.” No: the amounts are constant, not necessarily equal.`,
+  assumptions: [
+    'Values are made up to show the method. They are not measured data. Rates are in made-up units.',
+    `The colour change of cobalt chloride is a standard demonstration. Reversible reactions, equilibrium and Le Chatelier’s principle are ${HT}.`,
+    'The forward reaction (pink to blue) is endothermic, so a higher temperature gives more blue. The tube starts at equilibrium at 20 °C.',
+    'Cobalt chloride is harmful: this is normally a teacher demonstration. Follow CLEAPSS guidance.',
+  ],
+  equations: [
+    { sym: '[Co(H₂O)₆]²⁺ + 4Cl⁻ ⇌ [CoCl₄]²⁻ + 6H₂O', words: 'pink ⇌ blue', units: `${HT} · forward reaction is endothermic` },
+    { sym: 'forward rate = reverse rate', words: 'at equilibrium (in a closed system)', units: `${HT} · both rates are greater than zero` },
+  ],
+  eqBar: [`pink ⇌ blue (${HT})`],
+  predict: [
+    { q: `${HT}: The tube is heated. What colour change do you expect?`, a: 'It turns more blue: the forward (endothermic) reaction is favoured, so the position of equilibrium moves towards the blue form.', setup: p => Object.assign(p, { T: 75 }) },
+    { q: `${HT}: The mixture has stopped changing colour. Have the reactions stopped?`, a: 'No. At equilibrium the forward and reverse reactions both continue at the same rate, so the amounts stay constant.', setup: p => Object.assign(p, { T: 60 }) },
+    { q: `${HT}: The tube is cooled in ice. What happens to the colour?`, a: 'It turns pink: the reverse (exothermic) reaction is favoured.', setup: p => Object.assign(p, { T: 5 }) },
+    { q: `${HT}: At equilibrium the forward rate is 9 units. What is the reverse rate?`, a: 'Also 9 units: at equilibrium the two rates are equal.', setup: p => Object.assign(p, { T: 60 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'T', label: 'Temperature', unit: '°C', fmt: v => fx(v, 0) }, { key: 't', label: 'Time', unit: 's', fmt: v => fx(v, 0) },
+      { key: 'blue', label: 'Blue form', unit: '%', fmt: v => fx(v, 0) }, { key: 'colour', label: 'Colour' },
+      { key: 'f', label: 'Forward rate', unit: 'units', fmt: v => fx(v, 1) }, { key: 'r', label: 'Reverse rate', unit: 'units', fmt: v => fx(v, 1) },
+    ],
+    hint: `Rates are in made-up units. When the amounts stop changing, the forward and reverse rates are equal (${HT}).`,
+  },
+  reset() { this.s = { t: 0, x: Chem.eqX(EQ.T0), pts: [[0, Chem.eqX(EQ.T0) * 100, EQ.T0]] }; },
+  step(dt) {
+    const s = this.s, p = this.p, d = dt * EQ.timeScale;
+    s.t = Math.min(EQ.maxTime, s.t + d); s.x = Chem.eqNext(s.x, p.T, d);
+    while (s.pts.length * EQ.sample <= s.t + 1e-9) { const t = s.pts.length * EQ.sample; s.pts.push([t, s.x * 100, p.T]); }
+  },
+  finished() { return this.s.t >= EQ.maxTime; },
+  clock() { return `t = ${fx(this.s.t, 0)} s`; },
+  colourName(x) { return x < 0.25 ? 'pink' : x < 0.45 ? 'pink-purple' : x < 0.65 ? 'purple' : x < 0.85 ? 'blue-purple' : 'blue'; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, x = s.x, ph = App.last / 1000, R = Chem.eqRates(x, p.T), xe = Chem.eqX(p.T);
+    const col = mix('#e589b4', '#2f55d1', clamp(x, 0, 1));
+    // water bath with a test tube and a thermometer
+    const bx = w * 0.05, bw = w * 0.3, by = h * 0.3, bh = h - by - fs * 4;
+    ctx.fillStyle = p.T > 50 ? 'rgba(240,138,93,.45)' : p.T < 20 ? 'rgba(120,170,235,.5)' : 'rgba(158,208,245,.45)'; ctx.fillRect(bx, by + bh * 0.25, bw, bh * 0.75);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by); ctx.stroke();
+    const tx = bx + bw * 0.42, tw = fs * 2.2, ty = by - fs * 1.2;
+    ctx.fillStyle = col; ctx.globalAlpha = 0.9; roundRect(ctx, tx - tw / 2, ty + fs * 1.5, tw, bh * 0.78 - fs * 0.3, tw / 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(tx - tw / 2, ty); ctx.lineTo(tx - tw / 2, ty + bh * 0.9 - fs * 0.5); ctx.arc(tx, ty + bh * 0.9 - fs * 0.5, tw / 2, Math.PI, 0, true); ctx.lineTo(tx + tw / 2, ty); ctx.stroke();
+    const thx = bx + bw * 0.8, th0 = by + bh * 0.9, th1 = by - fs * 0.5;
+    ctx.fillStyle = C.bg; ctx.fillRect(thx - fs * 0.25, th1, fs * 0.5, th0 - th1); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.strokeRect(thx - fs * 0.25, th1, fs * 0.5, th0 - th1);
+    const ty2 = th0 - clamp((p.T - 0) / 90, 0, 1) * (th0 - th1 - fs * 0.5); ctx.fillStyle = C.force; ctx.fillRect(thx - fs * 0.12, ty2, fs * 0.24, th0 - ty2);
+    label(ctx, `${fx(p.T, 0)} °C`, thx, th1 - fs * 0.9, C.force, { fs: fs * 0.95, weight: 800 });
+    label(ctx, `cobalt chloride solution: ${this.colourName(x)}`, bx + bw / 2, by + bh + fs * 1.2, C.ink, { fs: fs * 0.8, weight: 750 });
+    // particles
+    const px = w * 0.4, pw = w - px - fs * 0.6, py = fs * 2.6, pwh = h * 0.38;
+    if (ov.particles) {
+      ctx.strokeStyle = C.line; ctx.lineWidth = 2; ctx.strokeRect(px, py, pw, pwh);
+      const N = 36, nBlue = Math.round(x * N);
+      for (let i = 0; i < N; i++) {
+        const blue = i < nBlue, cx = px + fs * 0.7 + (pw - fs * 1.4) * (0.5 + 0.5 * Math.sin(ph * (0.7 + hash01(i) * 0.9) + i * 2.1)), cy = py + fs * 0.7 + (pwh - fs * 1.4) * (0.5 + 0.5 * Math.cos(ph * (0.6 + hash01(i + 5) * 0.9) + i * 1.3));
+        ctx.fillStyle = blue ? '#2f55d1' : '#e589b4'; ctx.beginPath(); ctx.arc(cx, cy, fs * 0.36, 0, Math.PI * 2); ctx.fill();
+      }
+      label(ctx, 'pink [Co(H₂O)₆]²⁺', px + pw * 0.25, py + pwh + fs * 1.0, '#c0457f', { fs: fs * 0.75, weight: 800 }); label(ctx, 'blue [CoCl₄]²⁻', px + pw * 0.75, py + pwh + fs * 1.0, '#2f55d1', { fs: fs * 0.75, weight: 800 });
+    }
+    if (ov.rates) {
+      const ay = py + pwh + fs * 3.4, mxl = pw * 0.5, sc = mxl / Math.max(12, R.f, R.r, 12);
+      arrow(ctx, px + fs * 0.2, ay, px + fs * 0.2 + Math.max(fs * 0.5, R.f * sc), ay, C.force, { width: 6, label: `forward (pink → blue) ${fx(R.f, 1)}`, lx: px + pw * 0.62, align: 'left', fs: fs * 0.78 });
+      arrow(ctx, px + fs * 0.2 + Math.max(fs * 0.5, R.r * sc), ay + fs * 1.9, px + fs * 0.2, ay + fs * 1.9, C.a, { width: 6, label: `reverse (blue → pink) ${fx(R.r, 1)}`, lx: px + pw * 0.62, align: 'left', fs: fs * 0.78 });
+      const same = Math.abs(R.f - R.r) < 0.06 * Math.max(R.f, R.r, 0.5);
+      label(ctx, same ? 'Equal, and not zero: both reactions are still happening' : x < xe ? 'Forward is faster: more blue forms' : 'Reverse is faster: more pink forms', px + pw / 2, ay + fs * 3.9, same ? C.vel : C.ink, { fs: fs * 0.82, weight: 800 });
+    }
+    label(ctx, `${HT}`, fs * 0.4, fs * 1.0, C.force, { align: 'left', fs: fs * 0.85, weight: 800 });
+    if (ov.eq) label(ctx, '[Co(H₂O)₆]²⁺ + 4Cl⁻ ⇌ [CoCl₄]²⁻ + 6H₂O', w * 0.5, h - fs * 0.8, C.ink, { fs: fs * 0.82, weight: 750 });
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const p = this.p, s = this.s;
+    if (id === 'rates') {
+      const f = [], r = [], pf = [], pr = [];
+      s.pts.forEach(q => { const R = Chem.eqRates(q[1] / 100, q[2]); f.push({ x: q[0], y: R.f, color: C.force }); r.push({ x: q[0], y: R.r, color: C.a }); pf.push([q[0], R.f]); pr.push([q[0], R.r]); });
+      const o = { xLabel: 'Time (s)', yLabel: `Rate (made-up units) · ${HT}`, xMax: EQ.maxTime, yMax: 40, points: f.concat(r), series: [], notes: [] };
+      if (s.t > 1) { o.series.push({ pts: pf, color: C.force, width: 2.5, fit: true, label: 'forward' }, { pts: pr, color: C.a, width: 2.5, fit: true, label: 'reverse' }); o.notes.push({ text: 'The rates become equal, not zero', color: C.ink, fit: true }); } else o.message = 'Start: the two rates are plotted every 3 s';
+      plot(cv, o); return;
+    }
+    const o = { xLabel: 'Time (s)', yLabel: `Blue form (%) · ${HT}`, xMax: EQ.maxTime, yMax: 100, points: s.pts.map(q => ({ x: q[0], y: q[1], color: C.a })), series: [], lines: [], notes: [] };
+    if (s.t > 1) {
+      o.series.push({ pts: s.pts.map(q => [q[0], q[1]]), color: C.a, width: 2.5, fit: true });
+      o.lines.push({ x1: 0, y1: Chem.eqX(p.T) * 100, x2: EQ.maxTime, y2: Chem.eqX(p.T) * 100, color: C.force, dash: [8, 5], fit: true, label: 'equilibrium at this temperature' });
+      o.notes.push({ text: 'Levels off: equilibrium, not stopped', color: C.ink, fit: true });
+    } else o.message = 'Start: the amount of blue form is plotted every 3 s';
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, s = this.s, R = Chem.eqRates(s.x, p.T);
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Temperature', unit: '°C', vals: [fx(p.T, 0)] }, { label: 'Blue form', unit: '%', vals: [fx(s.x * 100, 0)] }, { label: 'Colour', unit: '', vals: [this.colourName(s.x)] },
+      { label: 'Forward rate', unit: 'units', vals: [fx(R.f, 1)] }, { label: 'Reverse rate', unit: 'units', vals: [fx(R.r, 1)] },
+    ] };
+  },
+  record() {
+    const p = this.p, s = this.s, R = Chem.eqRates(s.x, p.T);
+    return [{ T: p.T, t: s.t, blue: s.x * 100, colour: this.colourName(s.x), f: R.f, r: R.r }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   DEMO 5: RUSTING (iron nails in four conditions)
+   --------------------------------------------------------------------- */
+const RUST = { days: 14, timeScale: 1.2, sample: 1 };
+const RUST_TUBES = [
+  { key: 'aw', name: 'Air and water', note: 'tap water, open to the air', k: 0.12 },
+  { key: 'sw', name: 'Salt water and air', note: 'salt water, open to the air', k: 0.12 },
+  { key: 'dry', name: 'Dry air', note: 'air dried by calcium chloride', k: 0.0008 },
+  { key: 'noair', name: 'Water, no air', note: 'boiled water, oil on top', k: 0.0015 },
+];
+Object.assign(Chem, {
+  rustK(tube, salt) { return tube.key === 'sw' ? tube.k * (1 + 0.3 * salt) : tube.k; },
+  rustPct(tube, salt, d) { return 100 * (1 - Math.exp(-Chem.rustK(tube, salt) * d)); },
+  rustWord(pct) { return pct < 5 ? 'no rust' : pct < 25 ? 'slight rust' : pct < 60 ? 'rust patches' : 'heavily rusted'; },
+});
+
+register({
+  id: 'rust', topic: 'Using resources', title: 'Rusting', equationShort: 'iron + oxygen + water → rust',
+  status: 'ready', rp: DEMO_TEXT, rpNum: 105, rpName: 'Iron nails in air, water, salt water and dry air',
+  defaults: { salt: 5 },
+  controls: [{ type: 'slider', key: 'salt', label: 'Salt in the salt water tube', unit: 'g per 100 cm³', min: 0, max: 10, step: 1, dp: 0, reset: true }],
+  runLabels: ['▶ Leave for 14 days', '⏸ Pause'],
+  overlays: [{ key: 'values', label: 'Rust readings', on: true }, { key: 'labels', label: 'What is in each tube', on: true }, { key: 'eq', label: 'Equation', on: true }],
+  graphs: [{ id: 'rust', label: 'Rust against time' }],
+  keyIdea: 'Iron rusts when it is in contact with <b>both oxygen (from the air) and water</b>. Rusting is an oxidation reaction. The nail in dry air and the nail in boiled water with oil on top (no air) do not rust. <b>Salt speeds up rusting</b> but is not needed for it. Rust is hydrated iron(III) oxide.',
+  mistake: '“Iron rusts if it is in air.” No: air alone is not enough. The nail in <b>dry air</b> does not rust, because there is no water. The nail in <b>boiled water with oil</b> does not rust, because there is no oxygen. Both <b>air (oxygen) and water</b> are needed.',
+  assumptions: [
+    'Values are made up to show the method. They are not measured data. Rust amounts and rates are invented to show the pattern.',
+    'Four tubes with the same size of iron nail are left for 14 days at room temperature. Rust is given as the percentage of the nail surface that is covered.',
+    'Dry air uses calcium chloride to absorb water. Boiling the water removes dissolved oxygen, and the layer of oil stops more air dissolving.',
+    'The rate of rusting in the salt water tube rises with the amount of salt. The other tubes are not changed by the slider.',
+  ],
+  equations: [
+    { sym: 'iron + oxygen + water → hydrated iron(III) oxide', words: 'rusting', units: 'iron is oxidised' },
+    { sym: '4Fe + 3O₂ + 6H₂O → 4Fe(OH)₃', words: 'balanced equation (one form of rust)', units: '' },
+  ],
+  eqBar: ['iron + oxygen + water → rust'],
+  predict: [
+    { q: 'An iron nail is left in dry air. Will it rust?', a: 'No: it needs water as well as oxygen.', setup: p => Object.assign(p, { salt: 5 }) },
+    { q: 'An iron nail is in boiled water with a layer of oil on top. Will it rust?', a: 'Hardly at all: there is no oxygen (the boiling and the oil keep air out), so it cannot rust.', setup: p => Object.assign(p, { salt: 5 }) },
+    { q: 'Which rusts faster: a nail in tap water or a nail in salt water?', a: 'The nail in salt water. Salt speeds up rusting, but it is not needed for rusting.', setup: p => Object.assign(p, { salt: 8 }) },
+    { q: 'What two things must be present for iron to rust?', a: 'Oxygen (from the air) and water.', setup: p => Object.assign(p, { salt: 5 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'tube', label: 'Tube' }, { key: 'cond', label: 'Conditions' }, { key: 'days', label: 'Time', unit: 'days', fmt: v => fx(v, 0) },
+      { key: 'pct', label: 'Surface rusted', unit: '%', fmt: v => fx(v, 0) }, { key: 'obs', label: 'Observation' },
+    ],
+    hint: 'Record after several days. Percentages are to the nearest 1%. Compare all four tubes: the one with air and water, and the one with salt, rust most.',
+  },
+  reset() { this.s = { t: 0, pts: [[0, 0, 0, 0, 0]] }; },
+  step(dt) { const s = this.s, p = this.p; s.t = Math.min(RUST.days, s.t + dt * RUST.timeScale); while (s.pts.length * RUST.sample <= s.t + 1e-9) { const d = s.pts.length * RUST.sample; s.pts.push([d, ...RUST_TUBES.map(tb => Chem.rustPct(tb, p.salt, d))]); } },
+  finished() { return this.s.t >= RUST.days; },
+  clock() { return `day ${fx(this.s.t, 1)}`; },
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, s = this.s, ov = this.ov, fs = App.fs, n = RUST_TUBES.length;
+    const slot = w / n, tw = Math.min(slot * 0.42, fs * 3.4), top = fs * 3.4, bot = h - fs * 6.6, th = bot - top;
+    RUST_TUBES.forEach((tb, i) => {
+      const cx = slot * (i + 0.5), pct = Chem.rustPct(tb, p.salt, s.t) / 100, mid = (top + bot) / 2;
+      // tube
+      const liquid = tb.key === 'dry' ? null : tb.key === 'sw' ? 'rgba(160,205,235,.6)' : 'rgba(190,225,245,.55)';
+      if (liquid) { ctx.fillStyle = liquid; ctx.fillRect(cx - tw / 2, tb.key === 'noair' ? top + th * 0.08 : top + th * 0.42, tw, th * (tb.key === 'noair' ? 0.92 : 0.58) - tw / 2); ctx.beginPath(); ctx.arc(cx, bot - tw / 2, tw / 2, 0, Math.PI); ctx.fill(); }
+      if (tb.key === 'noair') { ctx.fillStyle = 'rgba(232,200,90,.9)'; ctx.fillRect(cx - tw / 2, top + th * 0.08, tw, th * 0.1); }
+      if (tb.key === 'dry') { ctx.fillStyle = '#eceff3'; ctx.fillRect(cx - tw * 0.38, bot - tw / 2 - fs * 0.7, tw * 0.76, fs * 0.7); ctx.fillStyle = '#e6d9bd'; ctx.fillRect(cx - tw / 2, top - fs * 0.3, tw, fs * 0.9); }
+      if (pct > 0.02 && liquid) { ctx.fillStyle = `rgba(190,95,40,${clamp(pct * 0.5, 0, 0.45)})`; ctx.fillRect(cx - tw / 2, top + th * 0.42, tw, th * 0.58 - tw / 2); }
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - tw / 2, top); ctx.lineTo(cx - tw / 2, bot - tw / 2); ctx.arc(cx, bot - tw / 2, tw / 2, Math.PI, 0, true); ctx.lineTo(cx + tw / 2, top); ctx.stroke();
+      // the nail
+      const nx1 = cx - tw * 0.22, ny1 = top + th * 0.12, nx2 = cx + tw * 0.1, ny2 = bot - tw * 0.8;
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#6b7380'; ctx.lineWidth = fs * 0.5; line(ctx, nx1, ny1, nx2, ny2);
+      if (pct > 0.01) { ctx.strokeStyle = `rgba(176,84,36,${0.35 + 0.65 * Math.min(1, pct * 1.5)})`; ctx.lineWidth = fs * 0.62; const len = Math.min(1, pct * 1.05); line(ctx, nx2, ny2, nx2 + (nx1 - nx2) * len, ny2 + (ny1 - ny2) * len); }
+      ctx.lineCap = 'butt'; ctx.fillStyle = '#6b7380'; ctx.beginPath(); ctx.arc(nx1, ny1, fs * 0.45, 0, Math.PI * 2); ctx.fill();
+      if (tb.key === 'noair') { ctx.fillStyle = '#6b4a2b'; ctx.fillRect(cx - tw / 2 - fs * 0.15, top - fs * 0.5, tw + fs * 0.3, fs * 0.8); }
+      // labels
+      if (ov.labels) { label(ctx, tb.name, cx, bot + fs * 1.0, C.ink, { fs: fs * 0.78, weight: 800 }); wrapText(ctx, tb.note, cx - slot * 0.42, bot + fs * 2.4, slot * 0.84, C.muted, fs * 0.68, { weight: 600 }); }
+      if (ov.values) { const pc = Chem.rustPct(tb, p.salt, s.t); label(ctx, `${fx(pc, 0)}% rusted`, cx, top - fs * 1.2, pc >= 5 ? C.force : C.vel, { fs: fs * 0.85, weight: 800 }); label(ctx, Chem.rustWord(pc), cx, bot + fs * 4.1, pc >= 5 ? C.force : C.vel, { fs: fs * 0.78, weight: 750 }); }
+    });
+    label(ctx, `day ${fx(s.t, 1)} of ${RUST.days}`, fs * 0.4, fs * 1.0, C.accent, { align: 'left', fs: fs * 0.95, weight: 800 });
+    if (ov.eq) label(ctx, 'iron + oxygen + water → rust (hydrated iron(III) oxide)', w / 2, h - fs * 0.8, C.ink, { fs: fs * 0.82, weight: 750 });
+    modelNote(ctx, w, C);
+  },
+  drawGraph(cv, id, C) {
+    const p = this.p, s = this.s, cols = [C.a, C.force, C.vel, C.b];
+    const o = { xLabel: 'Time (days)', yLabel: 'Surface rusted (%)', xMax: RUST.days, yMax: 100, points: [], series: [], notes: [], notesRight: true };
+    s.pts.forEach(q => RUST_TUBES.forEach((tb, i) => o.points.push({ x: q[0], y: q[i + 1], color: cols[i] })));
+    if (s.t >= 1) RUST_TUBES.forEach((tb, i) => { const c = []; for (let k = 0; k <= 80; k++) { const d = s.t * k / 80; c.push([d, Chem.rustPct(tb, p.salt, d)]); } o.series.push({ pts: c, color: cols[i], width: 2.5, fit: true, label: tb.name }); });
+    else o.message = 'Leave the nails: rust is plotted every day';
+    plot(cv, o);
+  },
+  readouts() {
+    const p = this.p, s = this.s;
+    return { cols: [{ name: '', cls: 'A' }], rows: RUST_TUBES.map(tb => ({ label: tb.name, unit: '% rusted', vals: [fx(Chem.rustPct(tb, p.salt, s.t), 0)] })) };
+  },
+  record() {
+    const p = this.p, s = this.s;
+    if (s.t < 1) return 'Leave the nails for at least a day first';
+    return RUST_TUBES.map(tb => { const pc = Chem.rustPct(tb, p.salt, s.t); return { tube: tb.name, cond: tb.note, days: s.t, pct: pc, obs: Chem.rustWord(pc) }; });
+  },
+});
+
 // Home order and numbering follow the AQA practical numbers (a stable sort keeps the two RP5 methods in order).
 EXPERIMENTS.sort((a, b) => a.rpNum - b.rpNum);
 
@@ -2343,6 +2988,142 @@ EXPERIMENTS.sort((a, b) => a.rpNum - b.rpNum);
    ===================================================================== */
 const SAFETY = 'Teachers must follow the school’s risk assessment and CLEAPSS guidance before this practical. Students: wear eye protection and follow your teacher’s instructions. ';
 const WORKSHEETS = {
+  massc: {
+    aim: 'Investigate whether the total mass changes when a reaction makes a gas, in a sealed flask and in an open flask.',
+    safety: SAFETY + 'Hydrochloric acid is an irritant. Never seal a flask that is making gas unless it is designed to take the pressure (use a pressure-release stopper or a balloon). Do not point the flask at anyone.',
+    method: [
+      'Put about 50 cm³ of dilute hydrochloric acid in a conical flask and place it on a balance.',
+      'Weigh out some marble chips (calcium carbonate) on a small tube or paper in the flask, without letting them touch the acid yet.',
+      'Record the mass of the flask and everything in it before the reaction.',
+      'Add the marble chips. For the sealed version fit the stopper or balloon straight away; for the open version leave the neck open.',
+      'Watch the balance until the fizzing stops. Record the mass after the reaction.',
+      'Repeat with the other kind of flask and calculate the change in mass each time.',
+    ],
+    variables: { independent: ['flask: sealed or open', '—'], dependent: ['mass after the reaction (change in mass)', 'g'],
+      control: [['mass of marble chips', 'g'], ['volume and concentration of acid', 'cm³, mol/dm³'], ['same flask and balance', '—']] },
+    formula: { lines: [['total mass of reactants = total mass of ___', 'products'], ['In an open flask the balance reading ___ because gas escapes.', 'falls'], ['change in mass = mass ___ − mass before', 'after']],
+      symbols: [['m', 'mass', 'gram (g)']] },
+    assumptions: ['The acid is in excess, so all the marble reacts.', 'The balance reads to 0.01 g.', 'No gas leaks from the sealed flask.'],
+    results: { cols: ['Flask (sealed / open)', 'Mass before (g)', 'Mass after (g)', 'Change in mass (g)'], rows: 4 },
+    graph: { x: 'Time (s)', y: 'Balance reading (g)', hint: 'Plot the balance reading against time for each flask on the same axes. Label each line.', expect: 'Sealed flask: a flat line. Open flask: the reading falls and then levels off. The fall equals the mass of carbon dioxide that escaped.' },
+    predict: { q: 'Will the balance reading change in the sealed flask? Explain.', a: 'No. Nothing can escape, so the total mass stays the same.' },
+    graphQs: [
+      { q: 'Describe the line for the sealed flask.', a: 'A horizontal line: the mass does not change.' },
+      { q: 'How much did the reading fall in the open flask? Read it from your graph.', a: 'The difference between the start and the level part: it is the mass of the gas that escaped.' },
+      { q: 'Why does the open-flask line level off?', a: 'The reaction has finished, so no more gas is made or escapes.' },
+    ],
+    worked: { q: 'An open flask and its contents have a mass of 151.50 g before the reaction and 150.90 g after. Calculate the mass of gas that escaped.', steps: ['The total mass is conserved, so the loss in the balance reading is the mass of the escaped gas', 'mass of gas = mass before − mass after'], blank: 'Calculate: mass of gas = ___ g', answer: '151.50 − 150.90 = 0.60 g' },
+    mistakeQ: { options: ['Mass is destroyed when a gas is made in an open flask.', 'The balance reading falls in an open flask because the gas has left the flask, but the total mass is conserved.', 'The mass of the products is less than the mass of the reactants.', 'A sealed flask loses mass because the gas is hidden inside.'], answer: 1, why: 'The gas still has mass. In an open flask it escapes into the air, so the balance does not weigh it. In a sealed flask nothing escapes and the reading stays the same.' },
+    evaluation: { uncertainty: 'The balance reading may drift and the flask can lose a little acid spray. The balance reads to 0.01 g.', anomalous: 'A reading that changes in a sealed flask suggests a leak or a loose stopper. Check the seal and repeat.', improvement: 'Use a cotton wool plug in the open flask to stop spray, use a balance that reads to 0.001 g and repeat for a mean.' },
+  },
+  ionic: {
+    aim: 'Show how a sodium atom and a chlorine atom form ions by electron transfer, and how ions form a lattice.',
+    safety: SAFETY + 'This is a modelling activity on paper or screen. If a real experiment with sodium chloride crystals is added, wear eye protection.',
+    method: [
+      'Draw the electron arrangement of a sodium atom (2,8,1) and a chlorine atom (2,8,7).',
+      'Show the outer electron of sodium moving to the chlorine atom with an arrow.',
+      'Draw the two ions with their new electron arrangements and charges in square brackets.',
+      'On the screen, switch to the lattice view and count the Na⁺ and Cl⁻ ions in a slice of different sizes.',
+      'Write the ratio of Na⁺ to Cl⁻ ions and use it to give the formula.',
+    ],
+    variables: { independent: ['size of the lattice slice (ions along each edge)', '—'], dependent: ['number of Na⁺ and Cl⁻ ions', '—'],
+      control: [['the compound (sodium chloride)', '—'], ['2-D slice of the lattice', '—']] },
+    formula: { lines: [['Sodium atom (2,8,1) loses 1 electron → ___ ion', 'Na⁺ (2,8)'], ['Chlorine atom (2,8,7) ___ 1 electron → Cl⁻', 'gains'], ['In sodium chloride the ratio Na⁺ : Cl⁻ is ___', '1 : 1']],
+      symbols: [['Na⁺', 'sodium ion', 'charge 1+'], ['Cl⁻', 'chloride ion', 'charge 1−']] },
+    assumptions: ['Only the outer-shell electron transfer is shown.', 'The lattice is drawn as a flat slice.', 'Ion sizes are not to scale.'],
+    results: { cols: ['Particle', 'Protons', 'Electrons', 'Charge', 'Electron arrangement'], rows: 5 },
+    graph: { x: 'Ions along each edge of the lattice', y: 'Number of ions', hint: 'For each lattice size plot the number of Na⁺ ions and the number of Cl⁻ ions on the same axes.', expect: 'The two lines lie on top of each other: the numbers are always equal, a 1 : 1 ratio.' },
+    predict: { q: 'Is sodium chloride made of separate NaCl molecules?', a: 'No. It is a giant lattice of Na⁺ and Cl⁻ ions.' },
+    graphQs: [
+      { q: 'What do you notice about the two sets of points?', a: 'They are the same: there are equal numbers of Na⁺ and Cl⁻ ions.' },
+      { q: 'What does this tell you about the formula?', a: 'The ratio is 1 : 1, so the formula is NaCl.' },
+      { q: 'Predict the number of each ion in a 10 × 10 slice.', a: '50 Na⁺ and 50 Cl⁻.' },
+    ],
+    worked: { q: 'A sodium atom has 11 protons and 11 electrons. It loses one electron. What is its charge?', steps: ['Protons = 11 (positive), electrons = 10 (negative)', 'charge = protons − electrons'], blank: 'Calculate and give the sign: charge = ___', answer: '+1 (the ion is Na⁺)' },
+    mistakeQ: { options: ['Sodium chloride is made of NaCl molecules.', 'Sodium chloride is a giant lattice of oppositely charged ions in the ratio 1 : 1.', 'Sodium gains an electron to form Na⁺.', 'The ions in the lattice are not attracted to each other.'], answer: 1, why: 'Ionic compounds are giant lattices. The formula shows only the ratio of ions. Sodium loses an electron to form Na⁺, and the oppositely charged ions attract each other.' },
+    evaluation: { uncertainty: 'The diagram is simplified: shells are drawn as circles and sizes are not to scale.', anomalous: 'A count that does not give a 1 : 1 ratio, for example a slice with an odd number of ions along each edge. Check the slice.', improvement: 'Use a 3-D model of the lattice, or a ball-and-stick kit, to show each ion surrounded by six neighbours.' },
+  },
+  group1: {
+    aim: 'Compare how lithium, sodium and potassium react with water and find the pattern down the group.',
+    safety: SAFETY + 'Group 1 metals are corrosive and react violently with water. Use tiny pieces (rice-grain size) behind a safety screen. This is normally a teacher demonstration. Potassium is especially dangerous. The solutions made are alkaline.',
+    method: [
+      'The teacher half-fills a trough with water and adds a few drops of universal indicator.',
+      'A very small piece of lithium is dropped in. Observe what happens, the speed of reaction and the colour of the indicator.',
+      'Repeat with sodium and then potassium, using fresh water and a safety screen.',
+      'Record the observations and the time for each piece to react completely.',
+      'Write the word equation for each reaction.',
+    ],
+    variables: { independent: ['the metal (lithium, sodium or potassium)', '—'], dependent: ['time for the metal to react completely', 's'],
+      control: [['mass of the metal piece', 'g'], ['volume and temperature of the water', 'cm³, °C'], ['amount of indicator', 'drops']] },
+    formula: { lines: [['metal + water → metal ___ + hydrogen', 'hydroxide'], ['sodium + water → sodium ___ + hydrogen', 'hydroxide'], ['The reaction gets ___ down the group.', 'faster']],
+      symbols: [['M', 'a Group 1 metal', '—'], ['t', 'time to react', 'second (s)']] },
+    assumptions: ['The pieces are the same mass.', 'The water is at the same temperature each time.', 'The times are approximate.'],
+    results: { cols: ['Metal', 'What you see', 'Indicator colour', 'Time to react (s)'], rows: 4 },
+    graph: { x: 'Time (s)', y: 'Hydrogen made (cm³)', hint: 'Plot hydrogen made against time for each metal on the same axes and draw a curve for each.', expect: 'Each curve rises quickly and levels off. The potassium curve is steepest, then sodium, then lithium.' },
+    predict: { q: 'Which of the three metals will react most vigorously with water?', a: 'Potassium.' },
+    graphQs: [
+      { q: 'Which curve is steepest at the start? What does this tell you?', a: 'Potassium: it reacts fastest.' },
+      { q: 'Why does each curve level off?', a: 'The metal has all reacted, so no more hydrogen is made.' },
+      { q: 'Put the three metals in order of reactivity using your graph.', a: 'Potassium (most), sodium, lithium (least).' },
+    ],
+    worked: { q: '24 cm³ of hydrogen is made in 8 s in the first part of a reaction. Calculate the mean rate.', steps: ['rate = volume ÷ time', 'Substitute: rate = 24 ÷ 8'], blank: 'Calculate and give the unit: rate = ___', answer: '3 cm³/s' },
+    mistakeQ: { options: ['All metals react with water in the same way.', 'Lithium, sodium and potassium react with water and the reaction gets faster down the group.', 'Copper reacts with cold water like sodium does.', 'The reactions make an acidic solution.'], answer: 1, why: 'Metals differ in reactivity. In Group 1 the reaction is faster for sodium than lithium, and faster for potassium than sodium. Copper does not react with cold water. The solution made is alkaline.' },
+    evaluation: { uncertainty: 'It is hard to time when the piece has completely gone, and pieces are not exactly the same size.', anomalous: 'A time that does not fit the pattern, perhaps because the piece was bigger or stuck to the side. Repeat with a fresh piece.', improvement: 'Use pieces of equal mass, record with a video, and measure the hydrogen with a gas syringe (teacher only).' },
+  },
+  equilibrium: {
+    aim: `Observe how the position of equilibrium in a reversible reaction changes with temperature (${HT}).`,
+    safety: SAFETY + 'Cobalt chloride solution is harmful and may cause skin sensitisation. Hot water baths can scald. This is normally a teacher demonstration.',
+    method: [
+      'Put some pink cobalt chloride solution in a test tube.',
+      'Place the tube in a beaker of water at room temperature and record the colour.',
+      'Heat the water bath to about 60 °C and record the colour of the solution as it changes.',
+      'Cool the tube in iced water and record the colour.',
+      'Reheat the tube to show that the change can be reversed.',
+    ],
+    variables: { independent: ['temperature of the water bath', '°C'], dependent: ['colour of the solution (amount of blue form)', 'description or %'],
+      control: [['volume and concentration of cobalt chloride solution', 'cm³, mol/dm³'], ['the same tube', '—']] },
+    formula: { lines: [['A reversible reaction can go in the ___ direction and in the reverse direction.', 'forward'], ['At equilibrium the forward and reverse reactions happen at the ___ rate.', 'same'], ['At equilibrium the reactions have ___ stopped.', 'not']],
+      symbols: [['⇌', 'reversible reaction', '—']], tag: HT },
+    assumptions: ['The mixture is in a closed system.', 'The tube is left long enough for equilibrium to be reached each time.', 'The forward reaction is endothermic.'],
+    results: { cols: ['Temperature (°C)', 'Colour', 'More pink or more blue?'], rows: 5 },
+    graph: { x: 'Time (s)', y: 'Amount of blue form (%)', hint: 'Plot the amount of blue form against time and draw a smooth curve. Show where it levels off.', expect: 'The curve rises and levels off at a constant value when equilibrium is reached.' },
+    predict: { q: 'The tube is heated. What colour will it turn?', a: 'More blue: heating favours the forward (endothermic) reaction.' },
+    graphQs: [
+      { q: 'Describe the shape of the graph.', a: 'It rises quickly at first, then levels off.', tag: HT },
+      { q: 'What does the flat part show about the amounts of pink and blue forms?', a: 'They are constant: equilibrium has been reached.', tag: HT },
+      { q: 'Does a flat graph mean the reaction has stopped? Explain.', a: 'No: the forward and reverse reactions are both still happening at the same rate.', tag: HT },
+    ],
+    worked: { tag: HT, q: 'At equilibrium the rate of the forward reaction is 9 units. What is the rate of the reverse reaction?', steps: ['At equilibrium the forward and reverse rates are equal', 'reverse rate = forward rate'], blank: 'Write the reverse rate: ___ units', answer: '9 units (and it is not zero)' },
+    mistakeQ: { options: ['At equilibrium the reaction has stopped.', 'At equilibrium the forward and reverse reactions both continue at the same rate.', 'At equilibrium there are always equal amounts of reactants and products.', 'Changing the temperature has no effect on a reversible reaction.'], answer: 1, why: 'The amounts stay constant because the two reactions go at the same rate, not because they have stopped. The amounts need not be equal, and temperature can move the position of equilibrium.' },
+    evaluation: { uncertainty: 'Judging colour by eye is subjective, and the temperature of the tube may lag behind the bath.', anomalous: 'A colour that does not match the temperature, because equilibrium was not reached. Wait longer and repeat.', improvement: 'Use a colorimeter to measure the colour, and a thermometer in the tube itself.' },
+  },
+  rust: {
+    aim: 'Investigate which conditions are needed for iron to rust.',
+    safety: SAFETY + 'Calcium chloride is an irritant. Oil and glass tubes: take care. Do not use nails with sharp points near anyone.',
+    method: [
+      'Clean four iron nails with sandpaper and put one in each of four test tubes.',
+      'Tube 1: add tap water to half cover the nail. Tube 2: add salt water to half cover the nail.',
+      'Tube 3: put a little calcium chloride (a drying agent) in the bottom, cover with cotton wool and add a nail above it, then stopper the tube.',
+      'Tube 4: fill with boiled water so no air is dissolved, add the nail and pour a layer of oil on top.',
+      'Leave all four tubes for several days and record how much rust forms on each nail each day.',
+    ],
+    variables: { independent: ['the conditions in the tube (air and water, salt water, dry air, no air)', '—'], dependent: ['amount of rust on the nail', '% or description'],
+      control: [['size and type of nail', '—'], ['time left', 'days'], ['temperature', '°C']] },
+    formula: { lines: [['iron + ___ + water → rust', 'oxygen'], ['Rusting needs both ___ and water.', 'oxygen'], ['Salt ___ up rusting.', 'speeds']],
+      symbols: [] },
+    assumptions: ['The nails are all the same.', 'The temperature is the same for all tubes.', 'Rust is judged by eye.'],
+    results: { cols: ['Tube and conditions', 'Day 1', 'Day 4', 'Day 7', 'Day 14'], rows: 4 },
+    graph: { x: 'Time (days)', y: 'Surface rusted (%)', hint: 'Plot the amount of rust against time for each tube on the same axes. Use a different line for each tube.', expect: 'The air and water line rises steadily; the salt water line rises faster; the dry air and no-air lines stay close to zero.' },
+    predict: { q: 'Will a nail in dry air rust? Explain.', a: 'No. Water is needed as well as oxygen.' },
+    graphQs: [
+      { q: 'Which tubes show no rust? Why?', a: 'The dry air tube (no water) and the boiled water with oil tube (no oxygen).' },
+      { q: 'Which line is steepest? What does this tell you?', a: 'The salt water tube: salt speeds up rusting.' },
+      { q: 'What two things are needed for rusting?', a: 'Oxygen (air) and water.' },
+    ],
+    worked: { q: 'After 7 days, 36% of the surface of a nail in tube 1 has rusted and 72% of a nail in the salt water tube. How many times more rust is there in the salt water tube?', steps: ['Compare the two percentages', 'ratio = rust in salt water ÷ rust in tap water'], blank: 'Calculate: ratio = ___', answer: '72 ÷ 36 = 2 times as much' },
+    mistakeQ: { options: ['Iron rusts if it is in air.', 'Iron rusts only if both oxygen and water are present.', 'Salt is needed for iron to rust.', 'Iron rusts in a vacuum.'], answer: 1, why: 'Dry air does not rust iron because there is no water. Boiled water with oil does not rust it because there is no oxygen. Salt only speeds rusting up.' },
+    evaluation: { uncertainty: 'Judging how much rust there is by eye is subjective; nails may not be the same size.', anomalous: 'Rust on the dry-air nail suggests the tube was not dry or not sealed. Dry the tube again and repeat.', improvement: 'Weigh the nails before and after, use identical nails, and repeat each tube three times.' },
+  },
   salts: {
     aim: 'Prepare a pure, dry sample of copper sulfate crystals from copper(II) oxide and dilute sulfuric acid.',
     safety: SAFETY + 'Dilute sulfuric acid is an irritant and copper compounds are harmful: dispose of waste as instructed. Stop heating before the basin is dry, because hot salt can spit.',
@@ -2696,6 +3477,8 @@ function badgeHTML(e) {
 // The strip under the header: who the practical is for, the tier placeholder, the model note and the safety box.
 function metaStripHTML(e) {
   const chem = e.scope === SCOPE_CHEM;
+  if (!isRP(e)) return `<div class="metastrip"><span class="badge demo">${DEMO_TEXT}</span><span class="badge none">${DEMO_NOTE}</span>${e.higher ? `<span class="badge higher">${HT}</span>` : ''}
+    <span class="note">${esc(MODEL_NOTE_LONG)}</span><span class="safebox">⚠ Safety: ${esc(SAFETY_SHORT)}</span></div>`;
   return `<div class="metastrip"><span class="badge ${chem ? 'chem' : ''}">${esc(e.scope)}</span><span class="badge none">${esc(TIER_TEXT)}</span>
     <span class="note">${esc(MODEL_NOTE_LONG)}</span><span class="safebox">⚠ Safety: ${esc(SAFETY_SHORT)}</span></div>`;
 }function equationsHTML(e) {
@@ -2726,24 +3509,46 @@ function toggleSide(id) {
 }
 
 /* ---------- home screen ---------- */
+/* ---------- "Show required practicals only" toggle (kept for this browser tab's session only) ---------- */
+const RPONLY_KEY = 'chemistryDemos.rpOnly.session';
+App.rpOnly = (() => { try { return sessionStorage.getItem(RPONLY_KEY) === '1'; } catch (err) { return false; } })();
+const rpNumOf = e => +((/\d+/.exec(e.rp) || [0])[0]);
+function homeCounts() {
+  const all = App.exps.filter(e => !e.hidden), rps = all.filter(isRP);
+  return { total: all.length, shown: App.rpOnly ? rps.length : all.length, rps: rps.length, practicals: new Set(rps.map(rpNumOf)).size };
+}
+function rpBarHTML() {
+  const c = homeCounts();
+  return `<div class="rpbar"><label class="rptoggle"><input type="checkbox" id="rpOnly"${App.rpOnly ? ' checked' : ''}> Show required practicals only</label>
+    <span class="rpcount" id="rpCount" role="status">${App.rpOnly ? `Showing ${c.shown} of ${c.total}` : `Showing all ${c.total}`} · ${c.practicals} required practicals</span></div>`;
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'rpOnly') return;
+  App.rpOnly = ev.target.checked;
+  try { sessionStorage.setItem(RPONLY_KEY, App.rpOnly ? '1' : '0'); } catch (err) { /* storage blocked: the choice lasts until the page is reloaded */ }
+  renderHome();
+  const cb = document.getElementById('rpOnly'); if (cb) cb.focus();
+});
 function renderHome() {
   App.cur = null; App.running = false;
-  // one tile per required practical, in RP order inside each topic (RP5's two methods share one tile)
-  const shown = App.exps.filter(e => !e.hidden);
+  // one tile per experiment, in RP order inside each topic (RP5's two methods share one tile)
+  const shown = App.exps.filter(e => !e.hidden && (!App.rpOnly || isRP(e)));
   $('#app').innerHTML = `
-    <header class="bar"><a class="btn home-link" href="index.html">← All subjects</a><h1>GCSE Chemistry Demos <small>AQA 8462 · ${shown.length} required practicals</small></h1><span class="spacer"></span>${toolsHTML()}</header>
+    <header class="bar"><a class="btn home-link" href="index.html">← All subjects</a><h1>GCSE Chemistry Demos <small>AQA 8462 · ${homeCounts().practicals} required practicals</small></h1><span class="spacer"></span>${toolsHTML()}</header>
     <main class="home">
-      <p class="intro">Choose a required practical. Keyboard: <b>Space</b> start / pause · <b>S</b> step · <b>R</b> reset · <b>P</b> predict · <b>Esc</b> close pop-up or leave full screen.</p>
+      ${rpBarHTML()}
+      <p class="intro">Choose an experiment. Keyboard: <b>Space</b> start / pause · <b>S</b> step · <b>R</b> reset · <b>P</b> predict · <b>Esc</b> close pop-up or leave full screen.</p>
       ${TOPICS.map(t => {
         const list = shown.filter(e => e.topic === t);
-        if (!list.length) return '';
+        if (!App.exps.some(e => !e.hidden && e.topic === t)) return '';
+        if (!list.length) return `<section class="topic"><h2>${esc(t)}</h2><p class="rpnone">No required practicals in this topic.</p></section>`;
         return `<section class="topic"><h2>${esc(t)}</h2><div class="tiles">${list.map(e => `
           <button class="tile ${e.status}" data-open="${e.id}">
-            <span class="tile-num">${esc(e.rp)} · ${esc(e.scope)}</span>
+            <span class="tile-num">${isRP(e) ? `${esc(e.rp)} · ${esc(e.scope)}` : `${DEMO_TEXT}${e.higher ? ' · ' + HT : ''}`}</span>
             <span class="tile-title">${esc(e.tile ? e.tile.title : e.title)}</span>
             <span class="tile-eq">${esc(e.tile ? e.tile.eq : e.equationShort)}</span>
             <span class="small">${esc(e.tile && e.tile.note ? e.tile.note : e.rpName)}</span>
-            <span class="tile-foot"><span class="status ${e.status}">${e.status === 'ready' ? 'Ready' : 'Coming soon'}</span><span class="small">${esc(TIER_TEXT)}</span></span>
+            <span class="tile-foot"><span class="status ${e.status}">${e.status === 'ready' ? 'Ready' : 'Coming soon'}</span><span class="small">${esc(isRP(e) ? TIER_TEXT : DEMO_NOTE)}</span></span>
           </button>`).join('')}</div></section>`;
       }).join('')}
     </main>`;
@@ -2776,7 +3581,7 @@ function openExp(id) {
   $('#app').innerHTML = `
     <header class="bar">
       <button class="btn" data-act="home">⌂ Home</button>
-      <h1>${esc(e.rp)} ${esc(e.title)} <span class="eqchip">${esc(e.equationShort)}</span></h1>
+      <h1>${isRP(e) ? esc(e.rp) + ' ' : ''}${esc(e.title)} <span class="eqchip">${esc(e.equationShort)}</span></h1>
       <span class="spacer"></span><button class="btn" data-act="worksheet" title="Print a student worksheet">🖨 <span class="lbl">Print worksheet</span><span class="lbl-short">Worksheet</span></button>${toolsHTML()}
     </header>
     ${metaStripHTML(e)}
@@ -3095,6 +3900,7 @@ const WS_GAP = 4.5;                                 // mm between sections
 // '___' in worksheet text becomes a gap to write in.
 const blanks = s => esc(s).replace(/_{3,}/g, '<span class="blank"></span>');
 function rpLine(e) {
+  if (!isRP(e)) return `<b>${DEMO_TEXT}</b> · ${DEMO_NOTE}${e.higher ? ` · <span class="ws-tag">${HT}</span>` : ''}`;
   return `Required practical ${esc(e.rp)}: ${esc(e.rpName)} · ${esc(e.scope)} · <span class="ws-ph">${esc(TIER_TEXT)}</span>`;
 }
 
@@ -3577,10 +4383,10 @@ function runSelfTest() {
   lines.push('--- Labels and numbering ---');
   {
     const want = { salts: 'RP1', titration: 'RP2', electrolysis: 'RP3', temp: 'RP4', cross: 'RP5', syringe: 'RP5', chromatography: 'RP6', ions: 'RP7', water: 'RP8' };
-    for (const e of EXPERIMENTS) yes(`${e.id}: practical number ${want[e.id]}`, e.rp === want[e.id]);
-    yes('Eight required practicals on the home screen', new Set(EXPERIMENTS.filter(e => !e.hidden).map(e => e.rp)).size === 8 && EXPERIMENTS.filter(e => !e.hidden).length === 8);
-    yes('RP2 and RP7 are Chemistry only', EXPERIMENTS.filter(e => e.scope === SCOPE_CHEM).map(e => e.rp).sort().join() === 'RP2,RP7');
-    yes('The others are Combined Science and Chemistry', EXPERIMENTS.filter(e => e.scope !== SCOPE_CHEM).every(e => e.scope === SCOPE_BOTH));
+    for (const e of EXPERIMENTS.filter(isRP)) yes(`${e.id}: practical number ${want[e.id]}`, e.rp === want[e.id]);
+    yes('Eight required practicals on the home screen', new Set(EXPERIMENTS.filter(e => !e.hidden && isRP(e)).map(e => e.rp)).size === 8 && EXPERIMENTS.filter(e => !e.hidden && isRP(e)).length === 8);
+    yes('RP2 and RP7 are Chemistry only', EXPERIMENTS.filter(e => isRP(e) && e.scope === SCOPE_CHEM).map(e => e.rp).sort().join() === 'RP2,RP7');
+    yes('The others are Combined Science and Chemistry', EXPERIMENTS.filter(e => isRP(e) && e.scope !== SCOPE_CHEM).every(e => e.scope === SCOPE_BOTH));
     yes('Tier placeholder text', TIER_TEXT === 'Tier: to confirm against AQA 8462');
   }
 

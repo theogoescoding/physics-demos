@@ -115,6 +115,13 @@ a.btn.home-link { display: inline-flex; align-items: center; text-decoration: no
 .home .intro { font-size: 1.1rem; color: var(--muted); margin: .2rem 0 1rem; }
 .topic { margin-bottom: 1.4rem; }
 .topic h2 { font-size: 1.35rem; margin-bottom: .6rem; padding-bottom: .2rem; border-bottom: 3px solid var(--line); }
+.rpbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; margin: 0 0 1rem; }
+.rptoggle { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.05rem; cursor: pointer; padding: .4rem .9rem; border: 3px solid var(--line); border-radius: .7rem; background: var(--panel); }
+.rptoggle input { width: 1.35rem; height: 1.35rem; accent-color: var(--accent); cursor: pointer; }
+.rptoggle:has(input:checked) { border-color: var(--accent); }
+.rpcount { font-weight: 700; color: var(--muted); }
+.rpnone { color: var(--muted); font-style: italic; margin: 0 0 .4rem; }
+.badge.demo { background: var(--panel2); color: var(--ink); border: 2px solid var(--accent); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .9rem; }
 .tile { text-align: left; display: flex; flex-direction: column; gap: .35rem; padding: 1rem 1.1rem; min-height: 9rem;
         border: 3px solid var(--line); border-radius: .8rem; background: var(--panel); cursor: pointer; }
@@ -331,6 +338,7 @@ table.results td:first-child, table.results th:first-child { text-align: center;
 .ws-kicker { font-size: 9.5pt; letter-spacing: .02em; }
 .ws-head h1 { font-size: 19pt; margin: 1mm 0 1mm; line-height: 1.15; }
 .ws-meta { font-size: 10pt; margin-bottom: 3mm; }
+.ws-note { font-size: 9pt; font-style: italic; margin: 0 0 2mm; }
 .ws-ph { font-weight: 700; border: .3mm dashed #000; padding: 0 1mm; }
 .ws-boxes { display: grid; grid-template-columns: 2.2fr 1fr 1fr; gap: 4mm; }
 .ws-boxes div { border: .35mm solid #000; height: 10mm; padding: 1mm 2mm; font-size: 9.5pt; font-weight: 700; }
@@ -419,7 +427,7 @@ const SETTINGS = {
 };
 
 // Topics shown on the home screen, in this order.
-const TOPICS = ['Cell biology', 'Organisation', 'Bioenergetics', 'Homeostasis and response', 'Ecology'];
+const TOPICS = ['Cell biology', 'Organisation', 'Bioenergetics', 'Homeostasis and response', 'Inheritance, variation and evolution', 'Ecology'];
 const ROOM_TEMP = 20;   // °C: room temperature for the thermal experiments
 
 /* =====================================================================
@@ -716,9 +724,12 @@ function plot(cv, o, area) {
    ===================================================================== */
 const Bio = {};
 const TIER_TEXT = 'Tier: to confirm against AQA 8461';
-const DEMO_TEXT = 'Demonstration, not a required practical';
+const DEMO_TEXT = 'Demonstration';                                  // label for experiments that are not required practicals
+const DEMO_NOTE = 'Not an AQA required practical';
 const MODEL_TEXT = 'Simplified model: graphs and timings are not measured data';
+const MODEL_NOTE_LONG = 'Values are made up to show the method. They are not measured data.';   // shown on every demonstration and its worksheet
 const rpText = n => 'Required practical ' + n;
+const isRP = e => /^Required practical \d/.test(e.rp);
 
 /* =====================================================================
    3. EXPERIMENTS  (one register({ ... }) block each; see the physics app
@@ -732,6 +743,28 @@ function mix(a, b, f) {
   const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const x = p(a), y = p(b);
   return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * f)).join(',')})`;
+}
+const hash01 = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };   // repeatable "random" number 0 to 1
+const onAccent = () => document.documentElement.dataset.theme === 'dark' ? '#04101f' : '#ffffff';
+// Text that wraps inside maxW. Returns the number of lines used.
+function wrapText(ctx, text, x, y, maxW, color, fs, o = {}) {
+  ctx.save(); ctx.font = `${o.weight || 650} ${fs}px ${FONT}`;
+  const lines = []; let cur = '';
+  for (const wd of text.split(' ')) { const t = cur ? cur + ' ' + wd : wd; if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = wd; } else cur = t; }
+  if (cur) lines.push(cur);
+  ctx.restore();
+  lines.forEach((ln, i) => label(ctx, ln, x, y + i * fs * 1.45, color, Object.assign({ align: 'left', fs }, o)));
+  return lines.length;
+}
+// A row of numbered stage boxes; the active stage is filled.
+function stageChips(ctx, names, active, x, y, w, C) {
+  const fs = App.fs, gap = fs * 0.4, bw = (w - gap * (names.length - 1)) / names.length;
+  names.forEach((n, i) => {
+    const bx = x + i * (bw + gap), on = i === active;
+    ctx.fillStyle = on ? C.accent : i < active ? C.panel2 : C.bg; roundRect(ctx, bx, y - fs * 0.85, bw, fs * 1.7, fs * 0.4); ctx.fill();
+    ctx.strokeStyle = on ? C.accent : C.line; ctx.lineWidth = 2; ctx.stroke();
+    label(ctx, `${i + 1} ${n}`, bx + bw / 2, y, on ? onAccent() : C.ink, { fs: fs * 0.85, weight: 800, bg: false });
+  });
 }
 // A test tube with liquid in it. (x = centre, y = top)
 function drawTube(ctx, x, y, w, h, color, C, level = 0.7) {
@@ -2799,9 +2832,1098 @@ register({
 });
 
 /* =====================================================================
+   DEMONSTRATIONS (not AQA required practicals)
+   Five topic demonstrations that sit beside the ten required practicals.
+   Every value is made up to show the idea: none is measured data.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   DEMO 1: MONOHYBRID CROSS (Punnett square and 20 random offspring)
+   --------------------------------------------------------------------- */
+const GENO = [['Tt', 'Heterozygous tall (Tt)'], ['TT', 'Homozygous tall (TT)'], ['tt', 'Dwarf (tt)']];
+Object.assign(Bio, {
+  // The four boxes of a Punnett square, row by row: rows = parent 2's gametes, columns = parent 1's.
+  punnett(g1, g2) { const a = g1.split(''), b = g2.split(''), out = []; for (const y of b) for (const x of a) out.push([x, y].sort().join('')); return out; },
+  pheno(g) { return g.includes('T') ? 'tall' : 'dwarf'; },
+  // n random offspring: each takes one allele at random from each parent.
+  offspring(g1, g2, n, seed) {
+    const r = seeded(seed), a = g1.split(''), b = g2.split(''), out = [];
+    for (let k = 0; k < n; k++) { const i = r() < 0.5 ? 0 : 1, j = r() < 0.5 ? 0 : 1; out.push({ g: [a[i], b[j]].sort().join(''), i, j }); }
+    return out;
+  },
+  expectedCounts(g1, g2, n) { const c = { TT: 0, Tt: 0, tt: 0 }; for (const g of Bio.punnett(g1, g2)) c[g] += n / 4; return c; },
+  tallBoxes(g1, g2) { return Bio.punnett(g1, g2).filter(g => Bio.pheno(g) === 'tall').length; },
+  expectedRatio(g1, g2) {
+    const t = Bio.tallBoxes(g1, g2);
+    return t === 4 ? 'all tall' : t === 0 ? 'all dwarf' : t === 2 ? '1 tall : 1 dwarf' : '3 tall : 1 dwarf';
+  },
+  observedRatio(tall, dwarf) {
+    if (!tall && !dwarf) return '—';
+    if (!dwarf) return `${tall} tall : 0 dwarf`;
+    return `${fx(tall / dwarf, 1)} tall : 1 dwarf`;
+  },
+  tally(kids) { const c = { TT: 0, Tt: 0, tt: 0 }; for (const k of kids) c[k.g]++; return c; },
+});
+const CROSS_COL = { TT: '#2f8f46', Tt: '#74b86a', tt: '#e0a526' };
+
+register({
+  id: 'cross',
+  topic: 'Inheritance, variation and evolution',
+  title: 'Monohybrid cross',
+  equationShort: 'Tt × Tt → 3 tall : 1 dwarf',
+  status: 'ready',
+  order: 90,
+  rp: DEMO_TEXT,
+  rpName: 'Punnett square and random offspring',
+  seed: 1,
+
+  defaults: { p1: 'Tt', p2: 'Tt', n: 20 },
+  controls: [
+    { type: 'select', key: 'p1', label: 'Parent 1 genotype', options: GENO, reset: true },
+    { type: 'select', key: 'p2', label: 'Parent 2 genotype', options: GENO, reset: true },
+    { type: 'slider', key: 'n', label: 'Number of offspring', unit: 'offspring', min: 4, max: 200, step: 4, dp: 0, reset: true },
+    { type: 'button', label: 'Another set of random offspring', onClick: e => e.again() },
+  ],
+  runLabels: ['▶ Produce the offspring', '⏸ Pause'],
+  overlays: [
+    { key: 'letters', label: 'Genotype letters', on: true },
+    { key: 'values', label: 'Ratios', on: true },
+    { key: 'sq', label: 'Punnett square', on: true },
+  ],
+  graphs: [{ id: 'count', label: 'Expected and observed offspring' }],
+
+  keyIdea: 'A <b>Punnett square</b> shows every way the parents’ alleles can combine. It gives the <b>probability</b> of each genotype, for example a 3 : 1 ratio of tall to dwarf plants when both parents are Tt. Each offspring is a separate chance event: the ratio is what we expect <b>on average</b>, so a real family of 20 will rarely be exactly 15 : 5. The more offspring, the closer the result is to the expected ratio.',
+  mistake: '“A family of offspring must match the Punnett square exactly.” No: the square gives probabilities, like tossing a coin. Four offspring from a Tt × Tt cross do <b>not</b> have to be 3 tall and 1 dwarf, and an earlier offspring does not change the chances for the next one. Press “Another set of random offspring” and watch the numbers change.',
+  assumptions: [
+    'A made-up gene for plant height. T (tall) is dominant and t (dwarf) is recessive, and each parent passes on one allele at random.',
+    'Each offspring is independent: fertilisation is random and every gamete is equally likely to be used.',
+    'The offspring are drawn by a repeatable random sequence, so the same set appears again until you press “Another set”. They are not real plants.',
+    'This is a demonstration. Genetic crosses are not one of the ten AQA required practicals.',
+  ],
+  equations: [
+    { sym: 'T = tall (dominant allele)', words: 'a capital letter is the dominant allele: one copy is enough to show the characteristic', units: 'genotypes TT and Tt are tall' },
+    { sym: 't = dwarf (recessive allele)', words: 'a small letter is the recessive allele: it only shows when there are two copies', units: 'genotype tt is dwarf' },
+    { sym: 'expected number = probability × number of offspring', words: 'for example ¼ × 20 = 5 offspring', units: 'number of offspring' },
+  ],
+  eqBar: ['Tt × Tt → ¼ TT : ½ Tt : ¼ tt', 'expected = probability × number'],
+  predict: [
+    { q: 'Both parents are Tt. What fraction of the offspring do we expect to be dwarf?', a: 'One quarter: only the tt box of the Punnett square is dwarf, so the expected ratio is 3 tall : 1 dwarf.', setup: p => Object.assign(p, { p1: 'Tt', p2: 'Tt', n: 20 }) },
+    { q: '20 offspring are produced from Tt × Tt. Will we get exactly 15 tall and 5 dwarf?', a: 'Probably not exactly. 15 : 5 is the expected result, but each offspring is a chance event. Press “Another set of random offspring” to see how it varies.', setup: p => Object.assign(p, { p1: 'Tt', p2: 'Tt', n: 20 }) },
+    { q: 'Now we produce 200 offspring from the same cross. Will the ratio be closer to 3 : 1 than with 20?', a: 'Usually yes: with a larger number the chance differences even out, so the observed ratio is usually closer to the expected one.', setup: p => Object.assign(p, { p1: 'Tt', p2: 'Tt', n: 200 }) },
+    { q: 'One parent is TT and the other is tt. What do we expect?', a: 'Every offspring is Tt, so all are tall. The dwarf allele is still there, but hidden.', setup: p => Object.assign(p, { p1: 'TT', p2: 'tt', n: 20 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'cross', label: 'Cross' },
+      { key: 'n', label: 'Offspring', unit: '', fmt: v => fx(v, 0) },
+      { key: 'tall', label: 'Tall', unit: '', fmt: v => fx(v, 0) },
+      { key: 'dwarf', label: 'Dwarf', unit: '', fmt: v => fx(v, 0) },
+      { key: 'obs', label: 'Observed ratio' },
+      { key: 'exp', label: 'Expected ratio' },
+    ],
+    hint: 'Whole numbers of offspring. The observed ratio is tall ÷ dwarf, to 1 decimal place. Record several sets from the same cross to see how they vary.',
+  },
+
+  again() { this.seed += 1; App.running = false; this.reset(); updateRunButton(); },
+  reset() {
+    const p = this.p;
+    this.s = { t: 0, kids: Bio.offspring(p.p1, p.p2, p.n, this.seed * 1000 + p.n) };
+  },
+  shown() { return Math.min(this.p.n, Math.floor(this.s.t + 1e-9)); },
+  rate() { return Math.max(4, this.p.n / 6); },
+  step(dt) { this.s.t = Math.min(this.p.n, this.s.t + dt * this.rate()); },
+  finished() { return this.s.t >= this.p.n; },
+  clock() { return `${this.shown()} of ${this.p.n} offspring`; },
+  counts() {
+    const kids = this.s.kids.slice(0, this.shown()), c = Bio.tally(kids);
+    return { c, tall: c.TT + c.Tt, dwarf: c.tt, n: kids.length, last: kids[kids.length - 1] };
+  },
+
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, ov = this.ov, fs = App.fs, o = this.counts(), boxes = Bio.punnett(p.p1, p.p2);
+    const g1 = p.p1.split(''), g2 = p.p2.split('');
+    const name = g => `${g} (${Bio.pheno(g)})`;
+    label(ctx, `Parent 1: ${name(p.p1)}   ×   Parent 2: ${name(p.p2)}`, fs * 0.4, fs * 1.1, C.ink, { align: 'left', fs: fs * 0.95, weight: 800 });
+    // ---- Punnett square (left) ----
+    const lw = w * 0.42;
+    if (ov.sq) {
+      const cs = Math.max(fs * 2.4, Math.min((lw - fs * 3.5) / 2, (h - fs * 7.2) / 2, fs * 5.2)), px = fs * 3.2, py = fs * 5.2;
+      label(ctx, 'Parent 1 gametes', px + cs, py - fs * 2.2, C.muted, { fs: fs * 0.8 });
+      g1.forEach((a, i) => label(ctx, a, px + cs * (i + 0.5), py - fs * 0.9, C.ink, { fs: fs * 1.15, weight: 800 }));
+      g2.forEach((a, j) => label(ctx, a, px - fs * 1.1, py + cs * (j + 0.5), C.ink, { fs: fs * 1.15, weight: 800 }));
+      ctx.save(); ctx.translate(fs * 0.55, py + cs); ctx.rotate(-Math.PI / 2); label(ctx, 'Parent 2 gametes', 0, 0, C.muted, { fs: fs * 0.8 }); ctx.restore();
+      boxes.forEach((g, k) => {
+        const i = k % 2, j = Math.floor(k / 2), x = px + i * cs, y = py + j * cs;
+        ctx.fillStyle = CROSS_COL[g]; ctx.globalAlpha = 0.85; ctx.fillRect(x, y, cs, cs); ctx.globalAlpha = 1;
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(x, y, cs, cs);
+        label(ctx, g, x + cs / 2, y + cs * 0.42, '#101820', { fs: fs * 1.25, weight: 800, bg: false });
+        label(ctx, Bio.pheno(g), x + cs / 2, y + cs * 0.74, '#101820', { fs: fs * 0.8, weight: 700, bg: false });
+      });
+      if (o.last) { const x = px + o.last.i * cs, y = py + o.last.j * cs; ctx.strokeStyle = C.accent; ctx.lineWidth = 5; ctx.strokeRect(x + 2, y + 2, cs - 4, cs - 4); }
+      label(ctx, 'Outlined box: the latest offspring', px, py + cs * 2 + fs * 1.1, C.muted, { align: 'left', fs: fs * 0.75 });
+    }
+    // ---- offspring (right) ----
+    const x0 = ov.sq ? lw + fs * 0.8 : fs * 0.5, rw = w - x0 - fs * 0.6, top = fs * 2.5, rh = Math.max(fs * 3, h * 0.5 - top);
+    const n = p.n;
+    let u = 44; while (u > 6 && Math.floor(rw / u) * Math.floor(rh / u) < n) u -= 1;
+    const cols = Math.max(1, Math.floor(rw / u));
+    const show = ov.letters && u >= fs * 1.55;
+    this.s.kids.forEach((k, idx) => {
+      const x = x0 + (idx % cols) * u, y = top + Math.floor(idx / cols) * u, on = idx < this.shown();
+      const tall = k.g !== 'tt', bw = u * 0.62, bh = (tall ? 0.8 : 0.45) * u * 0.9;
+      ctx.globalAlpha = on ? 1 : 0.14;
+      ctx.fillStyle = CROSS_COL[k.g]; roundRect(ctx, x + u * 0.19, y + u * 0.92 - bh, bw, bh, u * 0.12); ctx.fill();
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.stroke();
+      if (show && on) label(ctx, k.g, x + u * 0.5, y + u * 0.92 - bh / 2, '#101820', { fs: Math.min(fs * 0.8, u * 0.32), weight: 800, bg: false });
+      ctx.globalAlpha = 1;
+    });
+    // ---- ratios (right, below the offspring) ----
+    let y = top + Math.min(rh, Math.ceil(n / cols) * u) + fs * 1.2;
+    const fz = fs * 0.88, text = (t, color, weight) => { y += wrapText(ctx, t, x0, y, rw, color, fz, { weight: weight || 650 }) * fz * 1.45 + fz * 0.3; };
+    if (ov.values) {
+      text(`Expected (Punnett square): ${Bio.expectedRatio(p.p1, p.p2)}`, C.ink, 800);
+      text(`Observed in ${o.n} offspring: ${Bio.observedRatio(o.tall, o.dwarf)}  (${o.tall} tall, ${o.dwarf} dwarf)`, C.accent, 800);
+      if (this.finished()) text(Bio.tallBoxes(p.p1, p.p2) === 3 || Bio.tallBoxes(p.p1, p.p2) === 2 ? 'Close to the expected ratio, but not exactly it: each offspring is a chance event.' : 'Every offspring follows the Punnett square.', C.force, 800);
+    }
+  },
+
+  drawGraph(cv, id, C) {
+    const p = this.p, o = this.counts(), exp = Bio.expectedCounts(p.p1, p.p2, p.n), names = ['TT', 'Tt', 'tt'];
+    const top = Math.max(...names.map(g => exp[g]), ...names.map(g => o.c[g]), 4);
+    const g = { xLabel: 'Genotype', yLabel: 'Number of offspring', xMin: 0, xMax: 4, yMax: niceCeil(top * 1.25), xTicks: names.map((n, i) => [i + 1, n]),
+      series: [], lines: [], notes: [{ text: 'Short lines: expected number', color: C.force }, { text: 'Crosses (bars when revealed): observed number', color: C.a }], points: [], bars: [] };
+    names.forEach((n, i) => {
+      g.lines.push({ x1: i + 0.55, y1: exp[n], x2: i + 1.45, y2: exp[n], color: C.force, width: 4 });
+      g.bars.push({ x: i + 1, y: o.c[n], color: CROSS_COL[n], width: 0.8, label: String(o.c[n]) });
+    });
+    if (o.n) g.notes.push({ text: 'Observed is close to expected, but not exactly equal', color: C.ink, fit: true });
+    else g.message = 'Press “Produce the offspring”';
+    plot(cv, g);
+  },
+  readouts() {
+    const p = this.p, o = this.counts();
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Offspring so far', unit: '', vals: [String(o.n)] },
+      { label: 'Tall : dwarf (observed)', unit: '', vals: [`${o.tall} : ${o.dwarf}`] },
+      { label: 'Observed ratio', unit: '', vals: [Bio.observedRatio(o.tall, o.dwarf)] },
+      { label: 'Expected ratio', unit: '', vals: [Bio.expectedRatio(p.p1, p.p2)] },
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Let all the offspring appear first';
+    const p = this.p, o = this.counts();
+    return [{ cross: `${p.p1} × ${p.p2}`, n: o.n, tall: o.tall, dwarf: o.dwarf, obs: Bio.observedRatio(o.tall, o.dwarf), exp: Bio.expectedRatio(p.p1, p.p2) }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   DEMO 2: NATURAL SELECTION (beetles and hungry birds)
+   --------------------------------------------------------------------- */
+const SEL = { N: 60, gens: 12, secPerGen: 2.6, hitC: 0.7, hitA: 0.1, start: 30 };
+Object.assign(Bio, {
+  // One generation of 60 beetles with nC conspicuous ones. Birds eat each conspicuous beetle with
+  // probability hitC × strength and each camouflaged one with probability hitA × strength. Survivors breed,
+  // and every offspring has the same colour as its parent.
+  selSurvivors(nC, s) { return [Math.round(nC * (1 - SEL.hitC * s)), Math.round((SEL.N - nC) * (1 - SEL.hitA * s))]; },
+  selNext(nC, s) { const [a, b] = Bio.selSurvivors(nC, s); return Math.round(SEL.N * a / (a + b)); },
+  // Numbers of conspicuous beetles in generations 0 to gens.
+  selRun(s) { const out = [SEL.start]; for (let g = 0; g < SEL.gens; g++) out.push(Bio.selNext(out[g], s)); return out; },
+});
+const BEETLE = { green: '#3f9b3a', brown: '#7a4a22' };
+const LEAF = { green: '#5f9a46', brown: '#9a7a55' };
+
+register({
+  id: 'selection',
+  topic: 'Inheritance, variation and evolution',
+  title: 'Natural selection',
+  equationShort: 'survive → breed → pass on alleles',
+  status: 'ready',
+  order: 91,
+  rp: DEMO_TEXT,
+  rpName: 'Beetles, predators and colour',
+
+  defaults: { str: 60, bg: 'green' },
+  controls: [
+    { type: 'slider', key: 'str', label: 'Predator strength (how many birds)', unit: '%', min: 0, max: 100, step: 10, dp: 0, reset: true },
+    { type: 'select', key: 'bg', label: 'Background the beetles live on', options: [['green', 'Green leaves'], ['brown', 'Brown soil']], reset: true },
+  ],
+  runLabels: ['▶ Start the generations', '⏸ Pause'],
+  overlays: [
+    { key: 'values', label: 'Numbers', on: true },
+    { key: 'eq', label: 'Explanation', on: true },
+  ],
+  graphs: [{ id: 'pct', label: 'Colour proportions over generations' }],
+
+  keyIdea: 'Individuals in a population vary. Beetles whose colour matches the background are <b>more likely to survive</b> the birds, so they <b>breed more</b> and pass their alleles on to their offspring. Over many generations the <b>proportion</b> of the camouflaged colour in the population rises. This is <b>natural selection</b>, and it can lead to a population that is better adapted to its environment.',
+  mistake: '“The beetles change colour to hide” or “the beetles try to adapt.” No: <b>no individual changes</b>. Each beetle keeps the colour it was born with. The population changes because the beetles that are easy to see are eaten before they can breed, so more of the next generation inherit the camouflaged colour. Watch: the survivors breed, and their offspring have the same colour as their parents.',
+  assumptions: [
+    'A population of 60 beetles, half brown and half green at the start. Colour is controlled by genes and is inherited unchanged.',
+    'Birds eat a conspicuous beetle with a probability of 70% × the predator strength, and a camouflaged beetle with a probability of 10% × the predator strength.',
+    'Every survivor has the same number of offspring, and the population is back to 60 beetles each generation. There are no new mutations.',
+    'The numbers are rounded to whole beetles. This is a demonstration: natural selection is not one of the ten AQA required practicals.',
+  ],
+  equations: [
+    { sym: 'variation → survival → breeding → inheritance', words: 'the steps of natural selection, repeated over many generations', units: 'generations' },
+    { sym: 'percentage of brown = brown beetles ÷ total beetles × 100', words: 'how common one colour is in the population', units: '%' },
+  ],
+  eqBar: ['variation → survival → breeding → inheritance', '% brown = brown ÷ total × 100'],
+  predict: [
+    { q: 'Brown beetles live on green leaves. Over many generations, what happens to the percentage of brown beetles?', a: 'It falls: brown beetles are easier for the birds to see, so fewer survive to breed.', setup: p => Object.assign(p, { str: 60, bg: 'green' }) },
+    { q: 'The predator strength is 0% (no birds). What happens to the proportions of the colours?', a: 'They stay the same: with no predators neither colour has an advantage.', setup: p => Object.assign(p, { str: 0, bg: 'green' }) },
+    { q: 'The same beetles now live on brown soil. Which colour becomes more common?', a: 'Brown: it is now the camouflaged colour. It is the environment that decides which colour is an advantage.', setup: p => Object.assign(p, { str: 60, bg: 'brown' }) },
+    { q: 'Does any individual beetle change colour during the 12 generations?', a: 'No. Every beetle keeps the colour it was born with. Only the proportions in the population change.', setup: p => Object.assign(p, { str: 100, bg: 'green' }) },
+  ],
+  table: {
+    columns: [
+      { key: 'str', label: 'Predator strength', unit: '%', fmt: v => fx(v, 0) },
+      { key: 'bg', label: 'Background' },
+      { key: 'start', label: 'Brown at the start', unit: '%', fmt: v => fx(v, 0) },
+      { key: 'end', label: 'Brown after 12 generations', unit: '%', fmt: v => fx(v, 0) },
+      { key: 'change', label: 'Change', unit: 'percentage points', fmt: v => (v > 0 ? '+' : '') + fx(v, 0) },
+    ],
+    hint: 'Percentages to the nearest whole number. Let all 12 generations run, then record.',
+  },
+
+  reset() { const run = Bio.selRun(this.p.str / 100); this.s = { t: 0, run, cons: this.p.bg === 'green' ? 'brown' : 'green' }; },
+  // number of brown beetles in generation g
+  brown(g) { const nC = this.s.run[g]; return this.s.cons === 'brown' ? nC : SEL.N - nC; },
+  step(dt) { this.s.t = Math.min(SEL.gens, this.s.t + dt / SEL.secPerGen); },
+  finished() { return this.s.t >= SEL.gens; },
+  clock() { const g = Math.min(SEL.gens, Math.floor(this.s.t + 1e-9)); return `generation ${g} of ${SEL.gens}`; },
+  gen() { const g = Math.min(SEL.gens, Math.floor(this.s.t + 1e-9)), f = g >= SEL.gens ? 0 : this.s.t - g; return { g, f, stage: f < 0.25 ? 0 : f < 0.5 ? 1 : f < 0.75 ? 2 : 3 }; },
+  // the generation shown in the numbers and on the graph (the new one appears at the last stage)
+  shownGen() { const q = this.gen(); return Math.min(SEL.gens, q.g + (q.stage === 3 ? 1 : 0)); },
+
+  drawDiagram(ctx, w, h, C) {
+    const s = this.s, p = this.p, ov = this.ov, fs = App.fs, q = this.gen(), st = q.stage, N = SEL.N, cons = s.cons;
+    const names = ['Population', 'Birds eat', 'Survivors', 'Offspring'];
+    stageChips(ctx, names, st, fs * 0.4, fs * 1.0, w * 0.62 - fs, C);
+    // the field the beetles live on
+    const fx0 = fs * 0.4, fy0 = fs * 2.4, fw = w * 0.62 - fs, fh = h - fy0 - fs * 0.5;
+    ctx.save(); ctx.beginPath(); ctx.rect(fx0, fy0, fw, fh); ctx.clip();
+    ctx.fillStyle = LEAF[p.bg]; ctx.fillRect(fx0, fy0, fw, fh);
+    for (let i = 0; i < 34; i++) { ctx.fillStyle = mix(LEAF[p.bg], i % 2 ? '#ffffff' : '#000000', 0.07); ctx.beginPath(); ctx.ellipse(fx0 + hash01(i + 300) * fw, fy0 + hash01(i + 400) * fh, fs * (0.9 + hash01(i + 500)), fs * 0.45, hash01(i + 600) * 3, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore(); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(fx0, fy0, fw, fh);
+    const cols = 10, rows = 6, cw = fw / cols, rh = fh / rows;
+    // beetles of generation g: colour by a repeatable shuffle; survivors are the first ones in a second shuffle
+    const layout = (g, nC) => {
+      const idx = [...Array(N).keys()], byRank = idx.slice().sort((a, b) => hash01(a * 3.7 + g * 11.3) - hash01(b * 3.7 + g * 11.3));
+      const isC = new Array(N).fill(false); byRank.slice(0, nC).forEach(i => { isC[i] = true; });
+      const [sC, sA] = Bio.selSurvivors(nC, p.str / 100), eaten = new Array(N).fill(false);
+      const pick = (list, keep) => list.slice().sort((a, b) => hash01(a * 5.9 + g * 7.1 + 2) - hash01(b * 5.9 + g * 7.1 + 2)).slice(keep).forEach(i => { eaten[i] = true; });
+      pick(idx.filter(i => isC[i]), sC); pick(idx.filter(i => !isC[i]), sA);
+      return idx.map(i => ({ x: fx0 + ((i % cols) + 0.2 + hash01(i + g * 31) * 0.6) * cw, y: fy0 + (Math.floor(i / cols) + 0.25 + hash01(i + 77 + g * 17) * 0.5) * rh, c: isC[i] ? cons : (cons === 'brown' ? 'green' : 'brown'), eaten: eaten[i], i }));
+    };
+    const beetle = (b, alpha, ang) => {
+      const r = Math.min(cw, rh) * 0.34;
+      ctx.globalAlpha = alpha; ctx.fillStyle = BEETLE[b.c]; ctx.strokeStyle = mix(BEETLE[b.c], '#000000', 0.35); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(b.x, b.y, r * 1.25, r * 0.85, ang, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+    };
+    if (st <= 1) {
+      const lay = layout(q.g, s.run[q.g]), fade = st === 1 ? clamp((q.f - 0.25) / 0.2, 0, 1) : 0;
+      lay.forEach(b => { beetle(b, b.eaten ? 1 - fade * 0.85 : 1, hash01(b.i) * 3); if (b.eaten && st === 1) { ctx.strokeStyle = '#d62828'; ctx.lineWidth = 3; ctx.globalAlpha = fade; line(ctx, b.x - 8, b.y - 8, b.x + 8, b.y + 8); line(ctx, b.x - 8, b.y + 8, b.x + 8, b.y - 8); ctx.globalAlpha = 1; } });
+    } else if (st === 2) {
+      layout(q.g, s.run[q.g]).filter(b => !b.eaten).forEach(b => beetle(b, 1, hash01(b.i) * 3));
+    } else {
+      const g2 = q.g + 1, a = clamp((q.f - 0.75) / 0.15, 0, 1);
+      layout(g2, s.run[g2]).forEach(b => beetle(Object.assign({}, b, { x: b.x }), a, hash01(b.i + 9) * 3));
+    }
+    // legend and numbers (right)
+    const x0 = w * 0.62 + fs * 0.2, rw = w - x0 - fs * 0.5, G = this.shownGen(), nb = this.brown(G);
+    let y = fs * 1.0;
+    const fz = fs * 0.88, text = (t, color, weight) => { y += wrapText(ctx, t, x0, y, rw, color, fz, { weight: weight || 650 }) * fz * 1.45 + fz * 0.35; };
+    text(`Generation ${G} of ${SEL.gens}`, C.ink, 800);
+    if (ov.values) {
+      ctx.fillStyle = BEETLE.brown; ctx.beginPath(); ctx.arc(x0 + fs * 0.4, y + fs * 0.1, fs * 0.4, 0, Math.PI * 2); ctx.fill();
+      label(ctx, `Brown: ${nb} (${fx(nb / N * 100, 0)}%)`, x0 + fs * 1.1, y + fs * 0.1, C.ink, { align: 'left', fs: fz, weight: 800 }); y += fs * 1.8;
+      ctx.fillStyle = BEETLE.green; ctx.beginPath(); ctx.arc(x0 + fs * 0.4, y + fs * 0.1, fs * 0.4, 0, Math.PI * 2); ctx.fill();
+      label(ctx, `Green: ${N - nb} (${fx((N - nb) / N * 100, 0)}%)`, x0 + fs * 1.1, y + fs * 0.1, C.ink, { align: 'left', fs: fz, weight: 800 }); y += fs * 2.2;
+    }
+    if (ov.eq) {
+      const say = ['The beetles vary in colour. Birds hunt by sight.',
+        p.str === 0 ? 'There are no birds, so no beetle is eaten.' : `The birds eat more of the ${cons} beetles, which are easier to see on ${p.bg === 'green' ? 'green leaves' : 'brown soil'}.`,
+        'The survivors breed. Every offspring is the same colour as its parent: no beetle changes colour.',
+        'The new generation has a different proportion of colours.'][st];
+      text(say, C.force, 800);
+      text('Individuals do not change. The population does.', C.muted, 700);
+    }
+  },
+
+  drawGraph(cv, id, C) {
+    const s = this.s, G = this.shownGen(), pts = [];
+    for (let g = 0; g <= G; g++) pts.push({ x: g, y: this.brown(g) / SEL.N * 100, color: BEETLE.brown });
+    const o = { xLabel: 'Generation', yLabel: 'Beetles of each colour (%)', xMax: SEL.gens, yMax: 100, series: [], lines: [], notes: [], points: [] };
+    const gp = []; for (let g = 0; g <= G; g++) gp.push({ x: g, y: 100 - pts[g].y, color: BEETLE.green });
+    o.points = pts.concat(gp);
+    o.notes.push({ text: 'Brown beetles', color: BEETLE.brown }, { text: 'Green beetles', color: BEETLE.green });
+    const curve = c => { const a = []; for (let g = 0; g <= G; g++) a.push([g, c(g)]); return a; };
+    if (G >= 1) {
+      o.series.push({ pts: curve(g => this.brown(g) / SEL.N * 100), color: BEETLE.brown, width: 3, fit: true }, { pts: curve(g => 100 - this.brown(g) / SEL.N * 100), color: BEETLE.green, width: 3, fit: true });
+      const b0 = this.brown(0), bG = this.brown(G);
+      o.notes.push({ text: bG === b0 ? 'The proportions have not changed' : `The ${this.s.cons} colour became ${bG < b0 === (s.cons === 'brown') ? 'rarer' : 'more common'}`, color: C.ink, fit: true });
+    } else o.message = 'Start the generations';
+    plot(cv, o);
+  },
+  readouts() {
+    const G = this.shownGen(), nb = this.brown(G), N = SEL.N;
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Generation', unit: '', vals: [String(G)] },
+      { label: 'Brown beetles', unit: '%', vals: [fx(nb / N * 100, 0)] },
+      { label: 'Green beetles', unit: '%', vals: [fx((N - nb) / N * 100, 0)] },
+      { label: 'Eaten this generation', unit: 'beetles', vals: [String(N - Bio.selSurvivors(this.s.run[Math.min(G, SEL.gens)], this.p.str / 100).reduce((a, b) => a + b, 0))] },
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Let all 12 generations run first';
+    const a = this.brown(0) / SEL.N * 100, b = this.brown(SEL.gens) / SEL.N * 100;
+    return [{ str: this.p.str, bg: this.p.bg === 'green' ? 'Green leaves' : 'Brown soil', start: a, end: b, change: b - a }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   DEMO 3: PREDATOR–PREY CYCLES
+   --------------------------------------------------------------------- */
+const PP = { T: 60, dt: 0.01, K: 2500, a: 0.006, e: 0.1, R0: 500, F0: 20, speed: 5, step: 0.05, peakWin: 1.5 };
+Object.assign(Bio, {
+  // Prey grow (logistic) and are eaten; predators breed in response to the food eaten a little earlier
+  // (a smoothed prey number, "lag" = how slowly they respond) and die at a steady rate.
+  // Returns the numbers every PP.step years.
+  ppRun(r, m, lag) {
+    const out = { R: [PP.R0], F: [PP.F0] }, n = Math.round(PP.T / PP.dt), every = Math.round(PP.step / PP.dt);
+    let R = PP.R0, F = PP.F0, Rs = PP.R0;
+    for (let i = 1; i <= n; i++) {
+      Rs += lag > 0 ? PP.dt * (R - Rs) / lag : R - Rs;
+      const dR = r * R * (1 - R / PP.K) - PP.a * R * F, dF = PP.e * PP.a * Rs * F - m * F;
+      R = Math.max(1, R + PP.dt * dR); F = Math.max(1, F + PP.dt * dF);
+      if (i % every === 0) { out.R.push(R); out.F.push(F); }
+    }
+    return out;
+  },
+  // Time (years) of the first peak of a series, or null.
+  firstPeak(arr) {
+    const w = Math.round(PP.peakWin / PP.step);
+    for (let i = w; i < arr.length - w; i++) {
+      let top = true; for (let j = i - w; j <= i + w; j++) if (arr[j] > arr[i]) { top = false; break; }
+      if (top && arr[i] > arr[0] * 1.05) return i * PP.step;
+    }
+    return null;
+  },
+});
+const PREY_COL = '#2b7de0', PRED_COL = '#e0572a';
+
+register({
+  id: 'predprey',
+  topic: 'Ecology',
+  title: 'Predator–prey cycles',
+  equationShort: 'predators follow the prey',
+  status: 'ready',
+  order: 92,
+  rp: DEMO_TEXT,
+  rpName: 'Two linked population graphs',
+
+  defaults: { r: 0.6, m: 0.3, lag: 0.5 },
+  controls: [
+    { type: 'slider', key: 'r', label: 'Prey birth rate', unit: 'per year', min: 0.4, max: 1, step: 0.1, dp: 1, reset: true },
+    { type: 'slider', key: 'm', label: 'Predator death rate', unit: 'per year', min: 0.2, max: 0.6, step: 0.1, dp: 1, reset: true },
+    { type: 'slider', key: 'lag', label: 'Predator response time (lag)', unit: 'years', min: 0, max: 1, step: 0.25, dp: 2, reset: true },
+  ],
+  runLabels: ['▶ Run the years', '⏸ Pause'],
+  overlays: [
+    { key: 'animals', label: 'Animals', on: true },
+    { key: 'values', label: 'Numbers', on: true },
+    { key: 'eq', label: 'Explanation', on: true },
+  ],
+  graphs: [{ id: 'cycles', label: 'Prey and predators against time' }],
+
+  keyIdea: 'Predator and prey populations rise and fall in <b>cycles</b>. When there are lots of prey, the predators have plenty of food and increase. More predators eat more prey, so the prey fall. With less food, the predators fall too, and then the prey can recover. The predator peak comes <b>after</b> the prey peak because predators take time to breed: this is the <b>lag</b> between the two graphs.',
+  mistake: '“The predators and the prey fall at the same time.” No: the prey fall <b>first</b>. The predators are still increasing for a while after the prey peak because there are still plenty of prey to eat. They only start to fall once the food has run low, so each predator change comes after the matching prey change.',
+  assumptions: [
+    'Made-up populations: only the numbers of one prey species and one predator species change. Real populations also depend on the weather, disease, food supply and other species.',
+    'Prey increase until they are limited by food and space. Predators breed in proportion to the prey eaten a little earlier (the lag slider) and die at a steady rate.',
+    'The model has no migration and no random events. The numbers are shown as whole animals, with one symbol for several animals.',
+    'This is a demonstration. Population cycles are not one of the ten AQA required practicals.',
+  ],
+  equations: [
+    { sym: 'prey rise → predators rise → prey fall → predators fall', words: 'the order of changes in a predator–prey cycle', units: 'the predator change comes after the prey change' },
+    { sym: 'lag = time of predator peak − time of prey peak', words: 'how long after the prey peak the predators peak', units: 'years' },
+  ],
+  eqBar: ['prey change first, predator change after', 'lag = predator peak time − prey peak time'],
+  predict: [
+    { q: 'The prey numbers rise. What happens to the predators, and when?', a: 'The predators increase too, but a little later: they need time to breed once there is more food.', setup: p => Object.assign(p, { r: 0.6, m: 0.3, lag: 0.5 }) },
+    { q: 'Which peaks first: the prey or the predators?', a: 'The prey. The predator peak comes after it, because predators only increase once there are lots of prey to eat.', setup: p => Object.assign(p, { r: 0.6, m: 0.3, lag: 0.5 }) },
+    { q: 'Do the prey and the predators start to fall at the same moment?', a: 'No. The prey fall first, when there are too many predators. The predators keep rising for a while and fall later, when food is short.', setup: p => Object.assign(p, { r: 0.6, m: 0.3, lag: 0.5 }) },
+    { q: 'We make the predators slower to respond (a longer lag). What happens to the gap between the peaks?', a: 'The gap between the prey peak and the predator peak gets longer.', setup: p => Object.assign(p, { r: 0.6, m: 0.3, lag: 1 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'r', label: 'Prey birth rate', unit: 'per year', fmt: v => fx(v, 1) },
+      { key: 'm', label: 'Predator death rate', unit: 'per year', fmt: v => fx(v, 1) },
+      { key: 'lag', label: 'Response time', unit: 'years', fmt: v => fx(v, 2) },
+      { key: 'tR', label: 'Prey peak at', unit: 'years', fmt: v => fx(v, 1) },
+      { key: 'tF', label: 'Predator peak at', unit: 'years', fmt: v => fx(v, 1) },
+      { key: 'gap', label: 'Lag between peaks', unit: 'years', fmt: v => fx(v, 1) },
+    ],
+    hint: 'Times to 0.1 years, read from the graph. Lag = predator peak time − prey peak time. Run at least one full cycle first.',
+  },
+
+  reset() {
+    const p = this.p, run = Bio.ppRun(p.r, p.m, p.lag);
+    this.s = { t: 0, run, tR: Bio.firstPeak(run.R), tF: Bio.firstPeak(run.F), top: [niceCeil(Math.max(...run.R) * 1.1), niceCeil(Math.max(...run.F) * 1.1)] };
+  },
+  step(dt) { this.s.t = Math.min(PP.T, this.s.t + dt * PP.speed); },
+  finished() { return this.s.t >= PP.T; },
+  clock() { return `year ${fx(this.s.t, 0)}`; },
+  idx() { return Math.min(this.s.run.R.length - 1, Math.round(this.s.t / PP.step)); },
+  // trend over one year either side: which of the four stages of the cycle we are in
+  stage() {
+    const i = this.idx(), R = this.s.run.R, F = this.s.run.F, k = Math.round(0.5 / PP.step), a = Math.max(0, i - k), b = Math.min(R.length - 1, i + k);
+    const up = R[b] >= R[a], fup = F[b] >= F[a];
+    return up ? (fup ? 1 : 0) : (fup ? 2 : 3);
+  },
+  confirmed() { const s = this.s; return s.tR !== null && s.tF !== null && s.t >= s.tF + PP.peakWin; },
+
+  drawDiagram(ctx, w, h, C) {
+    const s = this.s, ov = this.ov, fs = App.fs, i = this.idx(), R = s.run.R[i], F = s.run.F[i], st = this.stage();
+    stageChips(ctx, ['Prey rise', 'Predators rise', 'Prey fall', 'Predators fall'], st, fs * 0.4, fs * 1.0, w - fs * 0.8, C);
+    // the habitat
+    const x0 = fs * 0.4, y0 = fs * 2.4, fw = w * 0.52, fh = h - y0 - fs * 0.5;
+    ctx.fillStyle = mix('#7fb069', '#ffffff', 0.15); ctx.fillRect(x0, y0, fw, fh); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, fw, fh);
+    if (ov.animals) {
+      const nPrey = Math.round(R / 25), nPred = Math.round(F / 5), ph = App.last / 1000;
+      for (let k = 0; k < Math.min(nPrey, 120); k++) {
+        const x = x0 + fs + hash01(k + 1) * (fw - fs * 2) + Math.sin(ph * 1.4 + k) * fs * 0.25, y = y0 + fs + hash01(k + 200) * (fh - fs * 2) + Math.cos(ph * 1.1 + k * 2) * fs * 0.2;
+        ctx.fillStyle = PREY_COL; ctx.beginPath(); ctx.arc(x, y, fs * 0.38, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#0b2a52'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      for (let k = 0; k < Math.min(nPred, 100); k++) {
+        const x = x0 + fs + hash01(k + 500) * (fw - fs * 2) + Math.sin(ph * 1.2 + k * 1.7) * fs * 0.3, y = y0 + fs + hash01(k + 700) * (fh - fs * 2) + Math.cos(ph * 0.9 + k) * fs * 0.25;
+        ctx.fillStyle = PRED_COL; ctx.beginPath(); ctx.moveTo(x, y - fs * 0.6); ctx.lineTo(x + fs * 0.55, y + fs * 0.4); ctx.lineTo(x - fs * 0.55, y + fs * 0.4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#5a1d09'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      label(ctx, '● = 25 prey    ▲ = 5 predators', x0 + fw / 2, y0 + fh - fs * 0.8, C.ink, { fs: fs * 0.78 });
+    }
+    // numbers and what is happening
+    const tx = x0 + fw + fs * 0.8, rw = w - tx - fs * 0.5;
+    let y = y0 + fs * 0.4;
+    const fz = fs * 0.88, text = (t, color, weight) => { y += wrapText(ctx, t, tx, y, rw, color, fz, { weight: weight || 650 }) * fz * 1.45 + fz * 0.35; };
+    text(`Year ${fx(s.t, 0)}`, C.ink, 800);
+    if (ov.values) { text(`Prey: ${fx(R, 0)}`, PREY_COL, 800); text(`Predators: ${fx(F, 0)}`, PRED_COL, 800); }
+    if (ov.eq) {
+      text(['Few predators, so more prey survive and breed: the prey increase.',
+        'Plenty of prey to eat, so the predators breed and increase. (The prey are about to fall.)',
+        'Lots of predators eat lots of prey: the prey fall. The predators have not fallen yet.',
+        'Little food is left, so the predators starve and fall, after the prey have fallen.'][st], C.force, 800);
+      if (this.confirmed()) text(`The predator peak came ${fx(s.tF - s.tR, 1)} years after the prey peak.`, C.accent, 800);
+    }
+  },
+
+  drawGraph(cv, id, C) {
+    const s = this.s, fs = App.fs, { ctx, w, h } = prep(cv), half = h / 2, last = this.idx();
+    const part = (arr, color, yTop, name, oy) => {
+      const pts = [], curve = []; for (let i = 0; i <= last; i++) { curve.push([i * PP.step, arr[i]]); if (i % Math.round(1 / PP.step) === 0) pts.push({ x: i * PP.step, y: arr[i], color }); }
+      const o = { xLabel: oy === 0 ? '' : 'Time (years)', yLabel: name, xMax: PP.T, yMax: yTop, series: [], lines: [], notes: [], points: pts };
+      o.lines.push({ x1: s.t, y1: 0, x2: s.t, y2: yTop, color: C.muted, dash: [3, 4], width: 1.5 });
+      if (curve.length > 1) o.series.push({ pts: curve, color, width: 3, fit: true });
+      if (s.tR !== null && s.tF !== null && s.t >= s.tF + PP.peakWin) { o.lines.push({ x1: s.tR, y1: 0, x2: s.tR, y2: yTop, color: PREY_COL, dash: [7, 5], width: 2, fit: true }, { x1: s.tF, y1: 0, x2: s.tF, y2: yTop, color: PRED_COL, dash: [7, 5], width: 2, fit: true }); }
+      if (oy !== 0 && this.confirmed()) o.notes.push({ text: `Lag between the peaks = ${fx(s.tF - s.tR, 1)} years`, color: C.ink, fit: true });
+      if (oy === 0 && s.t === 0) o.message = 'Run the years';
+      plot(cv, o, { ctx, x: 0, y: oy, w, h: half });
+    };
+    part(s.run.R, PREY_COL, s.top[0], 'Prey (number)', 0);
+    part(s.run.F, PRED_COL, s.top[1], 'Predators (number)', half);
+  },
+  readouts() {
+    const s = this.s, i = this.idx(), c = this.confirmed();
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Time', unit: 'years', vals: [fx(s.t, 0)] },
+      { label: 'Prey', unit: '', vals: [fx(s.run.R[i], 0)] },
+      { label: 'Predators', unit: '', vals: [fx(s.run.F[i], 0)] },
+      { label: 'Lag between the peaks', unit: 'years', vals: [c ? fx(s.tF - s.tR, 1) : '—'] },
+    ] };
+  },
+  record() {
+    if (!this.confirmed()) return 'Run until the predator peak has been seen (about year 12)';
+    const s = this.s, p = this.p;
+    return [{ r: p.r, m: p.m, lag: p.lag, tR: s.tR, tF: s.tF, gap: s.tF - s.tR }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   DEMO 4: BLOOD GLUCOSE (insulin and glucagon)
+   --------------------------------------------------------------------- */
+const GLU = { T: 180, meal: 10, dt: 0.25, speed: 20, G0: 5, absorb: 22, kAbs: 0.3, kUse: 0.012, kIns: 0.03, secIns: 0.5, thrIns: 5.2, decIns: 45, secGlc: 2.0, thrGlc: 4.8, decGlc: 20, effGlc: 0.006, lo: 4, hi: 6, sample: 10 };
+Object.assign(Bio, {
+  // Blood glucose (mmol/dm³), insulin and glucagon (arbitrary units) every GLU.dt minutes.
+  // A meal at 10 minutes releases glucose into the blood slowly. High glucose makes the pancreas release insulin,
+  // which makes cells and the liver take glucose out of the blood. Low glucose makes it release glucagon,
+  // which makes the liver release glucose. With no insulin (type 1 diabetes) the glucose stays high.
+  gluRun(carbs, type1) {
+    const out = { t: [], G: [], I: [], Gl: [] };
+    let G = GLU.G0, I = 0, Gl = 0;
+    for (let t = 0; t <= GLU.T + 1e-9; t += GLU.dt) {
+      out.t.push(t); out.G.push(G); out.I.push(I); out.Gl.push(Gl);
+      const x = t - GLU.meal, absorb = x < 0 ? 0 : carbs * GLU.kAbs * x / (GLU.absorb * GLU.absorb) * Math.exp(-x / GLU.absorb);
+      const dG = absorb - GLU.kUse * (G - GLU.G0) - GLU.kIns * I * (G / GLU.G0) + GLU.effGlc * Gl;
+      const dI = (type1 ? 0 : GLU.secIns * Math.max(0, G - GLU.thrIns)) - I / GLU.decIns;
+      const dGl = GLU.secGlc * Math.max(0, GLU.thrGlc - G) - Gl / GLU.decGlc;
+      G = Math.max(1.5, G + GLU.dt * dG); I = Math.max(0, I + GLU.dt * dI); Gl = Math.max(0, Gl + GLU.dt * dGl);
+    }
+    return out;
+  },
+});
+const INS_COL = '#2b7de0', GLC_COL = '#d9731a', GLU_COL = '#8a2be2';
+
+register({
+  id: 'glucose',
+  topic: 'Homeostasis and response',
+  title: 'Blood glucose, insulin and glucagon',
+  equationShort: 'glucose high → insulin → glucose falls',
+  status: 'ready',
+  order: 93,
+  rp: DEMO_TEXT,
+  rpName: 'Control of blood glucose',
+
+  defaults: { carbs: 60, type1: 'works' },
+  controls: [
+    { type: 'slider', key: 'carbs', label: 'Meal size (carbohydrate)', unit: 'g', min: 0, max: 100, step: 10, dp: 0, reset: true },
+    { type: 'select', key: 'type1', label: 'Pancreas', options: [['works', 'Healthy pancreas'], ['type1', 'Type 1 diabetes: no insulin made']], reset: true },
+  ],
+  runLabels: ['▶ Eat the meal', '⏸ Pause'],
+  overlays: [
+    { key: 'values', label: 'Numbers', on: true },
+    { key: 'eq', label: 'Explanation', on: true },
+    { key: 'band', label: 'Normal range', on: true },
+  ],
+  graphs: [{ id: 'glucose', label: 'Blood glucose against time' }, { id: 'hormones', label: 'Insulin and glucagon against time' }],
+
+  keyIdea: 'Blood glucose is kept in a narrow range by <b>negative feedback</b>. After a meal the glucose level rises, so the <b>pancreas</b> releases <b>insulin</b>. Insulin makes the liver and muscles take glucose <b>out</b> of the blood, and the liver stores it as <b>glycogen</b>, so the level falls. If the level falls too low the pancreas releases <b>glucagon</b>, which makes the liver turn glycogen back into glucose and release it, so the level rises.',
+  mistake: '“Insulin raises blood glucose” (or “insulin is the sugar”). No: insulin <b>lowers</b> blood glucose. It is a hormone, not a sugar. Glucagon is the hormone that raises it. In type 1 diabetes the pancreas does not make enough insulin, so the glucose level stays high after a meal.',
+  assumptions: [
+    'Made-up values for one meal eaten at 10 minutes. A normal range of about 4 to 6 mmol/dm³ is shown. Real values differ between people and between meals.',
+    'The meal is absorbed gradually over about an hour. Insulin and glucagon levels are in arbitrary units, not real concentrations.',
+    'Cells also use glucose at a steady rate. The type 1 model makes no insulin at all and does not include injected insulin or diet.',
+    'This is a demonstration. Blood glucose control is not one of the ten AQA required practicals.',
+  ],
+  equations: [
+    { sym: 'glucose high → insulin → glucose falls', words: 'insulin makes cells and the liver take in glucose, and the liver turns glucose into glycogen', units: 'negative feedback' },
+    { sym: 'glucose low → glucagon → glucose rises', words: 'glucagon makes the liver turn glycogen into glucose and release it into the blood', units: 'negative feedback' },
+  ],
+  eqBar: ['glucose high → insulin → glucose falls', 'glucose low → glucagon → glucose rises'],
+  predict: [
+    { q: 'We eat a meal. What happens to the blood glucose, and which hormone is released?', a: 'Glucose rises, and the pancreas releases insulin.', setup: p => Object.assign(p, { carbs: 60, type1: 'works' }) },
+    { q: 'What does insulin do to the blood glucose level?', a: 'It lowers it: insulin makes the liver and muscle cells take glucose out of the blood, and the liver stores it as glycogen.', setup: p => Object.assign(p, { carbs: 60, type1: 'works' }) },
+    { q: 'We double the size of the meal. What happens to the peak of the glucose and to the insulin released?', a: 'The glucose peak is higher, and more insulin is released. The body still brings the level back to normal.', setup: p => Object.assign(p, { carbs: 100, type1: 'works' }) },
+    { q: 'The pancreas of a person with type 1 diabetes does not make insulin. What happens after the meal?', a: 'The glucose rises and stays high, because nothing makes the cells and liver take it out of the blood.', setup: p => Object.assign(p, { carbs: 60, type1: 'type1' }) },
+  ],
+  table: {
+    columns: [
+      { key: 'pancreas', label: 'Pancreas' },
+      { key: 'carbs', label: 'Meal', unit: 'g', fmt: v => fx(v, 0) },
+      { key: 'peak', label: 'Highest glucose', unit: 'mmol/dm³', fmt: v => fx(v, 1) },
+      { key: 'tPeak', label: 'Time of highest glucose', unit: 'min', fmt: v => fx(v, 0) },
+      { key: 'end', label: 'Glucose after 3 hours', unit: 'mmol/dm³', fmt: v => fx(v, 1) },
+    ],
+    hint: 'Glucose to 1 decimal place (mmol/dm³), time to the nearest minute. Let the 3 hours finish, then record. Try several meal sizes.',
+  },
+
+  reset() { const p = this.p; this.s = { t: 0, run: Bio.gluRun(p.carbs, p.type1 === 'type1') }; },
+  step(dt) { this.s.t = Math.min(GLU.T, this.s.t + dt * GLU.speed); },
+  finished() { return this.s.t >= GLU.T; },
+  clock() { return `t = ${fx(this.s.t, 0)} min`; },
+  i() { return Math.min(this.s.run.t.length - 1, Math.round(this.s.t / GLU.dt)); },
+  now() { const i = this.i(), r = this.s.run; return { G: r.G[i], I: r.I[i], Gl: r.Gl[i] }; },
+  // which part of the feedback loop is working
+  mode() { const n = this.now(), t1 = this.p.type1 === 'type1'; return n.G > 5.5 ? (t1 ? 'noins' : 'high') : n.G < 4.8 ? 'low' : 'normal'; },
+
+  drawDiagram(ctx, w, h, C) {
+    const p = this.p, ov = this.ov, fs = App.fs, n = this.now(), md = this.mode(), t1 = p.type1 === 'type1';
+    const box = (x, y, bw, bh, fill, text, sub) => {
+      ctx.fillStyle = fill; roundRect(ctx, x, y, bw, bh, fs * 0.5); ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.stroke();
+      label(ctx, text, x + bw / 2, y + bh / 2 - (sub ? fs * 0.45 : 0), '#101820', { fs: fs * 0.9, weight: 800, bg: false });
+      if (sub) label(ctx, sub, x + bw / 2, y + bh / 2 + fs * 0.65, '#101820', { fs: fs * 0.72, weight: 650, bg: false });
+    };
+    const lw = w * 0.64, bh = Math.min(fs * 3.2, h * 0.17);
+    const gutX = fs * 0.5, gutY = fs * 1.4, pancX = lw * 0.5, pancY = fs * 1.4, bloodY = h * 0.43, bloodH = fs * 2.4;
+    // blood vessel with the glucose colour: darker = more glucose
+    const shade = clamp((n.G - 3) / 10, 0, 1);
+    ctx.fillStyle = mix('#f4a6a6', '#b03030', 0.35); ctx.fillRect(fs * 0.5, bloodY, lw - fs, bloodH);
+    ctx.fillStyle = `rgba(255,225,80,${0.15 + shade * 0.7})`; ctx.fillRect(fs * 0.5, bloodY, lw - fs, bloodH);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(fs * 0.5, bloodY, lw - fs, bloodH);
+    label(ctx, `Blood: glucose ${fx(n.G, 1)} mmol/dm³`, lw / 2, bloodY + bloodH / 2, '#101820', { fs: fs * 0.95, weight: 800 });
+    box(gutX, gutY, lw * 0.3, bh, '#f0d9a8', 'Gut', p.carbs ? `${p.carbs} g carbohydrate eaten` : 'no meal');
+    box(pancX, pancY, lw * 0.34, bh, '#d8c3ee', 'Pancreas', md === 'high' ? 'releases insulin' : md === 'low' ? 'releases glucagon' : md === 'noins' ? 'makes no insulin' : 'little hormone');
+    const liverY = bloodY + bloodH + fs * 2.4, lh = h - liverY - fs * 0.7;
+    box(fs * 0.5, liverY, lw * 0.44, Math.min(lh, bh * 1.3), '#e3b7a0', 'Liver', 'glucose ⇄ glycogen');
+    box(lw * 0.54, liverY, lw * 0.44, Math.min(lh, bh * 1.3), '#cfe3c1', 'Muscles and other cells', 'take in glucose');
+    // arrows
+    const ar = (x1, y1, x2, y2, color, wd, txt, tx, ty) => { if (wd < 1) return; arrow(ctx, x1, y1, x2, y2, color, { width: wd, label: txt, lx: tx, ly: ty, fs: fs * 0.78 }); };
+    const mx0 = this.s.t - GLU.meal, meal = mx0 > 0 && p.carbs ? 4 * Math.min(1, p.carbs / 60) * mx0 / GLU.absorb * Math.exp(1 - mx0 / GLU.absorb) : 0;
+    ar(gutX + lw * 0.15, gutY + bh, gutX + lw * 0.15, bloodY - 1, '#a9741a', 1 + meal * 1.2, 'glucose absorbed', gutX + lw * 0.15 + fs * 3.4, (gutY + bh + bloodY) / 2);
+    const insW = n.I / 6, glcW = n.Gl / 2.2;
+    ar(pancX + lw * 0.1, pancY + bh, pancX + lw * 0.1, bloodY - 1, INS_COL, 1 + insW * 1.4, 'insulin', pancX + lw * 0.1 - fs * 2.2, (pancY + bh + bloodY) / 2 + fs * 0.4);
+    ar(pancX + lw * 0.26, pancY + bh, pancX + lw * 0.26, bloodY - 1, GLC_COL, 1 + glcW * 1.4, 'glucagon', pancX + lw * 0.26 + fs * 2.4, (pancY + bh + bloodY) / 2 + fs * 0.4);
+    if (n.I > 0.3) ar(lw * 0.5, bloodY + bloodH + 1, lw * 0.5, liverY - 1, INS_COL, 1 + n.I / 3, 'glucose out of the blood', lw * 0.5 + fs * 6.2, (bloodY + bloodH + liverY) / 2);
+    if (n.Gl > 0.3) ar(lw * 0.22, liverY - 1, lw * 0.22, bloodY + bloodH + 1, GLC_COL, 1 + n.Gl / 1.5, 'glycogen → glucose', lw * 0.22 + fs * 4.2, (bloodY + bloodH + liverY) / 2);
+    // right: meter and explanation
+    const mx = lw + fs * 0.8, mw = fs * 1.7, my = fs * 2.0, mh = h - my - fs * 2.0, gmax = t1 ? 24 : 12;
+    const Y = g => my + mh - clamp(g, 0, gmax) / gmax * mh;
+    ctx.fillStyle = C.panel2; ctx.fillRect(mx, my, mw, mh);
+    if (ov.band) { ctx.fillStyle = 'rgba(60,170,90,.45)'; ctx.fillRect(mx, Y(GLU.hi), mw, Y(GLU.lo) - Y(GLU.hi)); }
+    ctx.fillStyle = '#e8c030'; ctx.fillRect(mx, Y(n.G), mw, my + mh - Y(n.G));
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(mx, my, mw, mh);
+    label(ctx, 'Glucose', mx + mw / 2, my - fs * 0.9, C.ink, { fs: fs * 0.78 });
+    label(ctx, `${fx(n.G, 1)}`, mx + mw + fs * 0.2, Y(n.G), C.ink, { align: 'left', fs: fs * 0.85, weight: 800 });
+    if (ov.band) label(ctx, 'normal 4 to 6', mx + mw / 2, my + mh + fs * 0.9, '#1f7a3f', { fs: fs * 0.72 });
+    const tx = mx + mw + fs * 2.6, rw = w - tx - fs * 0.4;
+    let y = fs * 1.2;
+    const fz = fs * 0.85, text = (tt, color, weight) => { y += wrapText(ctx, tt, tx, y, rw, color, fz, { weight: weight || 650 }) * fz * 1.45 + fz * 0.35; };
+    if (ov.values) { text(`Insulin ${fx(n.I, 1)}`, INS_COL, 800); text(`Glucagon ${fx(n.Gl, 1)}`, GLC_COL, 800); }
+    if (ov.eq) text({
+      normal: 'Glucose is close to its usual level (about 5 mmol/dm³). Little insulin or glucagon is needed.',
+      high: 'Glucose is above its usual level, so the pancreas releases insulin. Insulin makes the liver and cells take glucose out of the blood, so it falls.',
+      low: 'Glucose has fallen below its usual level, so the pancreas releases glucagon. The liver turns glycogen into glucose, so it rises.',
+      noins: 'Glucose is high but there is no insulin to bring it down, so it stays high.',
+    }[md], C.force, 800);
+  },
+
+  drawGraph(cv, id, C) {
+    const s = this.s, r = s.run, last = this.i(), hormones = id === 'hormones';
+    const pts = [], curves = [[], []];
+    for (let k = 0; k <= last; k++) {
+      const t = r.t[k];
+      if (Math.abs(t / GLU.sample - Math.round(t / GLU.sample)) < 1e-9) pts.push(hormones ? [{ x: t, y: r.I[k], color: INS_COL }, { x: t, y: r.Gl[k], color: GLC_COL }] : [{ x: t, y: r.G[k], color: GLU_COL }]);
+      curves[0].push([t, hormones ? r.I[k] : r.G[k]]); curves[1].push([t, r.Gl[k]]);
+    }
+    const o = { xLabel: 'Time (minutes)', yLabel: hormones ? 'Hormone level (arbitrary units)' : 'Blood glucose (mmol/dm³)', xMax: GLU.T, series: [], lines: [], notes: [], points: pts.flat() };
+    if (hormones) {
+      o.yMax = niceCeil(Math.max(...r.I, ...r.Gl, 1) * 1.15);
+      o.notes.push({ text: 'Insulin', color: INS_COL }, { text: 'Glucagon', color: GLC_COL });
+      if (last > 8) o.series.push({ pts: curves[0], color: INS_COL, width: 3, fit: true }, { pts: curves[1], color: GLC_COL, width: 3, fit: true });
+      if (this.p.type1 === 'type1') o.notes.push({ text: 'Type 1: no insulin is made', color: C.ink, fit: true });
+    } else {
+      o.yMax = niceCeil(Math.max(...r.G) * 1.1); o.yMin = 0;
+      if (this.ov.band) { o.lines.push({ x1: 0, y1: GLU.lo, x2: GLU.T, y2: GLU.lo, color: '#1f7a3f', dash: [4, 5], width: 1.5 }, { x1: 0, y1: GLU.hi, x2: GLU.T, y2: GLU.hi, color: '#1f7a3f', dash: [4, 5], width: 1.5 }); o.notes.push({ text: 'Dashed lines: normal range 4 to 6', color: '#1f7a3f' }); }
+      if (last > 8) o.series.push({ pts: curves[0], color: GLU_COL, width: 3, fit: true });
+      if (last > 8) o.notes.push({ text: this.p.type1 === 'type1' ? 'No insulin: glucose stays high' : this.p.carbs ? 'Glucose rises, then insulin brings it back' : 'No meal: glucose stays steady', color: C.ink, fit: true });
+    }
+    if (s.t === 0) o.message = 'Press “Eat the meal”';
+    plot(cv, o);
+  },
+  readouts() {
+    const n = this.now();
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Time', unit: 'min', vals: [fx(this.s.t, 0)] },
+      { label: 'Blood glucose', unit: 'mmol/dm³', vals: [fx(n.G, 1)] },
+      { label: 'Insulin', unit: 'a.u.', vals: [fx(n.I, 1)] },
+      { label: 'Glucagon', unit: 'a.u.', vals: [fx(n.Gl, 1)] },
+    ] };
+  },
+  record() {
+    if (!this.finished()) return 'Let the 3 hours finish first';
+    const r = this.s.run, mx = Math.max(...r.G), i = r.G.indexOf(mx);
+    return [{ pancreas: this.p.type1 === 'type1' ? 'Type 1: no insulin' : 'Healthy', carbs: this.p.carbs, peak: mx, tPeak: r.t[i], end: r.G[r.G.length - 1] }];
+  },
+});
+
+/* ---------------------------------------------------------------------
+   DEMO 5: MITOSIS (interphase, prophase, metaphase, anaphase, telophase)
+   --------------------------------------------------------------------- */
+const MIT = { speed: 0.3, stages: ['Interphase', 'Prophase', 'Metaphase', 'Anaphase', 'Telophase'], mat: '#2563eb', pat: '#dc2626' };
+const MIT_TEXT = [
+  'Interphase: the cell grows and copies its DNA. The chromosomes are in the nucleus all the time, but they are long, thin threads (chromatin) and cannot be seen as separate shapes.',
+  'Prophase: the chromosomes condense and become visible. Each is an X shape made of two identical copies (chromatids) joined in the middle. The nuclear membrane breaks down.',
+  'Metaphase: the chromosomes line up across the middle (the equator) of the cell and attach to the spindle fibres.',
+  'Anaphase: the spindle fibres pull the chromatids apart. Each chromatid is now a chromosome, and one full set moves to each end of the cell.',
+  'Telophase: a new nuclear membrane forms around each set of chromosomes, which uncoil again. The cell then divides in two (cytokinesis), giving two identical cells.',
+];
+const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+Object.assign(Bio, {
+  mitStage(t) { return Math.min(4, Math.floor(t + 1e-9)); },
+  // Number of copies of each chromosome's DNA in the cell: 1 before copying, 2 after, 1 in each daughter cell.
+  dna(t) { return t < 0.5 ? 1 : t < 1 ? 1 + (t - 0.5) / 0.5 : t < 4.4 ? 2 : t < 5 ? 2 - (t - 4.4) / 0.6 : 1; },
+  // Chromosomes (counting each chromatid as a chromosome once it has separated) in the one cell, or in one daughter cell at the end.
+  chromosomes(t, n) { return t < 3.25 ? n : t < 5 ? 2 * n : n; },
+});
+
+register({
+  id: 'mitosis',
+  topic: 'Cell biology',
+  title: 'Mitosis',
+  equationShort: '1 cell → 2 identical cells',
+  status: 'ready',
+  order: 91,
+  rp: DEMO_TEXT,
+  rpName: 'Stages of mitosis',
+
+  defaults: { n: 6 },
+  controls: [
+    { type: 'slider', key: 'n', label: 'Chromosomes in the parent cell', unit: 'chromosomes', min: 4, max: 8, step: 2, dp: 0, reset: true },
+    { type: 'buttons', label: 'Jump to a stage', items: MIT.stages.map((nm, k) => ({ label: nm, onClick: e => e.jump(k) })) },
+  ],
+  runLabels: ['▶ Divide the cell', '⏸ Pause'],
+  overlays: [
+    { key: 'text', label: 'Explanation', on: true },
+    { key: 'spindle', label: 'Spindle fibres', on: true },
+    { key: 'values', label: 'Numbers', on: true },
+  ],
+  graphs: [{ id: 'dna', label: 'DNA in the cell against stage' }, { id: 'chr', label: 'Chromosomes in the cell against stage' }],
+
+  keyIdea: 'Mitosis is the part of the <b>cell cycle</b> in which a cell divides to make <b>two genetically identical cells</b>, for growth, repair and asexual reproduction. First the DNA is <b>copied</b> in interphase. In <b>prophase</b> the chromosomes condense; in <b>metaphase</b> they line up across the middle; in <b>anaphase</b> the copies are pulled apart; in <b>telophase</b> two new nuclei form and the cell divides.',
+  mistake: '“Chromosomes only exist when a cell is dividing.” No: the chromosomes are in the nucleus <b>all the time</b>. Between divisions they are long, thin threads (chromatin) that are too fine to see as separate shapes. Only during mitosis do they coil up (condense) into the X shapes that you see in textbook pictures.',
+  assumptions: [
+    'A made-up cell with only 4 to 8 chromosomes, drawn as pairs (blue and red = one from each parent). A human cell has 46 chromosomes, in 23 pairs.',
+    'The stages run smoothly one into another. Real cells take hours, and interphase is much longer than mitosis. The shapes and positions are simplified.',
+    'Each chromosome is copied exactly once, so the two daughter cells are genetically identical to each other and to the parent cell.',
+    'This is a demonstration. Mitosis is not one of the ten AQA required practicals (the microscopy practical may use it, but this does not model it).',
+  ],
+  equations: [
+    { sym: 'interphase → prophase → metaphase → anaphase → telophase', words: 'the stages of the cell cycle that lead to mitosis, in order', units: 'stage' },
+    { sym: 'one cell → two genetically identical cells', words: 'the result of mitosis', units: 'cells' },
+  ],
+  eqBar: ['interphase (DNA copied) → PMAT', 'one cell → two identical cells'],
+  predict: [
+    { q: 'When does the DNA get copied: before mitosis starts or during anaphase?', a: 'Before mitosis starts, in interphase. Each chromosome is copied, so it is made of two identical chromatids by prophase.', setup: p => Object.assign(p, { n: 6 }) },
+    { q: 'Do the chromosomes exist during interphase, or do they only appear in prophase?', a: 'They exist all the time. In interphase they are long thin threads (chromatin). In prophase they coil up, so they can be seen.', setup: p => Object.assign(p, { n: 6 }) },
+    { q: 'What is pulled apart in anaphase?', a: 'The two identical chromatids of each chromosome. Each chromatid then counts as a chromosome of its own.', setup: p => Object.assign(p, { n: 6 }) },
+    { q: 'The parent cell has 6 chromosomes. How many does each daughter cell have?', a: '6, the same as the parent cell. The two daughter cells are genetically identical to each other.', setup: p => Object.assign(p, { n: 6 }) },
+  ],
+  table: {
+    columns: [
+      { key: 'stage', label: 'Stage' },
+      { key: 'form', label: 'What the chromosomes look like' },
+      { key: 'chr', label: 'Chromosomes in the cell', unit: '', fmt: v => fx(v, 0) },
+      { key: 'dna', label: 'DNA in the cell', unit: 'relative amount', fmt: v => fx(v, 1) },
+      { key: 'nuc', label: 'Nuclei' },
+    ],
+    hint: 'One row for each stage: use “Jump to a stage” and record. The DNA amount is 1 before the DNA is copied. In the model, the chromosomes in the cell are counted as separate chromosomes once the chromatids have been pulled apart.',
+  },
+
+  jump(k) { App.running = false; this.s.t = k + (k === 0 ? 0.75 : 0.55); updateRunButton(); },
+  reset() { this.s = { t: 0 }; },
+  step(dt) { this.s.t = Math.min(5, this.s.t + dt * MIT.speed * 2.2); },
+  finished() { return this.s.t >= 5; },
+  clock() { return MIT.stages[Bio.mitStage(this.s.t)]; },
+
+  drawDiagram(ctx, w, h, C) {
+    const s = this.s, p = this.p, ov = this.ov, fs = App.fs, t = s.t, st = Bio.mitStage(t), n = p.n;
+    stageChips(ctx, MIT.stages, st, fs * 0.4, fs * 1.0, w - fs * 0.8, C);
+    const cellW = ov.text ? w * 0.62 : w, cx = fs * 0.4 + (cellW - fs * 0.8) / 2, cy = fs * 2.4 + (h - fs * 2.9) / 2;
+    const f4 = clamp(t - 4, 0, 1);                                   // telophase and division
+    const sep = sm(clamp(t - 3, 0, 0.9) / 0.9);                      // anaphase: chromatids pulled apart
+    const ry = Math.min((h - fs * 3.4) / 2, cellW * 0.3), rx0 = Math.min(ry * 1.35, (cellW - fs) / 2.9);
+    const rx = rx0 * (1 + 0.32 * sep), pinch = sm(clamp((t - 4.3) / 0.7, 0, 1));
+    // cell outline (pinches in two during telophase)
+    const half = x => { const u = x / rx; return u * u >= 1 ? 0 : ry * Math.sqrt(1 - u * u) * (1 - pinch * 0.94 * Math.exp(-Math.pow(x / (rx * 0.22), 2))); };
+    ctx.beginPath();
+    for (let k = 0; k <= 80; k++) { const x = -rx + 2 * rx * k / 80; k ? ctx.lineTo(cx + x, cy - half(x)) : ctx.moveTo(cx + x, cy - half(x)); }
+    for (let k = 80; k >= 0; k--) { const x = -rx + 2 * rx * k / 80; ctx.lineTo(cx + x, cy + half(x)); }
+    ctx.closePath(); ctx.fillStyle = mix('#ffe9c4', '#ffffff', 0.4); ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.stroke();
+    // nucleus: whole in interphase, breaks down in prophase, two new ones in telophase
+    const rn = Math.min(rx0 * 0.62, ry * 0.7);
+    const ring = (x, y, r, a) => { if (a <= 0.01) return; ctx.globalAlpha = a; ctx.beginPath(); ctx.ellipse(x, y, r, r, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(190,170,235,.28)'; ctx.fill(); ctx.strokeStyle = '#6a4fb3'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.globalAlpha = 1; };
+    if (t < 2) ring(cx, cy, rn, t < 1 ? 1 : 1 - sm((t - 1) / 0.7));
+    const dTel = rx0 * 0.68;
+    if (t > 4) { const a = sm((t - 4.2) / 0.6); ring(cx - dTel * (1 + 0.1 * pinch), cy, ry * 0.52, a); ring(cx + dTel * (1 + 0.1 * pinch), cy, ry * 0.52, a); }
+    // chromosome geometry
+    const pairs = n / 2, Ls = j => fs * (2.9 - 0.4 * j), ord = [...Array(n).keys()].sort((a, b) => hash01(a * 5.3 + 1) - hash01(b * 5.3 + 1)), rank = k => ord.indexOf(k);
+    const cond = t < 1 ? 0 : t < 4 ? sm((t - 1) / 0.6) : 1 - sm((t - 4.05) / 0.6);   // 0 = thin thread, 1 = coiled
+    const sp = Math.min(ry * 1.7 / n, fs * 1.6);
+    const spindleA = ov.spindle ? (t < 1 ? 0 : t < 2 ? (t - 1) : t < 4 ? 1 : 1 - clamp((t - 4) / 0.5, 0, 1)) : 0;
+    const poleX = rx * 0.9;
+    const bodies = [];
+    for (let k = 0; k < n; k++) {
+      const j = Math.floor(k / 2), col = k % 2 ? MIT.pat : MIT.mat, L = Ls(j);
+      const home = { x: cx + (hash01(k + 11) - 0.5) * rn * 1.25, y: cy + (hash01(k + 31) - 0.5) * rn * 1.25 };
+      const scat = { x: cx + (hash01(k + 51) - 0.5) * rx0 * 1.2, y: cy + (hash01(k + 71) - 0.5) * ry * 1.1 };
+      const eq = { x: cx, y: cy + (rank(k) - (n - 1) / 2) * sp };
+      let pos;
+      if (t < 1) pos = home; else if (t < 1.5) { const u = sm((t - 1) / 0.5); pos = { x: home.x + (scat.x - home.x) * u, y: home.y + (scat.y - home.y) * u }; }
+      else if (t < 2) { const u = sm((t - 1.5) / 0.5); pos = { x: scat.x + (eq.x - scat.x) * u, y: scat.y + (eq.y - scat.y) * u }; } else pos = eq;
+      bodies.push({ k, col, L, pos, eq });
+    }
+    const thin = (x, y, L, col, a, seed, off) => {   // a long, thin, wavy thread (chromatin)
+      if (a <= 0.01) return;
+      ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.2, fs * 0.09); ctx.lineCap = 'round'; ctx.beginPath();
+      const len = L * 1.7, ph = seed * 2.3;
+      for (let q = 0; q <= 24; q++) { const u = q / 24 - 0.5, px = x + u * len + off, py = y + Math.sin(u * 14 + ph) * fs * 0.42 + Math.sin(u * 5 + ph * 2) * fs * 0.28 + off; q ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    };
+    const chromatid = (ax, ay, dir, L, col, a, rot) => {   // a "<" (dir -1) or ">" (dir +1): apex at (ax, ay), arms trail back
+      if (a <= 0.01) return;
+      ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = fs * 0.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const arm = L * 0.5, psi = 0.36;
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(rot); ctx.beginPath();
+      ctx.moveTo(-dir * arm * Math.cos(psi), -arm * Math.sin(psi)); ctx.lineTo(0, 0); ctx.lineTo(-dir * arm * Math.cos(psi), arm * Math.sin(psi)); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
+    };
+    // spindle fibres first, so the chromosomes sit on top
+    const dAna = sep * rx0 * 0.68;
+    if (spindleA > 0.02) {
+      ctx.strokeStyle = '#7a8591'; ctx.lineWidth = 1.3; ctx.globalAlpha = 0.65 * clamp(spindleA, 0, 1);
+      for (const b of bodies) {
+        const ex = b.pos.x, ey = b.pos.y, tgtA = t >= 3 ? cx - dAna : ex, tgtB = t >= 3 ? cx + dAna : ex;
+        line(ctx, cx - poleX, cy, tgtA, ey); line(ctx, cx + poleX, cy, tgtB, ey);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#4a5560'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + sx * poleX, cy, fs * 0.3, 0, Math.PI * 2); ctx.fill(); }
+    }
+    // chromosomes
+    for (const b of bodies) {
+      const { pos, L, col, k } = b;
+      if (t < 3) {
+        const thinA = 1 - cond;
+        thin(pos.x, pos.y, L, col, thinA, k, 0);
+        if (t >= 0.5 && t < 4) thin(pos.x, pos.y, L, col, thinA * clamp((t - 0.5) / 0.5, 0, 1), k, fs * 0.14);
+        const rot = t < 2 ? (hash01(k + 91) - 0.5) * 2.4 * (1 - sm((t - 1.4) / 0.6)) : 0;
+        if (t >= 1) { chromatid(pos.x - fs * 0.04, pos.y, -1, L, col, cond, rot); chromatid(pos.x + fs * 0.04, pos.y, 1, L, col, cond, rot); }
+      } else if (t < 4) {
+        const y = b.eq.y;
+        chromatid(cx - dAna, y, -1, L, col, 1, 0); chromatid(cx + dAna, y, 1, L, col, 1, 0);
+      } else {
+        const y = cy + (rank(k) - (n - 1) / 2) * sp * (1 - 0.38 * sm(f4)), lx = cx - dTel * (1 + 0.1 * pinch), rx2 = cx + dTel * (1 + 0.1 * pinch);
+        const uncoil = 1 - cond;
+        chromatid(lx, y, -1, L, col, cond, 0); chromatid(rx2, y, 1, L, col, cond, 0);
+        thin(lx, y, L * 0.8, col, uncoil, k, 0); thin(rx2, y, L * 0.8, col, uncoil, k + 5, 0);
+      }
+    }
+    if (t < 1) { label(ctx, 'nucleus', cx, cy - rn - fs * 0.8, '#6a4fb3', { fs: fs * 0.78 }); label(ctx, t >= 0.5 ? 'DNA copied: two copies of every chromosome' : 'chromosomes: long thin threads', cx, cy + rn + fs * 0.9, C.ink, { fs: fs * 0.8, weight: 700 }); }
+    if (st === 1 && t > 1.3) label(ctx, 'two identical chromatids', cx, cy + ry + fs * 0.95, C.ink, { fs: fs * 0.8, weight: 700 });
+    if (st === 2) label(ctx, 'equator', cx, cy + ry + fs * 0.95, C.muted, { fs: fs * 0.8 });
+    if (st === 4 && pinch > 0.9) label(ctx, 'two daughter cells', cx, cy + ry + fs * 0.95, C.ink, { fs: fs * 0.85, weight: 800 });
+    // text on the right
+    if (ov.text || ov.values) {
+      const x0 = cellW + fs * 0.4, rw = w - x0 - fs * 0.5;
+      let y = fs * 2.5;
+      const fz = fs * 0.86, text = (tt, color, weight) => { y += wrapText(ctx, tt, x0, y, rw, color, fz, { weight: weight || 650 }) * fz * 1.45 + fz * 0.4; };
+      if (ov.text) text(MIT_TEXT[st], C.ink, 700);
+      if (ov.values) text(`Chromosomes in the cell: ${Bio.chromosomes(t, n)}${t >= 4.4 ? ` (${n} in each new cell)` : ''}  ·  DNA: ${fx(Bio.dna(t), 1)}`, C.accent, 800);
+      if (ov.text) text('Chromosomes exist all the time. Only the coiled X shapes appear during division.', C.force, 800);
+    }
+  },
+
+  drawGraph(cv, id, C) {
+    const s = this.s, n = this.p.n, chr = id === 'chr', f = chr ? t => Bio.chromosomes(t, n) : t => Bio.dna(t);
+    const ticks = MIT.stages.map((nm, k) => [k + 0.5, nm]);
+    const pts = []; for (let k = 0; k < 20; k++) { const t = k * 0.25 + 0.125; if (t <= s.t) pts.push({ x: t, y: f(t), color: chr ? C.b : C.a }); }
+    const o = { xLabel: 'Stage of the cell cycle', yLabel: chr ? 'Chromosomes in the cell' : 'DNA in the cell (relative amount)', xMin: 0, xMax: 5, yMax: chr ? niceCeil(2 * n * 1.15) : 2.5, xTicks: ticks, series: [], lines: [], notes: [], points: pts };
+    const curve = []; for (let t = 0; t <= Math.min(s.t, 4.999); t += 0.02) curve.push([t, f(t)]);
+    if (curve.length > 1) {
+      o.series.push({ pts: curve, color: chr ? C.b : C.a, width: 3, fit: true });
+      o.notes.push({ text: chr ? 'Each separated chromatid counts as a chromosome' : 'DNA doubles in interphase, then halves when the cell divides', color: C.ink, fit: true });
+    } else o.message = 'Divide the cell';
+    plot(cv, o);
+  },
+  readouts() {
+    const t = this.s.t, st = Bio.mitStage(t), n = this.p.n;
+    return { cols: [{ name: '', cls: 'A' }], rows: [
+      { label: 'Stage', unit: '', vals: [MIT.stages[st]] },
+      { label: 'Chromosomes in the cell', unit: '', vals: [String(Bio.chromosomes(t, n))] },
+      { label: 'DNA in the cell', unit: 'relative', vals: [fx(Bio.dna(t), 1)] },
+      { label: 'Chromosomes look like', unit: '', vals: [this.form(t)] },
+    ] };
+  },
+  form(t) { return t < 1 ? 'thin threads' : t < 4.1 ? 'coiled X shapes' : t < 4.5 ? 'uncoiling' : 'thin threads'; },
+  record() {
+    const t = this.s.t, st = Bio.mitStage(t), nm = MIT.stages[st], n = this.p.n;
+    if ((App.rows[this.id] || []).some(r => r.stage === nm && r.chrN === n)) return `${nm} is already in the table`;
+    const form = st === 0 ? (t >= 0.5 ? 'thin threads, copied' : 'thin threads') : st === 1 ? 'coiling into X shapes' : st === 2 ? 'X shapes on the equator' : st === 3 ? 'chromatids pulled to the poles' : 'uncoiling at each end';
+    return [{ stage: nm, form, chr: Bio.chromosomes(t, n), dna: Bio.dna(t), nuc: st === 0 ? '1' : st === 1 ? '1, breaking down' : st === 2 || st === 3 ? 'none' : '2, forming', chrN: n }];
+  },
+});
+
+/* =====================================================================
    3b. WORKSHEET TEXT  (same parts as in the physics app)
    ===================================================================== */
 const WORKSHEETS = {
+  cross: {
+    aim: 'Use a Punnett square to predict the offspring of a monohybrid cross, then compare the prediction with 20 random offspring.',
+    safety: 'This is a paper and screen exercise: there are no hazards.',
+    method: [
+      'Write the genotype of each parent. Write the gametes each parent can make along the top and down the side of a Punnett square.',
+      'Fill in the four boxes of the Punnett square. Work out the expected ratio of tall to dwarf offspring.',
+      'Use a coin or the simulation to choose 20 offspring at random: for each one, toss a coin for the allele from each parent.',
+      'Count the tall and dwarf offspring. Work out the observed ratio (tall ÷ dwarf).',
+      'Repeat for three more sets of 20 offspring and compare the results with the expected ratio.',
+    ],
+    variables: {
+      independent: ['genotypes of the parents, and the number of offspring', 'number'],
+      dependent: ['number of tall and of dwarf offspring (and the ratio)', 'number'],
+      control: [['the characteristic studied (height)', '—'], ['the way the alleles are chosen (at random)', '—']],
+    },
+    formula: {
+      lines: [['The dominant allele is shown by a ___ letter.', 'capital'], ['The genotype Tt is called ___ because the two alleles are different.', 'heterozygous'], ['expected number = ___ × number of offspring', 'expected number = probability × number of offspring']],
+      symbols: [['T', 'dominant allele (tall)', '—'], ['t', 'recessive allele (dwarf)', '—'], ['probability', 'chance of a genotype or phenotype', 'fraction']],
+    },
+    assumptions: ['Each parent passes on one allele at random.', 'Each offspring is independent of the others.', 'Tall (T) is completely dominant over dwarf (t).'],
+    results: { cols: ['Set', 'Tall', 'Dwarf', 'Observed ratio (tall ÷ dwarf)', 'Expected ratio'], rows: 6 },
+    graph: { x: 'Genotype (TT, Tt, tt)', y: 'Number of offspring', hint: 'Draw a bar chart of the numbers of TT, Tt and tt offspring in one set of 20. Mark the expected number for each genotype with a short line.',
+      expect: 'For Tt × Tt the expected numbers in 20 offspring are 5 TT, 10 Tt and 5 tt (3 tall : 1 dwarf). Real sets vary: for example 4 TT, 12 Tt, 4 tt. The bars are close to the expected numbers, but not equal to them.' },
+    predict: { q: 'Two heterozygous tall plants (Tt) are crossed. Will 20 offspring be exactly 15 tall and 5 dwarf?', a: 'Probably not. 15 : 5 is the expected result, but each offspring is a chance event, so a real set of 20 will usually be a little different.' },
+    graphQs: [
+      { q: 'Compare your observed numbers with the expected numbers for one set of 20.', a: 'The observed numbers are close to the expected 5, 10 and 5 but not exactly the same.' },
+      { q: 'Explain why your four sets of 20 gave different ratios.', a: 'Each offspring gets its alleles by chance, like tossing coins, so each set varies randomly.' },
+      { q: 'How could you get an observed ratio closer to the expected ratio?', a: 'Use a much larger number of offspring (or combine all the sets): chance differences even out.' },
+    ],
+    worked: { q: 'Two Tt plants are crossed. How many of 40 offspring are expected to be dwarf?', steps: ['The dwarf genotype is tt: one box out of four, so the probability is ¼.', 'expected number = probability × number of offspring = ¼ × 40'],
+      blank: 'Calculate the expected number of dwarf offspring: ___', answer: '10 dwarf offspring' },
+    mistakeQ: {
+      options: ['A family of 4 from Tt × Tt must be exactly 3 tall and 1 dwarf.', 'The Punnett square shows the probability of each genotype, not what will definitely happen.', 'If the first offspring is dwarf, the next one must be tall.', 'A recessive allele can never be passed on.'],
+      answer: 1, why: 'The square gives probabilities. Each offspring is a separate chance event, so real families vary, and earlier offspring do not change the chances for later ones.' },
+    evaluation: {
+      uncertainty: 'Sets of only 20 offspring are small, so chance has a big effect on the ratio: the result is very uncertain.',
+      anomalous: 'A set that is far from the expected ratio may just be chance (not an error). Combine many sets to see whether it fits.',
+      improvement: 'Use many more offspring (or repeat many times and add the results). A larger sample gives a ratio closer to the expected one.' },
+  },
+  selection: {
+    aim: 'Investigate how the colour of a population of beetles changes over 12 generations when birds eat the beetles they can see.',
+    safety: 'This is a screen exercise: there are no hazards.',
+    method: [
+      'Set the background to green leaves and the predator strength to 60%. Note the percentage of brown beetles at the start.',
+      'Press start and watch the 12 generations. Notice which beetles are eaten in each generation.',
+      'Record the percentage of brown beetles after 12 generations.',
+      'Repeat with predator strength of 0%, 30% and 100%.',
+      'Change the background to brown soil and repeat with 60%.',
+    ],
+    variables: {
+      independent: ['predator strength (and the background colour)', '%'],
+      dependent: ['percentage of brown beetles after 12 generations', '%'],
+      control: [['number of beetles in each generation', '—'], ['starting proportions of the colours', '%'], ['number of generations', '—']],
+    },
+    formula: {
+      lines: [['The beetles in a population are not all the same: this is called ___.', 'variation'], ['Beetles that are better ___ to their environment are more likely to survive and breed.', 'adapted'], ['percentage of brown = brown beetles ÷ ___ beetles × 100', 'percentage of brown = brown beetles ÷ total beetles × 100']],
+      symbols: [['%', 'percentage of the population that is brown', '%']],
+    },
+    assumptions: ['Colour is inherited and does not change during a beetle’s life.', 'Every survivor has the same number of offspring.', 'There are no new mutations and no beetles move in or out.'],
+    results: { cols: ['Predator strength (%)', 'Background', 'Brown at start (%)', 'Brown after 12 generations (%)', 'Change (percentage points)'], rows: 6 },
+    graph: { x: 'Generation', y: 'Brown beetles (%)', hint: 'Plot the percentage of brown beetles against generation for one run (predator strength 60%, green leaves) and draw a smooth curve.',
+      expect: 'On green leaves with birds, the percentage of brown beetles falls generation by generation (from 50% towards a very low value). With no predators the line stays flat. On brown soil the brown beetles become more common.' },
+    predict: { q: 'Brown beetles live on green leaves with hungry birds. What happens to the percentage of brown beetles over many generations?', a: 'It falls: the brown beetles are easier to see, so fewer of them survive to breed and pass on the brown colour.' },
+    graphQs: [
+      { q: 'Describe the shape of your graph for 60% predator strength on green leaves.', a: 'The percentage of brown beetles falls steadily, fastest in the first few generations.' },
+      { q: 'What does the graph look like with no predators? Explain.', a: 'It is flat: with no predators neither colour is more likely to survive, so the proportions do not change.' },
+      { q: 'Explain, using the words variation, survive and inherit, why the population changed.', a: 'The beetles vary in colour. The green beetles are more likely to survive and breed, so more offspring inherit the green colour.' },
+    ],
+    worked: { q: 'A generation has 60 beetles and 24 are brown. Calculate the percentage that are brown.', steps: ['Write down the equation: percentage = brown ÷ total × 100', 'Substitute the values: percentage = 24 ÷ 60 × 100'],
+      blank: 'Calculate the percentage: ___', answer: '40%' },
+    mistakeQ: {
+      options: ['The beetles change colour so that the birds cannot see them.', 'Individual beetles slowly adapt during their lifetime.', 'The proportion of the camouflaged colour rises because those beetles survive and breed more.', 'The birds make the beetles mutate.'],
+      answer: 2, why: 'Individuals do not change. The camouflaged beetles are more likely to survive to breed, so more of the next generation inherit their colour.' },
+    evaluation: {
+      uncertainty: 'The model uses only 60 beetles and rounds to whole beetles, so the percentages are not exact.',
+      anomalous: 'There are no random events in this model, so no anomalies appear. In real populations chance can cause results that do not fit the pattern.',
+      improvement: 'Use a larger population, add random events, and repeat the investigation several times to see how much the results vary.' },
+  },
+  predprey: {
+    aim: 'Investigate how the numbers of predators and prey change over time, and find the lag between the prey peak and the predator peak.',
+    safety: 'This is a screen exercise: there are no hazards.',
+    method: [
+      'Set the prey birth rate to 0.6, the predator death rate to 0.3 and the response time (lag) to 0.5 years.',
+      'Run the years. Watch both graphs and the four stages of the cycle.',
+      'Read from the graphs the time of the first prey peak and the first predator peak. Work out the lag between them.',
+      'Change the response time to 0 and then to 1 year and repeat.',
+      'Record all your values in the table.',
+    ],
+    variables: {
+      independent: ['predator response time (lag)', 'years'],
+      dependent: ['time between the prey peak and the predator peak', 'years'],
+      control: [['prey birth rate', 'per year'], ['predator death rate', 'per year'], ['starting numbers of prey and predators', 'number']],
+    },
+    formula: {
+      lines: [['The prey change first and the predators change ___.', 'after'], ['lag = time of ___ peak − time of prey peak', 'lag = time of predator peak − time of prey peak'], ['When there are many prey, the predators have plenty of food, so the predators ___.', 'increase']],
+      symbols: [['lag', 'time between the prey peak and the predator peak', 'year']],
+    },
+    assumptions: ['Only one predator and one prey species are modelled.', 'There is no migration, disease or weather.', 'The predators respond to the amount of prey a little earlier.'],
+    results: { cols: ['Response time (years)', 'Prey peak at (years)', 'Predator peak at (years)', 'Lag between peaks (years)'], rows: 6 },
+    graph: { x: 'Time (years)', y: 'Number of animals', hint: 'Plot the prey and predator numbers against time on the same axes (use two colours, or use a different scale for the predators).',
+      expect: 'Both populations rise and fall in cycles. The predator curve follows the prey curve, peaking a few years after it. The longer the response time, the larger the lag between the peaks.' },
+    predict: { q: 'The prey numbers peak. Do the predators peak at the same time, before it, or after it?', a: 'After it. Predators need time to breed once there is plenty of food, so the predator peak lags behind the prey peak.' },
+    graphQs: [
+      { q: 'Which population peaks first? Use the graph to explain why.', a: 'The prey peak first. The predators only increase once there is plenty of prey to eat.' },
+      { q: 'Describe what happens to the predators just after the prey start to fall.', a: 'The predators keep increasing for a while, because there are still prey to eat, and then fall later when food is short.' },
+      { q: 'What happens to the lag when the predators take longer to respond?', a: 'The lag between the prey peak and the predator peak gets longer.' },
+    ],
+    worked: { q: 'The prey peak is at 4.5 years and the predator peak is at 8.5 years. Calculate the lag.', steps: ['Write down the equation: lag = predator peak time − prey peak time', 'Substitute the values: lag = 8.5 − 4.5'],
+      blank: 'Calculate the lag and give the unit: ___', answer: '4.0 years' },
+    mistakeQ: {
+      options: ['The predators and the prey always fall at exactly the same time.', 'The prey fall first, and the predators fall later when food is short.', 'The predators fall first because they have eaten all the prey.', 'The predator and prey numbers never change.'],
+      answer: 1, why: 'The prey fall first because the predators eat them. The predators only fall afterwards, when there is not enough food left.' },
+    evaluation: {
+      uncertainty: 'Reading the exact time of a peak from a graph is difficult because the top of a peak is flat, so the lag is uncertain by about 0.5 years.',
+      anomalous: 'Real populations do not follow smooth curves: a year with unusual weather would give an anomalous point. In the model there are none.',
+      improvement: 'Count the populations every year for many years, repeat in several areas, and take into account other factors such as weather and other food sources.' },
+  },
+  glucose: {
+    aim: 'Investigate how the body controls blood glucose after a meal, and the roles of insulin and glucagon.',
+    safety: 'This is a screen exercise: there are no hazards. Do not change your own diet or medicine because of this model.',
+    method: [
+      'Set the meal size to 60 g and the pancreas to healthy. Run the 3 hours.',
+      'Record the highest glucose, when it happened and the glucose after 3 hours.',
+      'Repeat with meals of 20 g and 100 g.',
+      'Change the pancreas to type 1 diabetes (no insulin) and repeat with 60 g.',
+      'Look at the second graph to see when insulin and glucagon are released.',
+    ],
+    variables: {
+      independent: ['meal size (carbohydrate)', 'g'],
+      dependent: ['highest blood glucose', 'mmol/dm³'],
+      control: [['time of the meal', 'min'], ['type of pancreas (healthy or not)', '—'], ['time over which glucose is measured', 'min']],
+    },
+    formula: {
+      lines: [['The hormone that lowers blood glucose is ___.', 'insulin'], ['The hormone that raises blood glucose is ___.', 'glucagon'], ['The liver stores glucose as ___.', 'glycogen']],
+    },
+    assumptions: ['A meal of carbohydrate is eaten at 10 minutes and absorbed over about an hour.', 'The hormone levels are in arbitrary units.', 'The type 1 model has no insulin at all and no treatment.'],
+    results: { cols: ['Pancreas', 'Meal (g)', 'Highest glucose (mmol/dm³)', 'Time of highest glucose (min)', 'Glucose after 3 hours (mmol/dm³)'], rows: 6 },
+    graph: { x: 'Time (minutes)', y: 'Blood glucose (mmol/dm³)', hint: 'Plot blood glucose against time for the 60 g meal with a healthy pancreas and draw a smooth curve. Mark the normal range (4 to 6) with dashed lines.',
+      expect: 'The glucose rises after the meal, peaks about 30 minutes later (around 7 mmol/dm³ for 60 g), then falls back to the normal range as insulin acts. With no insulin (type 1) it rises much higher and stays high.' },
+    predict: { q: 'After a meal, which hormone does the pancreas release, and does it raise or lower the blood glucose?', a: 'Insulin. It lowers the blood glucose: cells and the liver take glucose out of the blood.' },
+    graphQs: [
+      { q: 'Describe how the blood glucose changes after the 60 g meal.', a: 'It rises to a peak, then falls back to the normal range.' },
+      { q: 'Use the hormone graph to explain why the glucose falls after the peak.', a: 'The glucose is high, so the pancreas releases insulin. Insulin makes the liver and cells take glucose out of the blood.' },
+      { q: 'Explain what happens when the glucose falls a little too low.', a: 'The pancreas releases glucagon, which makes the liver turn glycogen into glucose and release it, so the level rises again.' },
+    ],
+    worked: { q: 'The blood glucose is 7.0 mmol/dm³ at the peak and 5.0 mmol/dm³ later. Calculate the fall in the glucose.', steps: ['Write down the equation: fall = peak value − later value', 'Substitute the values: fall = 7.0 − 5.0'],
+      blank: 'Calculate the fall and give the unit: ___', answer: '2.0 mmol/dm³' },
+    mistakeQ: {
+      options: ['Insulin raises the blood glucose level.', 'Insulin is a type of sugar.', 'Insulin lowers the blood glucose level, and glucagon raises it.', 'Glucagon is released when the blood glucose is high.'],
+      answer: 2, why: 'Insulin is a hormone that lowers blood glucose; glucagon raises it. This is negative feedback.' },
+    evaluation: {
+      uncertainty: 'The model uses made-up values, so the numbers are not exact: real glucose levels differ between people and meals.',
+      anomalous: 'A real reading much higher or lower than expected might be due to a meal eaten earlier or exercise. Repeat the measurement.',
+      improvement: 'Take blood glucose readings every few minutes with a meter, use several people, and control what they ate and how active they were.' },
+  },
+  mitosis: {
+    aim: 'Describe what happens to the chromosomes in each stage of mitosis, and how many chromosomes and how much DNA there are in the cell.',
+    safety: 'This is a screen exercise: there are no hazards.',
+    method: [
+      'Press “Divide the cell” and watch the whole of mitosis once.',
+      'Use “Jump to a stage” to go to each stage in turn: interphase, prophase, metaphase, anaphase and telophase.',
+      'At each stage, record what the chromosomes look like, the number of chromosomes in the cell, the amount of DNA and the number of nuclei.',
+      'Draw and label a sketch of the cell at each stage.',
+    ],
+    variables: {
+      independent: ['stage of the cell cycle', '—'],
+      dependent: ['number of chromosomes in the cell, and the amount of DNA', 'number, relative amount'],
+      control: [['number of chromosomes in the parent cell', 'number'], ['type of cell', '—']],
+    },
+    formula: {
+      lines: [['Mitosis makes two daughter cells that are genetically ___.', 'identical'], ['Before mitosis the DNA is ___ in interphase.', 'copied'], ['In ___ the chromatids are pulled apart.', 'anaphase']],
+    },
+    assumptions: ['The model cell has only 4 to 8 chromosomes. A human cell has 46.', 'The stages run smoothly into each other.', 'Each chromosome is copied exactly once.'],
+    results: { cols: ['Stage', 'What the chromosomes look like', 'Chromosomes in the cell', 'DNA (relative amount)', 'Nuclei'], rows: 5 },
+    graph: { x: 'Stage of the cell cycle', y: 'DNA in the cell (relative amount)', hint: 'Plot the relative amount of DNA in the cell at each stage (interphase to telophase) and join the points.',
+      expect: 'The DNA amount is 1 before copying, rises to 2 during interphase, stays at 2 through prophase, metaphase, anaphase and telophase, and falls back to 1 in each new cell when the cell divides.' },
+    predict: { q: 'Do chromosomes exist in a cell that is not dividing?', a: 'Yes. They are in the nucleus all the time, but they are long thin threads (chromatin) that are too thin to see as separate shapes.' },
+    graphQs: [
+      { q: 'When does the amount of DNA in the cell double?', a: 'In interphase, before mitosis starts: the DNA is copied.' },
+      { q: 'What happens to the amount of DNA in each cell when the cell divides?', a: 'It halves, back to the original amount, because each new cell gets one full copy.' },
+      { q: 'Explain why the two new cells are genetically identical.', a: 'Each chromosome was copied exactly, and one copy of each was pulled to each end, so each cell gets the same DNA.' },
+    ],
+    worked: { q: 'A cell has 6 chromosomes. It divides by mitosis. How many chromosomes are in each daughter cell?', steps: ['The DNA is copied first, so each chromosome has two identical chromatids.', 'The chromatids are pulled apart, so each new cell gets one chromatid of every chromosome.'],
+      blank: 'State the number of chromosomes in each daughter cell: ___', answer: '6 chromosomes' },
+    mistakeQ: {
+      options: ['Chromosomes only exist while the cell is dividing.', 'Chromosomes are in the nucleus all the time, but they are only visible as separate shapes when they condense.', 'The DNA is copied during anaphase.', 'The two daughter cells have half the chromosomes of the parent cell.'],
+      answer: 1, why: 'The chromosomes are present all the time as thin threads (chromatin). They coil up and become visible during mitosis.' },
+    evaluation: {
+      uncertainty: 'The model is simplified, so the exact timing and shapes are not realistic. In real microscope images it can be hard to tell the stages apart.',
+      anomalous: 'In a real sample of cells, a cell may be in between two stages. Count it carefully or leave it out and say why.',
+      improvement: 'Look at real prepared slides of root tip cells under the microscope, count many cells and compare the results.' },
+  },
   enzyme: {
     aim: 'Investigate how temperature affects the rate at which amylase digests starch.',
     method: [
@@ -3337,6 +4459,7 @@ document.addEventListener('fullscreenchange', () => {
 // .lbl text is hidden on laptop-width screens to keep the header on one line
 const themeLabel = dark => dark ? '☀<span class="lbl"> Light</span>' : '☾<span class="lbl"> Dark</span>';
 function badgeHTML(e) {
+  if (!isRP(e)) return `<span class="labels"><span><span class="badge demo">${esc(DEMO_TEXT)}</span></span><span class="badge none">${esc(DEMO_NOTE)}</span></span>`;
   return `<span class="labels"><span><span class="badge">${esc(e.rp)}</span>${e.bioOnly ? '<span class="badge bio">Biology only</span>' : ''}</span><span class="badge none">${esc(TIER_TEXT)}</span></span>`;
 }
 function equationsHTML(e) {
@@ -3366,25 +4489,47 @@ function toggleSide(id) {
 }
 
 /* ---------- home screen ---------- */
+/* ---------- "Show required practicals only" toggle (kept for this browser tab's session only) ---------- */
+const RPONLY_KEY = 'biologyDemos.rpOnly.session';
+App.rpOnly = (() => { try { return sessionStorage.getItem(RPONLY_KEY) === '1'; } catch (err) { return false; } })();
+const rpNumOf = e => +((/\d+/.exec(e.rp) || [0])[0]);
+function homeCounts() {
+  const all = App.exps, rps = all.filter(isRP);
+  return { total: all.length, shown: App.rpOnly ? rps.length : all.length, rps: rps.length, practicals: new Set(rps.map(rpNumOf)).size };
+}
+function rpBarHTML() {
+  const c = homeCounts();
+  return `<div class="rpbar"><label class="rptoggle"><input type="checkbox" id="rpOnly"${App.rpOnly ? ' checked' : ''}> Show required practicals only</label>
+    <span class="rpcount" id="rpCount" role="status">${App.rpOnly ? `Showing ${c.shown} of ${c.total}` : `Showing all ${c.total}`} · ${c.practicals} required practicals</span></div>`;
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'rpOnly') return;
+  App.rpOnly = ev.target.checked;
+  try { sessionStorage.setItem(RPONLY_KEY, App.rpOnly ? '1' : '0'); } catch (err) { /* storage blocked: the choice lasts until the page is reloaded */ }
+  renderHome();
+  const cb = document.getElementById('rpOnly'); if (cb) cb.focus();
+});
 function renderHome() {
   App.cur = null; App.running = false;
-  // number the tiles in the order they appear on screen (topic by topic)
+  // number the tiles in the order they appear on screen (topic by topic); demonstrations are not numbered
   const inTopic = t => App.exps.filter(e => e.topic === t).sort((a, b) => a.order - b.order);
   const order = TOPICS.flatMap(inTopic);
   const num = id => order.findIndex(e => e.id === id) + 1;
   $('#app').innerHTML = `
-    <header class="bar"><a class="btn home-link" href="index.html">← All subjects</a><h1>GCSE Biology Demos <small>AQA 8461</small></h1><span class="spacer"></span>${toolsHTML()}</header>
+    <header class="bar"><a class="btn home-link" href="index.html">← All subjects</a><h1>GCSE Biology Demos <small>AQA 8461 · ${homeCounts().practicals} required practicals</small></h1><span class="spacer"></span>${toolsHTML()}</header>
     <main class="home">
+      ${rpBarHTML()}
       <p class="intro">Choose an experiment. Keyboard: <b>Space</b> start / pause · <b>S</b> step · <b>R</b> reset · <b>P</b> predict · <b>Esc</b> close pop-up or leave full screen.</p>
       ${TOPICS.map(t => {
-        const list = inTopic(t);
-        if (!list.length) return '';
+        const all = inTopic(t), list = App.rpOnly ? all.filter(isRP) : all;
+        if (!all.length) return '';
+        if (!list.length) return `<section class="topic"><h2>${esc(t)}</h2><p class="rpnone">No required practicals in this topic.</p></section>`;
         return `<section class="topic"><h2>${esc(t)}</h2><div class="tiles">${list.map(e => `
           <button class="tile ${e.status}" data-open="${e.id}">
-            <span class="tile-num">Experiment ${num(e.id)}</span>
+            <span class="tile-num">${isRP(e) ? esc(e.rp) : esc(DEMO_TEXT)}</span>
             <span class="tile-title">${esc(e.title)}</span>
             <span class="tile-eq">${esc(e.equationShort)}</span>
-            <span class="tile-foot"><span class="status ${e.status}">${e.status === 'ready' ? 'Ready' : 'Coming soon'}</span><span class="small">${esc(e.rp)}</span>${e.bioOnly ? '<span class="status planned">Biology only</span>' : ''}</span>
+            <span class="tile-foot"><span class="status ${e.status}">${e.status === 'ready' ? 'Ready' : 'Coming soon'}</span>${isRP(e) ? '' : `<span class="small">${esc(DEMO_NOTE)}</span>`}${e.bioOnly ? '<span class="status planned">Biology only</span>' : ''}</span>
           </button>`).join('')}</div></section>`;
       }).join('')}
     </main>`;
@@ -3463,7 +4608,7 @@ function openExp(id) {
         <section class="card side-panel" id="side-vars" hidden>${sideHead('vars', 'Variables and units')}${equationsHTML(e)}</section>
         <section class="card key side-panel" id="side-key" hidden>${sideHead('key', 'Key idea')}<p>${e.keyIdea}</p></section>
         <section class="card mistake side-panel" id="side-mistake" hidden>${sideHead('mistake', 'Common mistake')}<p>${e.mistake}</p></section>
-        <section class="card side-panel" id="side-assume" hidden>${sideHead('assume', 'Assumptions in this model')}<ul>${[MODEL_TEXT + '.', ...e.assumptions].map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>
+        <section class="card side-panel" id="side-assume" hidden>${sideHead('assume', 'Assumptions in this model')}<ul>${[isRP(e) ? MODEL_TEXT + '.' : MODEL_NOTE_LONG, ...e.assumptions].map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>
         <section class="card data side-panel" id="side-table" hidden>${sideHead('table', 'Results table')}
           <div class="btnrow">
             <button class="btn primary" data-act="record">＋ Record reading</button>
@@ -3554,7 +4699,7 @@ function paramChanged(c) {
 function buildOverlays() {
   const e = App.cur;
   $('#overlays').innerHTML = '<span class="lbl">Show:</span>' + e.overlays.map(o =>
-    `<button class="btn" data-ov="${o.key}" aria-pressed="${e.ov[o.key]}">${esc(o.label)}</button>`).join('') + `<span class="model-note">${esc(MODEL_TEXT)}</span>`;
+    `<button class="btn" data-ov="${o.key}" aria-pressed="${e.ov[o.key]}">${esc(o.label)}</button>`).join('') + `<span class="model-note">${esc(isRP(e) ? MODEL_TEXT : MODEL_NOTE_LONG)}</span>`;
 }
 function updateModes() {
   const e = App.cur, p = e.p;
@@ -3739,6 +4884,7 @@ const WS_GAP = 4.5;                                 // mm between sections
 // '___' in worksheet text becomes a gap to write in.
 const blanks = s => esc(s).replace(/_{3,}/g, '<span class="blank"></span>');
 function rpLine(e) {
+  if (!isRP(e)) return `<b>${DEMO_TEXT}</b> · ${DEMO_NOTE}`;
   return `<b>${esc(e.rp)}</b>${e.bioOnly ? ' · <b>Biology only</b>' : ''} · ${esc(e.rpName)} · <span class="ws-ph">${esc(TIER_TEXT)}</span>`;
 }
 
@@ -3771,7 +4917,7 @@ function wsSections(e, sel, key) {
   const qs = (list, body) => list.map((x, i) => `<div class="ws-q"><p><span class="qn">${i + 1}.</span> ${esc(x.q)}</p>${body(x)}</div>`).join('');
 
   sec('', `<div class="ws-kicker">GCSE Biology · AQA 8461 · Topic: ${esc(e.topic)}</div>
-    <h1>${esc(e.title)}</h1><div class="ws-meta">${rpLine(e)}</div>${key
+    <h1>${esc(e.title)}</h1><div class="ws-meta">${rpLine(e)}</div>${isRP(e) ? '' : `<p class="ws-note">${esc(MODEL_NOTE_LONG)}</p>`}${key
       ? '<div class="ws-keybanner">TEACHER ANSWER KEY · keep separate from student copies</div>'
       : '<div class="ws-boxes"><div>Name</div><div>Class</div><div>Date</div></div>'}`, 'ws-head');
   if (!key) sec('Aim', `<p>${esc(w.aim)}</p>`);
@@ -4211,8 +5357,49 @@ function runSelfTest() {
   yes('pH keeps falling', Bio.milkPH(0) > Bio.milkPH(0.5) && Bio.milkPH(0.5) > Bio.milkPH(1) && Bio.milkPH(1) > Bio.milkPH(2));
   withEx('decay', { temp: 30 }, e => { while (!e.finished()) e.step(0.05); e.record().forEach(r => check(`${r.T} °C: rate = 1 ÷ time`, r.rate, r.time === null ? 0 : 1 / r.time, 1e-12, '1/s')); });
 
+  lines.push('--- Demonstrations: monohybrid cross ---');
+  yes('Tt × Tt Punnett square is TT, Tt, Tt, tt', Bio.punnett('Tt', 'Tt').join() === 'TT,Tt,Tt,tt');
+  yes('Tt × Tt expects 3 tall : 1 dwarf', Bio.expectedRatio('Tt', 'Tt') === '3 tall : 1 dwarf' && Bio.expectedRatio('TT', 'tt') === 'all tall' && Bio.expectedRatio('Tt', 'tt') === '1 tall : 1 dwarf' && Bio.expectedRatio('tt', 'tt') === 'all dwarf');
+  check('Expected number of dwarf in 20 (Tt × Tt)', Bio.expectedCounts('Tt', 'Tt', 20).tt, 5, 1e-12, '');
+  yes('20 offspring are repeatable for one seed, and a new seed gives a different set', Bio.offspring('Tt', 'Tt', 20, 5).map(k => k.g).join() === Bio.offspring('Tt', 'Tt', 20, 5).map(k => k.g).join() && Bio.offspring('Tt', 'Tt', 20, 5).map(k => k.g).join() !== Bio.offspring('Tt', 'Tt', 20, 6).map(k => k.g).join());
+  yes('TT × tt: every offspring is Tt', Bio.offspring('TT', 'tt', 30, 3).every(k => k.g === 'Tt'));
+  yes('Sets of 20 from Tt × Tt are not all exactly 15 tall', [1, 2, 3, 4, 5, 6, 7, 8].some(sd => { const c = Bio.tally(Bio.offspring('Tt', 'Tt', 20, sd)); return c.TT + c.Tt !== 15; }));
+  yes('1000 offspring from Tt × Tt are closer to 75% tall than 8 sets of 20 on average', (() => { const f = (n, sd) => { const c = Bio.tally(Bio.offspring('Tt', 'Tt', n, sd)); return Math.abs((c.TT + c.Tt) / n - 0.75); }; const small = [1, 2, 3, 4, 5, 6, 7, 8].reduce((a, sd) => a + f(20, sd), 0) / 8; return f(1000, 1) < small; })());
+  withEx('cross', {}, e => { while (!e.finished()) e.step(0.05); const r = e.record()[0], c = e.counts(); check('Recorded tall + dwarf = number of offspring', r.tall + r.dwarf, r.n, 0, ''); check('Genotype counts add up', c.c.TT + c.c.Tt + c.c.tt, 20, 0, ''); });
+  lines.push('--- Demonstrations: natural selection ---');
+  yes('No predators: the colours stay at 50 : 50', Bio.selRun(0).every(v => v === 30));
+  yes('Predators: the conspicuous colour falls every generation', (() => { const r = Bio.selRun(0.6); return r.every((v, i) => i === 0 || v <= r[i - 1]) && r[12] < 10; })());
+  yes('Stronger predators change the colours faster', Bio.selRun(1)[6] < Bio.selRun(0.3)[6]);
+  yes('Population stays at 60 beetles in every generation', Bio.selRun(0.8).every(v => v >= 0 && v <= SEL.N));
+  withEx('selection', { str: 60, bg: 'green' }, e => { while (!e.finished()) e.step(0.1); check('Brown falls on green leaves', e.brown(12) < e.brown(0) ? 1 : 0, 1, 0, ''); });
+  withEx('selection', { str: 60, bg: 'brown' }, e => { while (!e.finished()) e.step(0.1); check('Brown rises on brown soil', e.brown(12) > e.brown(0) ? 1 : 0, 1, 0, ''); });
+  lines.push('--- Demonstrations: predator–prey ---');
+  yes('The prey peak comes before the predator peak', (() => { const r = Bio.ppRun(0.6, 0.3, 0.5); return Bio.firstPeak(r.R) < Bio.firstPeak(r.F); })());
+  yes('A longer response time gives a longer lag', (() => { const lag = L => { const r = Bio.ppRun(0.6, 0.3, L); return Bio.firstPeak(r.F) - Bio.firstPeak(r.R); }; return lag(1) > lag(0.5) && lag(0.5) > lag(0); })());
+  yes('Every slider setting gives a peak for both populations and keeps numbers above 0', [0.4, 1].every(r => [0.2, 0.6].every(m => [0, 1].every(l => { const x = Bio.ppRun(r, m, l); return Bio.firstPeak(x.R) !== null && Bio.firstPeak(x.F) !== null && Math.min(...x.R, ...x.F) >= 1; }))));
+  withEx('predprey', {}, e => { while (!e.finished()) e.step(0.05); const r = e.record()[0]; check('Recorded lag = predator peak − prey peak', r.gap, r.tF - r.tR, 1e-12, 'years'); });
+  lines.push('--- Demonstrations: blood glucose ---');
+  const gh = Bio.gluRun(60, false), gt = Bio.gluRun(60, true), g0 = Bio.gluRun(0, false);
+  yes('Healthy: glucose peaks between 6 and 9, then returns to 4 to 6', Math.max(...gh.G) > 6 && Math.max(...gh.G) < 9 && gh.G[gh.G.length - 1] >= 4 && gh.G[gh.G.length - 1] <= 6);
+  yes('Insulin is released when glucose is high and glucagon when it falls low', Math.max(...gh.I) > 5 && Math.max(...gh.Gl) > 1 && gh.Gl.indexOf(Math.max(...gh.Gl)) > gh.I.indexOf(Math.max(...gh.I)));
+  yes('Type 1: no insulin and the glucose stays high', Math.max(...gt.I) === 0 && Math.min(...gt.G.slice(gt.G.indexOf(Math.max(...gt.G)))) > 8);
+  yes('No meal: the glucose stays at 5', g0.G.every(v => Math.abs(v - 5) < 1e-9));
+  yes('A bigger meal gives a higher peak', Math.max(...Bio.gluRun(100, false).G) > Math.max(...Bio.gluRun(20, false).G));
+  yes('Glucose never falls below 3.5 (healthy)', Math.min(...Bio.gluRun(100, false).G) > 3.5);
+  lines.push('--- Demonstrations: mitosis ---');
+  check('DNA before copying', Bio.dna(0), 1, 1e-12, '');
+  check('DNA after copying', Bio.dna(2), 2, 1e-12, '');
+  check('DNA in each new cell', Bio.dna(5), 1, 1e-12, '');
+  check('Chromosomes in metaphase (6)', Bio.chromosomes(2.5, 6), 6, 0, '');
+  check('Chromosomes after the chromatids separate (6 → 12)', Bio.chromosomes(3.6, 6), 12, 0, '');
+  check('Chromosomes in each daughter cell', Bio.chromosomes(5, 6), 6, 0, '');
+  yes('Stages run interphase, prophase, metaphase, anaphase, telophase', [0.5, 1.5, 2.5, 3.5, 4.5].map(Bio.mitStage).join() === '0,1,2,3,4');
+
   lines.push('--- Labels ---');
-  check('Experiments', EXPERIMENTS.length, 11, 0, '');
+  check('Experiments', EXPERIMENTS.length, 16, 0, '');
+  check('Demonstrations', EXPERIMENTS.filter(e => !isRP(e)).length, 6, 0, '');
+  yes('Every demonstration is labelled Demonstration', EXPERIMENTS.filter(e => !isRP(e)).every(e => e.rp === DEMO_TEXT));
+  yes('Home count: 10 required practicals, 16 experiments', homeCounts().practicals === 10 && homeCounts().total === 16);
   yes('Required practicals 1 to 10, once each', EXPERIMENTS.map(e => e.rp).filter(r => r !== DEMO_TEXT).sort((a, b) => parseInt(a.slice(19)) - parseInt(b.slice(19))).join() === [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(rpText).join());
   yes('Biology only on 2, 8 and 10', EXPERIMENTS.filter(e => e.bioOnly).map(e => e.rp).sort().join() === [rpText(10), rpText(2), rpText(8)].join());
 

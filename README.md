@@ -7,9 +7,9 @@ Demonstrations for an interactive whiteboard or projector, for Physics (AQA 8463
 | File | What it is |
 |---|---|
 | `index.html` | Landing page (GitHub Pages opens it by default): Physics, Biology and Chemistry |
-| `physics-demos.html` | The physics app, 25 experiments. Same name as before, so existing links still work |
-| `biology-demos.html` | The biology app, 11 experiments |
-| `chemistry-demos.html` | The chemistry app, 8 required practicals |
+| `physics-demos.html` | The physics app: 25 experiments (12 tiles labelled as required practicals, covering practicals 1 to 10, and 13 demonstrations). Same name as before, so existing links still work |
+| `biology-demos.html` | The biology app: 16 experiments (the 10 required practicals and 6 demonstrations) |
+| `chemistry-demos.html` | The chemistry app: 13 tiles (the 8 required practicals and 5 demonstrations; RP5 has two methods on one tile) |
 | `README.md` | This file |
 
 Each app is one self-contained file with its own copy of the styling and shared parts (sidebar, graphs, full screen mode, graph reveal, worksheets). There is no `shared.css` or `shared.js`, so each app works on its own. The cost: a change to the shared parts has to be made in all three files.
@@ -44,6 +44,63 @@ You can copy the file onto a USB stick or another computer: it works wherever it
 | New experiment | Electricity | **LDRs and thermistors** |
 | New experiment | Waves | **Depth and wave speed** |
 | New experiment | Waves | **Speed of sound by echo** |
+| **Show required practicals only** | Every home screen | A toggle (off by default, remembered for the tab's session) that hides the demonstrations and shows only the required practicals, with a count |
+| **Required practical / Demonstration labels** | Every experiment | Each tile, header and worksheet says **Required practical N** or **Demonstration** (see "Required practicals only, and the Demonstration label") |
+| Five new demonstrations | Biology | Monohybrid cross, natural selection, predator–prey cycles, blood glucose, mitosis |
+| Five new demonstrations | Chemistry | Conservation of mass, ionic bonding, Group 1 metals with water, reversible reactions and equilibrium (Higher tier), rusting |
+
+## Required practicals only, and the Demonstration label
+
+**The toggle.** The top of every home screen has **Show required practicals only**, with a count beside it ("Showing all 25 · 10 required practicals", or "Showing 12 of 25 · 10 required practicals" when it is on).
+
+- It is **off** when the app first opens.
+- When it is on, every experiment labelled **Demonstration** is hidden and only the **Required practical** ones are shown. The topic headings stay; a topic with no required practical says "No required practicals in this topic."
+- The choice is kept **for the browser tab's session only** (`sessionStorage`): it survives a reload and moving between experiments and the home screen in the same tab, and is forgotten when the tab is closed. It is never saved to the computer. If the browser blocks storage the toggle still works until the page is reloaded.
+- It is the same in all three apps. The counts are worked out from the experiment labels, so they cannot drift from what is on screen. The landing page counts are typed into `index.html` and were checked against them.
+
+**Labels.** Every experiment is either **Required practical N** (shown on its tile, in the header and on its worksheet) or **Demonstration**. Every demonstration says **Not an AQA required practical**. The five new biology demonstrations, the five new chemistry demonstrations and the existing biology enzyme-and-temperature demonstration also show "Values are made up to show the method. They are not measured data." on screen and on the worksheet.
+
+### Physics: which practical each experiment is
+
+The numbers are those on AQA's Physics (8463) required practical list, checked against AQA's published list during this update: RP1 specific heat capacity, RP2 thermal insulation (Physics only), RP3 resistance, RP4 I–V characteristics, RP5 density, RP6 force and extension, RP7 acceleration, RP8 waves, RP9 light (Physics only), RP10 infrared radiation. This is a different order from the provisional list in the brief (which had density as RP4 and infrared as RP3); the app already used AQA's order, so no number was changed and **no experiment was renamed**.
+
+| # | Experiment | Label on the tile and worksheet |
+|---|---|---|
+| 1 | Specific heat capacity | **Required practical 1**: Specific heat capacity |
+| 2 | Thermal insulation | **Required practical 2**: Thermal insulation (Physics only) |
+| 3 | Energy transfers and efficiency | Demonstration: energy and efficiency |
+| 4 | Energy stores: lifting and dropping a ball | Demonstration: energy stores and transfers |
+| 5 | I–V characteristics | **Required practical 4**: I–V characteristics |
+| 6 | Series and parallel circuits | **Required practical 3**: Resistance (resistor mode) |
+| 7 | Resistance of a wire | **Required practical 3**: Resistance (length of a wire) |
+| 8 | LDRs and thermistors | Demonstration: sensing circuits |
+| 9 | The motor effect | Demonstration: the motor effect, higher tier |
+| 10 | Electromagnetic induction | Demonstration: induced potential, Physics only |
+| 11 | Refraction through a glass block | **Required practical 9**: Light (Physics only) |
+| 12 | Infrared radiation | **Required practical 10**: Infrared radiation |
+| 13 | Waves in a ripple tank | **Required practical 8**: Waves (ripple tank) |
+| 14 | Waves on a string | **Required practical 8**: Waves (waves in a solid) |
+| 15 | Depth and wave speed | Demonstration: supports required practical 8 (waves) |
+| 16 | Speed of sound by echo | Demonstration: measuring the speed of sound |
+| 17 | Forces and acceleration | **Required practical 7**: Acceleration |
+| 18 | Free fall and air resistance | Demonstration: falling objects, terminal velocity |
+| 19 | Hooke's law: springs | **Required practical 6**: Force and extension |
+| 20 | Momentum and collisions | Demonstration: momentum |
+| 21 | Moments and levers | Demonstration: moments |
+| 22 | Pressure in liquids | Demonstration: pressure in a fluid, Physics only |
+| 23 | Density | **Required practical 5**: Density |
+| 24 | Radioactive decay and half-life | Demonstration: radioactive decay model |
+| 25 | Distance–time and velocity–time graphs | Demonstration: motion graphs |
+
+That is 12 required-practical tiles covering practicals 1 to 10 (RP3 and RP8 each have two tiles) and 13 demonstrations. The wire-resistance experiment is a required practical: AQA's RP3 covers the resistance of a wire and of resistors in series and parallel, so both tiles carry the RP3 label.
+
+**Titles still to check:**
+
+- *Series and parallel circuits* is labelled RP3 because the resistor mode of AQA's RP3 is resistors in series and parallel. Its title does not say "resistance".
+- *Refraction through a glass block* covers the glass-block part of RP9 only (not reflection from different surfaces).
+- *Waves on a string* is labelled RP8 (waves in a solid). *Depth and wave speed* is a demonstration that supports RP8, and is labelled that way rather than as an RP.
+- *Energy stores*, *LDRs and thermistors*, *Speed of sound by echo*, *Depth and wave speed* and *Total internal reflection* (inside the refraction experiment) were treated as supporting demonstrations, as in the brief. Their tiles show a short note.
+- The tier text ("Tier: to confirm against AQA 8463") is still a placeholder, as before.
 
 ## The experiment screen
 
@@ -153,30 +210,25 @@ The worksheet describes the real class practical, not the simulation. Its text i
 
 ## AQA references to confirm
 
-The printed worksheets **do not** give required practical numbers. In their place they print a marked placeholder:
+The tiles, the header badge and the printed worksheets give each required practical as **Required practical N: name** (for example "Required practical 7: Acceleration"). Experiments that are not required practicals print "Demonstration" with a short note. See "Required practicals only, and the Demonstration label" above for every experiment and for the numbering. The numbering was checked against AQA's published list for 8463 during this update, but please check it again against the specification version you teach.
 
-> Required practical activity: **RP [number to confirm against AQA specification]** · Acceleration
+**Still to confirm:** the tier text ("Tier: to confirm against AQA 8463") is a placeholder; the "Physics only" and "higher tier" notes were written from the specification as read, not from a checked source; and the titles listed under the physics label table above.
 
-Please check these against the current AQA 8463 specification or practical handbook. Then either type the numbers in by hand, or ask for the placeholder to be replaced in the file.
+**The brief's provisional list against AQA's numbers.** The provisional list in the brief differed from AQA's from RP3 onward. The app already used AQA's numbers, so nothing was renumbered or renamed.
 
-| Experiment | Required practical name printed after the placeholder |
-|---|---|
-| Specific heat capacity | Specific heat capacity |
-| Thermal insulation | Thermal insulation (Physics only) |
-| I–V characteristics | I–V characteristics |
-| Series and parallel circuits | Resistance (resistor mode) |
-| Resistance of a wire | Resistance (length of a wire) |
-| Density | Density |
-| Hooke's law | Force and extension |
-| Forces and acceleration | Acceleration |
-| Waves in a ripple tank | Waves (ripple tank) |
-| Waves on a string | Waves (waves in a solid) |
-| Refraction through a glass block | Light (Physics only) |
-| Infrared radiation | Infrared radiation |
-
-The other experiments, including the four new ones, print "Not a required practical" or "Model demonstration".
-
-**Not yet changed:** the badges on screen and the table below still show the RP numbers from the earlier version. They were also written from memory, so check them at the same time.
+| Experiment | Number in the brief | AQA 8463 number (used) |
+|---|---|---|
+| Specific heat capacity | RP1 | RP1 |
+| Thermal insulation | RP2 | RP2 |
+| Resistance (wire, and resistors in series and parallel) | not listed (asked to check) | **RP3** (a required practical) |
+| I–V characteristics | RP10 | RP4 |
+| Density | RP4 | RP5 |
+| Hooke's law (force and extension) | RP5 | RP6 |
+| Forces and acceleration | RP6 | RP7 |
+| Waves in a ripple tank | RP7 | RP8 |
+| Waves on a string | RP8 | RP8 (the same practical as the ripple tank) |
+| Refraction through a glass block | RP9 | RP9 |
+| Infrared radiation | RP3 | RP10 |
 
 ## The experiments
 
@@ -195,7 +247,7 @@ The number is the experiment's position on the home screen.
 | 9 | Magnetism | The motor effect | — (higher tier) | Click the wire to reverse the current; click a magnet to swap the poles |
 | 10 | Magnetism | Electromagnetic induction | — (Physics only, higher tier) | The magnet ("Drag it yourself" mode) |
 | 11 | Waves | Refraction through a glass block | **RP9 Light** (Physics only) | Ray box (angle); entry point. In **Glass → air (TIR)**: the ray box |
-| 12 | Waves | Infrared radiation | **RP10 Radiation and absorption** | Click a cube face; drag the detector |
+| 12 | Waves | Infrared radiation | **RP10 Infrared radiation** | Click a cube face; drag the detector |
 | 13 | Waves | Waves in a ripple tank | **RP8 Waves** (ripple tank) | Both ends of the ruler |
 | 14 | Waves | Waves on a string | **RP8 Waves** (waves in a solid) | The pulley (string length) |
 | 15 | Waves | **Depth and wave speed** (new) | — (linked to RP8 Waves) | — |
@@ -210,7 +262,7 @@ The number is the experiment's position on the home screen.
 | 24 | Radioactivity | Radioactive decay and half-life | — (model demonstration) | — |
 | 25 | Motion | Distance–time and velocity–time graphs | — | The car (when paused, to look back in time) |
 
-All ten AQA 8463 required practicals are covered. The RP numbers in this table, and on the on-screen badges, have not been checked against the specification. Confirm them against your current specification or the AQA practical handbook (see "AQA references to confirm" above). The printed worksheets use a placeholder instead.
+All ten AQA 8463 required practicals are covered. A "—" in the third column means the experiment is labelled **Demonstration** (see "Required practicals only, and the Demonstration label" above for its exact label). The RP numbers match the labels on screen and on the worksheets.
 
 The equations use the AQA equation-sheet forms and symbols, and g = 9.8 N/kg. Where the app shows an equation that is **not** on the AQA sheet (R = ρL ⁄ A, λ = 2L ⁄ n, N = N₀ × (½)ⁿ, v = √(g d), sin c = 1 ⁄ n), it says so on screen.
 
@@ -370,7 +422,7 @@ Open the file with `#selftest` on the end of the address:
 file:///C:/Users/tbwaz/Documents/Physics%20sim/physics-demos/physics-demos.html#selftest
 ```
 
-This runs 217 checks. 192 of them check the simulations against the equations, including:
+This runs 224 checks. 192 of them check the simulations against the equations, including:
 - E = mcΔθ
 - Newton's law of cooling
 - R = ρL ⁄ A and V = IR, with and without the rheostat (the rheostat changes the current, not the measured resistance)
@@ -388,9 +440,9 @@ This runs 217 checks. 192 of them check the simulations against the equations, i
 - motion: the 30-second journeys and the smooth speed-up
 - every equation from the earlier experiments
 
-The other 25 check that every experiment has complete worksheet text, with a blank in every equation line and in the worked example.
+Seven check the required practical and Demonstration labels (25 experiments, 12 required practical tiles, 13 demonstrations, practicals 1 to 10 each covered). The other 25 check that every experiment has complete worksheet text, with a blank in every equation line and in the worked example.
 
-At the time of writing, all 217 pass.
+At the time of writing, all 224 pass in Edge and Chrome.
 
 ## Notes
 
@@ -408,7 +460,7 @@ At the time of writing, all 217 pass.
 
 ## The biology app
 
-All graphs and timings are **simplified models, not measured data**; each experiment says so on screen. Each also shows its practical number (or "Demonstration, not a required practical") and **Tier: to confirm against AQA 8461**.
+All graphs and timings are **simplified models, not measured data**; each experiment says so on screen. Each required practical shows its practical number and **Tier: to confirm against AQA 8461**. Each **Demonstration** shows "Demonstration" and "Not an AQA required practical", and the note "Values are made up to show the method. They are not measured data.".
 
 | # | Topic | Experiment | Label on screen | What you can change |
 |---|---|---|---|---|
@@ -417,14 +469,29 @@ All graphs and timings are **simplified models, not measured data**; each experi
 | 3 | Cell biology | **Osmosis in potato cylinders** | Required practical 3 | Sucrose 0.0–1.0 mol/dm³ |
 | 4 | Organisation | **Food tests** | Required practical 4 | Food in each of four tubes, reagent, water bath on or off |
 | 5 | Organisation | **Enzymes: amylase and pH** | Required practical 5 | pH 3–11 |
-| 6 | Organisation | **Enzyme activity and temperature** | Demonstration, not a required practical | Temperature 0–80 °C, Cool down |
+| 6 | Organisation | **Enzyme activity and temperature** | Demonstration | Temperature 0–80 °C, Cool down |
 | 7 | Bioenergetics | **Photosynthesis and light intensity** | Required practical 6 | Lamp distance, lights off |
 | 8 | Homeostasis and response | **Reaction time: ruler drop** | Required practical 7 | Factor, condition, **Drop ruler**, distance converter |
 | 9 | Homeostasis and response | **Plant responses: light and gravity** | Required practical 8 · Biology only | Days 0–5, direction of light, auxin overlay |
 | 10 | Ecology | **Field investigations: quadrats and transects** | Required practical 9 | Quadrat position, random coordinates, new field, transect |
 | 11 | Ecology | **Decay: lipase and milk** | Required practical 10 · Biology only | Temperature 0–70 °C |
+| 12 | Inheritance, variation and evolution | **Monohybrid cross** (new) | Demonstration | Parent genotypes (TT, Tt, tt), 4–200 offspring, **Another set of random offspring**. Punnett square, then random offspring, expected against observed ratio |
+| 13 | Inheritance, variation and evolution | **Natural selection** (new) | Demonstration | Predator strength 0–100 %, green leaves or brown soil. 60 beetles over 12 generations |
+| 14 | Ecology | **Predator–prey cycles** (new) | Demonstration | Prey birth rate, predator death rate, predator response time (lag). Two linked graphs |
+| 15 | Homeostasis and response | **Blood glucose, insulin and glucagon** (new) | Demonstration | Meal size 0–100 g, healthy pancreas or type 1 diabetes. Two graph tabs: glucose, and the hormones |
+| 16 | Cell biology | **Mitosis** (new) | Demonstration | 4, 6 or 8 chromosomes; **Jump to a stage**. Interphase, prophase, metaphase, anaphase, telophase |
 
-The number in the first column is the position on the home screen, which is why it differs from the practical number after experiment 5.
+The number in the first column is the order in this table, not the practical number. Home-screen tiles now show the practical number (or Demonstration) instead of a position. The five new demonstrations sit under their topic after the required practicals; there is a new topic heading, **Inheritance, variation and evolution**.
+
+**The five new demonstrations** each have a diagram, a slider, a graph, the Key idea, Common mistake, Assumptions and Data table panels, full screen mode, graph reveal and a worksheet (3 pages, 4 with every add-on). The misconception each one targets:
+
+- *Monohybrid cross:* that a family must match the Punnett square exactly. A set of random offspring (20 by default) is shown beside the expected ratio, and **Another set** gives a different set. More offspring get closer.
+- *Natural selection:* that individuals change colour or adapt. The stage chips show Population, Birds eat, Survivors, Offspring; the offspring have the same colour as their parents.
+- *Predator–prey cycles:* that predators and prey fall at the same time. The predator peak is measured against the prey peak (lag, in years). The graph reveal shows the smooth curves and the two peaks.
+- *Blood glucose:* that insulin raises glucose. Insulin lowers it and glucagon raises it; the type 1 setting makes no insulin.
+- *Mitosis:* that chromosomes only exist during division. They are drawn as thin threads in interphase and coil up in prophase.
+
+These demonstrations are not required practicals. Check the specification content they relate to (for example type 1 diabetes, the Punnett square, mitosis) against your scheme of work.
 
 Things worth knowing before a lesson:
 
@@ -437,15 +504,15 @@ Things worth knowing before a lesson:
 
 **Model values (also in each ≈ Assumptions panel).** Cell sizes 250 µm (onion) and 60 µm (cheek). Clear zones about 13.5, 18 and 22 mm at 25, 50 and 100 %. Amylase optimum pH 7 (60 s). Enzyme temperature optimum about 37 °C. Lipase optimum about 44 °C (about 91 s). Osmosis isotonic point 0.28 mol/dm³. Reaction time, plant growth and field numbers are invented to show the method.
 
-**Self-test:** add `#selftest` to the address of `biology-demos.html` (119 checks).
+**Self-test:** add `#selftest` to the address of `biology-demos.html` (159 checks).
 
-**Editing:** same layout as the other apps (`3. EXPERIMENTS`, `3b. WORKSHEET TEXT`). Equations are in `Bio`; constants are `MICRO`, `ANTI`, `FOODS`, `REAGENTS`, `PHEXP`, `ENZYME`, `OSMOSIS`, `PHOTO`, `REACT`, `PLANT`, `FIELD`, `MILK`.
+**Editing:** same layout as the other apps (`3. EXPERIMENTS`, `3b. WORKSHEET TEXT`). Equations are in `Bio`; constants are `MICRO`, `ANTI`, `FOODS`, `REAGENTS`, `PHEXP`, `ENZYME`, `OSMOSIS`, `PHOTO`, `REACT`, `PLANT`, `FIELD`, `MILK`, `CROSS_COL`, `SEL`, `PP`, `GLU`, `MIT`.
 
 ### Biology items still to confirm against AQA 8461
 
 **Practical numbers.** The numbers 1–10, and "Biology only" for 2, 8 and 10, match [AQA's practical assessment page](https://www.aqa.org.uk/subjects/science/gcse/biology-8461/specification/practical-assessment) as read on 8 December 2026. Check them against the specification version you teach.
 
-**Tiers.** All 11 still say "to confirm". The only Higher tier marking AQA's page shows among the required practicals is the inverse square law in practical 6.
+**Tiers.** All 10 required practicals still say "to confirm". The only Higher tier marking AQA's page shows among the required practicals is the inverse square law in practical 6.
 
 **Variables** printed on the worksheets, for checking:
 
@@ -467,13 +534,13 @@ Also check the topic headings and which topic each practical sits under.
 
 ### Biology testing
 
-Run automatically from the files in **Edge, Chrome and Firefox**: self-test, all 11 experiments in every view, Ideal / Realistic and drop-down setting at 1366×768, 1366×657 and 1920×1080 (normal and full screen) with no scrolling or header wrapping, graph reveal, the full screen button and Esc, worksheet and answer key page layout (3 pages by default, 4 with every add-on, key 1 or 2) and the landing page count. Firefox was a portable test build, not an installed copy.
+Run automatically from the files in **Edge and Chrome**: self-test (159 checks), every control variant of the five new demonstrations (87 cases, no errors) and of the original experiments one at a time (the automated variant test for the reaction-time experiment timed out and gave no result; its page, layout, worksheet and self-test checks passed, but its control variants were not run automatically), all 16 experiments at viewport sizes of 1366×657, 1366×768 and 1920×1080 (normal and full screen) with no scrolling, the home-screen toggle (16 tiles off, 10 on, count text, kept across a re-render and in the same tab), graph reveal on each new demonstration, worksheet and answer key page layout (3 pages by default, 4 with every add-on, key 1 or 2) and the landing page counts. The worksheets of the five new demonstrations were saved to PDF in Edge with the same page counts. Firefox was tested in an earlier round but **not** after this update.
 
 **Not tested:** printing on paper or through a real print window (Edge and Chrome were saved to PDF with matching page counts; Firefox's print output was not produced), an interactive whiteboard or touch screen, enlarged text (A+), and GitHub Pages.
 
 ## The chemistry app
 
-Covers all **8 AQA GCSE Chemistry (8462) required practicals**, which Combined Science Trilogy students also use for the ones marked "Combined Science and Chemistry". All graphs and timings are **simplified models, not measured data and not AQA results**; each experiment says so on screen. Every experiment also shows a scope label, the text "Tier: to confirm against AQA 8462", the note "Values are made up to show the method. They are not measured data." (also printed on every worksheet and answer key), and a safety box (follow the school's risk assessment and CLEAPSS guidance).
+Covers all **8 AQA GCSE Chemistry (8462) required practicals**, which Combined Science Trilogy students also use for the ones marked "Combined Science and Chemistry", plus **5 demonstrations** (below). All graphs and timings are **simplified models, not measured data and not AQA results**; each experiment says so on screen. Every experiment also shows a scope label, the text "Tier: to confirm against AQA 8462", the note "Values are made up to show the method. They are not measured data." (also printed on every worksheet and answer key), and a safety box (follow the school's risk assessment and CLEAPSS guidance).
 
 | RP | Scope | Experiment | What you can change |
 |---|---|---|---|
@@ -485,6 +552,22 @@ Covers all **8 AQA GCSE Chemistry (8462) required practicals**, which Combined S
 | RP6 | Combined Science and Chemistry | **Chromatography** | Solvent, pencil or ink baseline, solvent level above or below the baseline; Rf table |
 | RP7 | Chemistry only | **Identifying ions** | Choose one of 9 unknown compounds; flame, carbonate, sulfate, halide tests (and a NaOH test labelled "Extension, not in the required practical"); candidate list narrows |
 | RP8 | Combined Science and Chemistry | **Water purification** | Source water; **Distillation** and **Treatment** (filter, chlorinate) views |
+
+### The five demonstrations
+
+Each is labelled **Demonstration** and **Not an AQA required practical**, with the note "Values are made up to show the method. They are not measured data.". Each has a diagram, a slider, a graph, the sidebar panels, full screen mode, graph reveal and a worksheet with a teacher answer key. The home screen groups them under their topic. Three topic headings (Atomic structure and the periodic table, Bonding and structure, Quantitative chemistry) are new and have no required practical, so with the toggle on they say "No required practicals in this topic.".
+
+| Topic | Demonstration | What you can change | Misconception covered |
+|---|---|---|---|
+| Quantitative chemistry | **Conservation of mass** | Sealed or open flask; mass of marble chips 0.5–2 g | Mass is lost when a gas escapes in an open flask |
+| Bonding and structure | **Ionic bonding** | Atoms view (four stages: atoms, electron transfer, ions form, attraction) or lattice view with 2–8 ions along each edge | Sodium chloride is made of NaCl molecules |
+| Atomic structure and the periodic table | **Group 1 metals with water** | Lithium, sodium, potassium (and copper for comparison); mass of the metal 0.05–0.2 g; clear earlier curves | All metals react with water in the same way |
+| Rates of reaction | **Reversible reactions and equilibrium** (**Higher tier**) | Water bath temperature 5–80 °C (cobalt chloride); **Back to 20 °C start** | At equilibrium the reaction has stopped, or the amounts are equal |
+| Using resources | **Rusting** | Four tubes (air and water, salt water, dry air, no air); salt 0–10 g per 100 cm³ | Iron rusts in air alone |
+
+The equilibrium demonstration carries the **Higher tier** label (tile, header and worksheet), the same label as the other Higher tier content. Copper is in the Group 1 demonstration only as a comparison with a metal that does not react.
+
+### The eight required practicals
 
 - **RP1:** crystals form only after enough water is lost and the solution is cooled. Misconception covered: do not evaporate to dryness.
 - **RP2:** the rough titre is not in the mean; the titre is not the volume in the flask. Concordant means within 0.10 cm³.
@@ -505,7 +588,7 @@ These appear on screen and on the worksheet, next to the content they apply to. 
 
 The label text is set by the constants `HT` and `EXT`, and the model note by `MODEL_NOTE_LONG`, near the top of the script. Worksheet items can carry a label with `tag: HT` (on a worked example, a graph question or the equation section) or a third value in an equation line.
 
-**Self-test:** add `#selftest` to the address of `chemistry-demos.html` (219 checks). **Editing:** same layout as the other apps; constants include `CROSS`, `GAS`, `ELEC`, `ELECTROLYTES`, `REACTIONS`, `TEMP`, `SALT`, `TITR`, `INDICATORS`, `CHROM`, `DYES`, `SOLVENTS`, `FLAME`, `COMPOUNDS`, `ION_TESTS`, `WATER`, `SOURCES`. Text constants `TIER_TEXT`, `SCOPE_BOTH`, `SCOPE_CHEM` and `MODEL_NOTE` set the on-screen labels.
+**Self-test:** add `#selftest` to the address of `chemistry-demos.html` (234 checks). **Editing:** same layout as the other apps; constants include `CROSS`, `GAS`, `ELEC`, `ELECTROLYTES`, `REACTIONS`, `TEMP`, `SALT`, `TITR`, `INDICATORS`, `CHROM`, `DYES`, `SOLVENTS`, `FLAME`, `COMPOUNDS`, `ION_TESTS`, `WATER`, `SOURCES`. Text constants `TIER_TEXT`, `SCOPE_BOTH`, `SCOPE_CHEM` and `MODEL_NOTE` set the on-screen labels.
 
 ### Chemistry items still to confirm against AQA 8462
 
@@ -526,6 +609,6 @@ Also check that Combined Science Trilogy (8464) practical numbering matches 8462
 
 ### Chemistry testing
 
-Tested in Chrome and Edge (headless, from the files): self-test (219 checks), every control variant (255 cases, no errors), all 9 experiment pages at 1366×657, 1366×768 and 1920×969 (normal and full screen) with no scrolling, graph reveal, the RP5 method drop-down, Esc from full screen, worksheet page counts (3 by default, 4 with every add-on, key 1–2, matching saved PDFs) and the landing page showing 8 practicals. Numbers checked: c = n ÷ V, Rf, rate = 1 ÷ time, q = m c Δθ. After the label changes the worksheets still print to PDF as 3 pages (4 with every add-on) in both browsers, and the file has no links to other sites, so it works offline.
+Tested in Chrome and Edge (headless, from the files): self-test (234 checks), every control variant (324 cases, no errors), all 14 experiment pages (13 tiles; RP5 has two methods) at 1366×657, 1366×768 and 1920×969 (normal and full screen) with no scrolling, graph reveal, the RP5 method drop-down, Esc from full screen, worksheet page counts (3 by default, 4 with every add-on, key 1–2, matching saved PDFs) and the landing page showing 8 required practicals out of 13 experiments, the home-screen toggle (13 tiles off, 8 on) and the same counts for the physics (25 off, 12 on, 10 practicals) and biology apps. The five new demonstrations' worksheets also print as 3 pages (4 with every add-on). Numbers checked: c = n ÷ V, Rf, rate = 1 ÷ time, q = m c Δθ. After the label changes the worksheets still print to PDF as 3 pages (4 with every add-on) in both browsers, and the file has no links to other sites, so it works offline.
 
 **Not tested:** **Firefox** (not installed here), printing on paper, a touch screen or whiteboard. Some answer-key pages report a few pixels of hidden overflow; the same was true of the original file and nothing is cut off.
